@@ -1,0 +1,19 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Choose the ESPHome source",
+        "description": "Enter the source_id configured in the ESPHome YAML.",
+        "data": {
+          "source_id": "ESPHome source ID"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This source is already configured."
+    },
+    "error": {
+      "invalid_source_id": "Enter the same source ID as in the ESPHome YAML."
+    }
+  }
+}
