@@ -21,11 +21,7 @@ from .const import (
     REQUIRED_LEARNING_FRAMES,
     REPEAT_WINDOW_SECONDS,
 )
-from .itv1 import (
-    FrameConfirmer,
-    IntertechnoFrame,
-    decode_itv1_ms,
-)
+from .itv1 import FrameConfirmer, IntertechnoFrame, decode_itv1_ms
 
 _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
@@ -36,7 +32,7 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Subscribe to SignalDuino MS events and add recognized sender devices."""
+    """Subscribe to ESPHome MS events and add recognized sender devices."""
     entities: dict[str, IntertechnoButtonEvent] = {}
     confirmer = FrameConfirmer(
         required_frames=REQUIRED_LEARNING_FRAMES,
@@ -71,7 +67,9 @@ async def async_setup_entry(
             else:
                 entity.publish_frame(frame)
 
-    unsubscribe: Callable[[], None] = hass.bus.async_listen(ESPHOME_MS_EVENT, handle_signal)
+    unsubscribe: Callable[[], None] = hass.bus.async_listen(
+        ESPHOME_MS_EVENT, handle_signal
+    )
     entry.async_on_unload(unsubscribe)
 
 
