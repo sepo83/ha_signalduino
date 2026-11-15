@@ -29,7 +29,7 @@ logger:
 
 api:
   encryption:
-    key: !secret esphome_api_encryption_key
+    key: !secret rf_gateway_433__encryption_key
   homeassistant_services: true
 
 ota:
