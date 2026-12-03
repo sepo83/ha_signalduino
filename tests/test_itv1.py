@@ -69,6 +69,23 @@ class DecodeITV1Tests(unittest.TestCase):
 
         self.assertEqual(decode_itv1_ms(message), [])
 
+    def test_decodes_complete_frames_from_captured_overflowed_doorbell_burst(self) -> None:
+        captures = [
+            "MS;P0=195;P1=-6019;P2=-593;P3=595;P4=-192;"
+            "D=01020234340234343402020234340234343402340202023434010202343402343434020202343402343434023402020234340102023434023434340202023434023434340234020202343401020234340234343402020234340234343402340202023434010202343402343434020202343402343434023402020234340102;CP=0;SP=1;O;",
+            "MS;P0=203;P1=-6013;P2=-590;P3=172;P4=591;P5=-184;"
+            "D=01023245450245454502020245450245454502450202024545010202454502454545020202454502454545024502020245450102024545024545450202024545024545450245020202454501020245450245454502020245450245454502450202024545010202454502454545020202454502454545024502020245450102;CP=0;SP=1;O;",
+        ]
+
+        for message in captures:
+            with self.subTest(message=message[:24]):
+                frames = decode_itv1_ms(message)
+
+                self.assertEqual(len(frames), 5)
+                self.assertTrue(all(frame.encoding == "ev1527" for frame in frames))
+                self.assertTrue(all(frame.address == "00110111000110111010" for frame in frames))
+                self.assertTrue(all(frame.command == "0011" for frame in frames))
+
     def test_rejects_incomplete_or_unmatched_frame(self) -> None:
         self.assertEqual(decode_itv1([300, -9300, 900, -300]), [])
         self.assertEqual(decode_itv1([0, -20, 0, -40]), [])

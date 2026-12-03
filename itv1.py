@@ -165,8 +165,6 @@ def decode_itv1_ms(message: str) -> list[IntertechnoFrame]:
     sync_index: int | None = None
 
     for field in message.rstrip(";").split(";")[1:]:
-        if field == "O":
-            return []
         if match := _PATTERN_FIELD.fullmatch(field):
             patterns[int(match.group(1), 16)] = int(match.group(2))
         elif field.startswith("D="):

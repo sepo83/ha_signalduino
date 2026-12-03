@@ -32,6 +32,23 @@ from .itv1 import (
 
 _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
+FHEM_DOORBELL_EV1527_ADDRESSES = {
+    "00110111000110111010",  # 371BA
+    "10110110101100111010",  # B6B3A
+}
+
+
+def _is_doorbell_frame(frame: IntertechnoFrame) -> bool:
+    return frame.encoding in {"doorbell", "doorbell41", "doorbell32.1"} or (
+        frame.encoding == "ev1527"
+        and frame.address in FHEM_DOORBELL_EV1527_ADDRESSES
+    )
+
+
+def _display_address(frame: IntertechnoFrame) -> str:
+    if frame.encoding == "ev1527" and frame.address in FHEM_DOORBELL_EV1527_ADDRESSES:
+        return f"{int(frame.address, 2):05X}"
+    return frame.address
 
 
 async def async_setup_entry(
@@ -73,7 +90,7 @@ async def async_setup_entry(
         for frame in frames:
             entity = entities.get(frame.device_key)
             if entity is None:
-                if frame.encoding not in {"doorbell", "doorbell41", "doorbell32.1"}:
+                if not _is_doorbell_frame(frame):
                     if not confirmer.observe(frame):
                         continue
 
@@ -101,21 +118,17 @@ class IntertechnoButtonEvent(EventEntity):
         self._attr_unique_id = (
             f"{entry.entry_id}_{first_frame.device_key}_button_event"
         )
-        if first_frame.encoding == "doorbell32.1":
+        if _is_doorbell_frame(first_frame):
             self._attr_name = "Bell"
             self._attr_event_types = ["ring"]
             self._attr_device_info = DeviceInfo(
                 identifiers={(DOMAIN, first_frame.device_key)},
-                name=f"FreeTec PE-6946 {first_frame.address}",
-                model="FreeTec PE-6946 (SIGNALduino protocol 32.1)",
-            )
-        elif first_frame.encoding in {"doorbell", "doorbell41"}:
-            self._attr_name = "Bell"
-            self._attr_event_types = ["ring"]
-            self._attr_device_info = DeviceInfo(
-                identifiers={(DOMAIN, first_frame.device_key)},
-                name=f"Wireless doorbell {first_frame.address}",
-                model="Unknown wireless doorbell",
+                name=f"Wireless doorbell {_display_address(first_frame)}",
+                model=(
+                    "EV1527 doorbell (FHEM address match)"
+                    if first_frame.encoding == "ev1527"
+                    else "SignalDuino wireless doorbell"
+                ),
             )
         else:
             self._attr_name = "Button"
@@ -153,7 +166,7 @@ class IntertechnoButtonEvent(EventEntity):
         now = monotonic()
         dedup_key = (
             frame.device_key
-            if frame.encoding in {"doorbell", "doorbell41", "doorbell32.1"}
+            if _is_doorbell_frame(frame)
             else frame.bits
         )
         if (
@@ -164,7 +177,7 @@ class IntertechnoButtonEvent(EventEntity):
 
         self._last_frame_bits = dedup_key
         self._last_frame_time = now
-        event_type = "ring" if frame.encoding in {"doorbell", "doorbell41", "doorbell32.1"} else EVENT_TYPE_BUTTON_PRESSED
+        event_type = "ring" if _is_doorbell_frame(frame) else EVENT_TYPE_BUTTON_PRESSED
         protocol_id = (
             "32.1"
             if frame.encoding == "doorbell32.1"
@@ -175,7 +188,7 @@ class IntertechnoButtonEvent(EventEntity):
             {
                 "protocol_id": protocol_id,
                 "encoding": frame.encoding,
-                "address": frame.address,
+                "address": _display_address(frame),
                 "command_code": frame.command,
                 "raw_bits": frame.bits,
             },

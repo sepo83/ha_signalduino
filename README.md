@@ -4,7 +4,7 @@
 
 Diese Custom Integration soll Funktelegramme eines ESP32 mit CC1101 empfangen und in Home-Assistant-Geräte und Ereignisse übersetzen. Die Firmware soll zunächst 433.92 MHz mit ASK/OOK empfangen. 868 MHz und Senden sind spätere Ausbaustufen.
 
-Als Referenz dienen [Ralf9/SIGNALDuino](https://github.com/Ralf9/SIGNALDuino/tree/dev-r422_cc1101), insbesondere `signalDecoder4.cpp`, und die Protokolldefinitionen in [RFFHEM](https://github.com/Ralf9/RFFHEM/blob/master/FHEM/lib/signalduino_protocols.pm). Die verwendete Türklingel ist in FHEM als `ha_klingel_tuer` mit `IT 1527x371ba 0011 0000` geführt. Protokoll 32.1 (FreeTec PE-6946) ist die zu prüfende Zuordnung; die Umrechnung auf diese EV1527-Adresse ist noch nicht belegt.
+Als Referenz dienen [Ralf9/SIGNALDuino](https://github.com/Ralf9/SIGNALDuino/tree/dev-r422_cc1101), insbesondere `signalDecoder4.cpp`, und die Protokolldefinitionen in [RFFHEM](https://github.com/Ralf9/RFFHEM/blob/master/FHEM/lib/signalduino_protocols.pm). Die Live-Aufnahme passt zu RFFHEM-Protokoll 3 / ITv1: Clock etwa 195 µs, `one=[3,-1]`, `zero=[1,-3]`, Sync `[1,-31]`. Die dekodierte EV1527-Adresse `371BA` und Tastenbits `0011` stimmen mit FHEM `IT 1527x371ba 0011 0000` für `ha_klingel_tuer` überein. Protokoll 32.1 ist zwar in der Whitelist, aber diese Aufnahme passt nicht zu dessen Timingdefinition.
 
 ## Architektur
 
@@ -70,21 +70,21 @@ Die erste Version ist empfangsseitig. Eine Klingel-Taste wird deshalb als Ereign
 
 1. Beim Einrichten trägt der Benutzer dieselbe `source_id` ein wie in `esphome.signalduino_rx.yaml`.
 2. Die Integration hört auf `esphome.signalduino_ms` und verarbeitet ausschließlich Events mit dieser `source_id`.
-3. Ein neuer Sender wird erst angelegt, wenn derselbe vollständige 24-Bit-Frame zweimal innerhalb von zwei Sekunden empfangen wurde. Das reduziert Fehlgeräte durch einzelne zufällige Frames.
-4. Für PT2262-kompatible Frames bilden die ersten acht Tristate-Symbole die Gerätekennung; bei EV1527-kompatiblen Frames dienen die ersten 20 Bits als Kennung.
-5. FreeTec 32.1 verwendet die RFFHEM-Regeln `clockabs=150`, `one=[4,-2]`, `zero=[1,-4]`, `sync=[1,-43]` und 24 Datenbits. Ein Frame ohne passende Sync-Sequenz wird nicht als Protokoll 32.1 ausgegeben.
-6. Klingel-Entities werden beim ersten erkannten Frame angelegt; Burstvarianten desselben Devices werden anhand der stabilen Device-Kennung dedupliziert.
+3. Die empfangenen MS-Daten können wegen SIGNALduino-`O` auf 254 Pulse begrenzt sein. Vollständige 24-Bit-Frames vor der Überlaufgrenze werden trotzdem dekodiert; unvollständige Enddaten werden ignoriert.
+4. Für EV1527 bilden die ersten 20 Bits die Geräteadresse. Bei den in FHEM hinterlegten Adressen `371BA` und `B6B3A` erzeugt die Integration ein `ring`-Event; andere EV1527-Sender bleiben normale Button-Events.
+5. FreeTec 32.1 wird getrennt nach seinen RFFHEM-Regeln `clockabs=150`, `one=[4,-2]`, `zero=[1,-4]`, `sync=[1,-43]` und 24 Datenbits erkannt.
+6. Wiederholungen derselben Klingeladresse innerhalb von 400 ms werden als ein Klingelereignis behandelt.
 
-Die lokale ESPHome-Komponente bildet aktuell die zentralen SIGNALduino-Muster-, Clock- und Sync-Prüfungen nach. Sie ist noch keine vollständige Portierung der SIGNALduino-Pufferbewegung, Wiederholungsverwaltung und sämtlicher MS-Details. Die FHEM-Zuordnung `1527x371ba 0011 0000` ist deshalb noch nicht aus dem 32.1-Beispielcode hergeleitet.
+Die lokale ESPHome-Komponente bildet aktuell zentrale SIGNALduino-Muster-, Clock- und Sync-Prüfungen nach, aber noch nicht die vollständige Pufferbewegung und Wiederholungsverwaltung. Für die bekannte FHEM-Türklingel werden EV1527-Adresse `371BA` und Tastenbits `0011` dekodiert.
 
 ## Implementierungsstand
 
 - Implementiert: Konfigurationsfluss zur Auswahl der ESPHome-`source_id`.
 - Implementiert: ESPHome-`MS`-Formatter mit SIGNALduino-Clock-/Sync-Gates, Native-API-Eventtransport und Decoder für ITv1, FreeTec 32.1 und Protokoll 41.
 - Implementiert: Burst-Deduplizierung sowie Diagnose-Entities im ESPHome-YAML.
-- Geprüft: 14 Python-Unit-Tests, einschließlich des dokumentierten RFFHEM-32.1-MS-Frames.
+- Geprüft: 15 Python-Unit-Tests, einschließlich des dokumentierten RFFHEM-32.1-MS-Frames und der zwei Live-Klingelbursts.
 - Noch zu verifizieren: ESPHome-Firmware-Build und Live-Empfang nach der Änderung von Filter und Formatter; der vorhandene Build-Cache verweist auf ein nicht mehr vorhandenes CMake-Binary.
-- Noch zu verifizieren: Ob die Live-Aufnahme nach der 80-µs-Filterung die 32.1-Clock-/Sync-Regeln erfüllt und wie sie auf `371BA`/`0011 0000` abzubilden ist.
+- Noch zu verifizieren: Home-Assistant-Laufzeittest nach Neuladen der Integration und Flashen der aktuellen ESPHome-Komponente.
 - Später: Senden aus der Integration und 868 MHz als eigene CC1101-Konfiguration ergänzen.
 
 ## Referenzen
