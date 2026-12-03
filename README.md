@@ -70,9 +70,9 @@ Die erste Version ist empfangsseitig. Eine Klingel-Taste wird deshalb als Ereign
 1. Beim Einrichten trägt der Benutzer dieselbe `source_id` ein wie in `esphome.signalduino_rx.yaml`.
 2. Die Integration hört auf `esphome.signalduino_ms` und verarbeitet ausschließlich Events mit dieser `source_id`.
 3. Ein neuer Sender wird erst angelegt, wenn derselbe vollständige 24-Bit-Frame zweimal innerhalb von zwei Sekunden empfangen wurde. Das reduziert Fehlgeräte durch einzelne zufällige Frames.
-4. Für PT2262-kompatible Frames bilden die ersten acht Tristate-Symbole die Gerätekennung; bei EV1527-kompatiblen Frames dienen die ersten 20 Bits als Kennung. Tasten-/Befehlsdaten sind nicht Teil der Gerätekennung.
-5. Das Gerät erhält ein `event`-Entity `Button`. Ein bestätigter Frame löst das Button-Ereignis `press` mit Protokoll, Codierung, Adresse, Befehlsbits und Rohbits als Ereignisattributen aus.
-6. Wiederholte identische Frames innerhalb von 400 ms werden nach der Erkennung zu einem Tastendruck zusammengefasst. Frames ohne passende Timingform werden im Debug-Log als MS-Text sichtbar, erzeugen aber kein Gerät.
+4. Für PT2262-kompatible Frames bilden die ersten acht Tristate-Symbole die Gerätekennung; bei EV1527-kompatiblen Frames dienen die ersten 20 Bits als Kennung.
+5. Klingelartige MS-Frames mit plausibler 200–700-µs-Clock und langem Sync werden zusätzlich als generische `doorbell`-Familie erfasst und lösen ein `ring`-Event aus.
+6. Wiederholte identische Frames innerhalb von 400 ms werden nach der Erkennung zu einem Tastendruck oder Klingelereignis zusammengefasst. Frames ohne passende Timingform werden im Debug-Log als MS-Text sichtbar, erzeugen aber kein Gerät.
 
 Die Aufteilung in Adresse und Befehl folgt den üblichen PT2262-/EV1527-Frameformen, ist aber für die ELEPOWSTAR-Klingel noch nicht bestätigt. Die Empfangs-Timing-Liste enthält nicht automatisch alle Metadaten eines SIGNALduino-Frames, etwa dessen RSSI-Feld.
 
@@ -81,7 +81,7 @@ Die Aufteilung in Adresse und Befehl folgt den üblichen PT2262-/EV1527-Framefor
 - Implementiert: Konfigurationsfluss zur Auswahl der ESPHome-`source_id`.
 - Implementiert: ESPHome-SignalDuino-`MS`-Formatter und Native-API-Eventtransport, ITv1-Decoder, PT2262-Tristate-/EV1527-Bitklassifikation, wiederholte Frame-Bestätigung und dynamische `event`-Geräte.
 - Implementiert: Burst-Deduplizierung sowie Diagnose-Entities im ESPHome-YAML.
-- Geprüft: neun Parser-Unit-Tests und ESPHome-Konfiguration/Firmware-Build mit ESPHome 2026.9.0, einschließlich der lokalen MS-Komponente und des Native-API-Events. Der Build meldet den erwarteten Strapping-Pin-Hinweis für GPIO5 als CSN.
+- Geprüft: elf Parser-Unit-Tests und ESPHome-Konfiguration/Firmware-Build mit ESPHome 2026.9.0, einschließlich der lokalen MS-Komponente und des Native-API-Events. Der Build meldet den erwarteten Strapping-Pin-Hinweis für GPIO5 als CSN.
 - Die bisher gelieferten Rohframes wurden bei unbetätigter Klingel aufgenommen. Sie bestätigen den Empfang, werden vom ITv1-Parser aber verworfen und sind kein Klingel-Protokollmitschnitt.
 - Noch zu verifizieren: Home-Assistant-Laufzeittest und mindestens drei Klingelbetätigungen; Home Assistant ist in der aktuellen Entwicklungsumgebung nicht installiert.
 - Noch zu verifizieren: Die konkrete Feldaufteilung und Intertechno-Zuordnung der ELEPOWSTAR-Klingel.

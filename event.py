@@ -21,7 +21,12 @@ from .const import (
     REQUIRED_LEARNING_FRAMES,
     REPEAT_WINDOW_SECONDS,
 )
-from .itv1 import FrameConfirmer, IntertechnoFrame, decode_itv1_ms
+from .itv1 import (
+    FrameConfirmer,
+    IntertechnoFrame,
+    decode_doorbell_ms,
+    decode_itv1_ms,
+)
 
 _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
@@ -52,6 +57,8 @@ async def async_setup_entry(
 
         _LOGGER.debug("SignalDuino: %s", message)
         frames = decode_itv1_ms(message)
+        if not frames:
+            frames = decode_doorbell_ms(message)
         if not frames:
             return
 
@@ -84,12 +91,22 @@ class IntertechnoButtonEvent(EventEntity):
         self._attr_unique_id = (
             f"{entry.entry_id}_{first_frame.device_key}_button_event"
         )
-        self._attr_name = "Button"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, first_frame.device_key)},
-            name=f"ITv1 sender {first_frame.address}",
-            model=f"{first_frame.encoding.upper()} compatible (protocol 3)",
-        )
+        if first_frame.encoding == "doorbell":
+            self._attr_name = "Bell"
+            self._attr_event_types = ["ring"]
+            self._attr_device_info = DeviceInfo(
+                identifiers={(DOMAIN, first_frame.device_key)},
+                name=f"Wireless doorbell {first_frame.address}",
+                model="Unknown wireless doorbell",
+            )
+        else:
+            self._attr_name = "Button"
+            self._attr_event_types = [EVENT_TYPE_BUTTON_PRESSED]
+            self._attr_device_info = DeviceInfo(
+                identifiers={(DOMAIN, first_frame.device_key)},
+                name=f"ITv1 sender {first_frame.address}",
+                model=f"{first_frame.encoding.upper()} compatible (protocol 3)",
+            )
         self._pending_frames: list[IntertechnoFrame] = []
         self._added = False
         self._last_frame_bits: str | None = None
@@ -124,10 +141,12 @@ class IntertechnoButtonEvent(EventEntity):
 
         self._last_frame_bits = frame.bits
         self._last_frame_time = now
+        event_type = "ring" if frame.encoding == "doorbell" else EVENT_TYPE_BUTTON_PRESSED
+        protocol_id = 0 if frame.encoding == "doorbell" else 3
         self._trigger_event(
-            EVENT_TYPE_BUTTON_PRESSED,
+            event_type,
             {
-                "protocol_id": 3,
+                "protocol_id": protocol_id,
                 "encoding": frame.encoding,
                 "address": frame.address,
                 "command_code": frame.command,

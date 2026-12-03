@@ -48,17 +48,17 @@ class FrameConfirmer:
             if observed_at - pending[1] <= self._window_seconds
         }
 
-        previous = self._pending.get(frame.bits)
+        previous = self._pending.get(frame.device_key)
         if previous is None:
-            self._pending[frame.bits] = (1, observed_at)
+            self._pending[frame.device_key] = (1, observed_at)
             return False
 
         count = previous[0] + 1
         if count >= self._required_frames:
-            del self._pending[frame.bits]
+            del self._pending[frame.device_key]
             return True
 
-        self._pending[frame.bits] = (count, observed_at)
+        self._pending[frame.device_key] = (count, observed_at)
         return False
 
 
@@ -244,3 +244,56 @@ def decode_itv1(timings: Sequence[int]) -> list[IntertechnoFrame]:
     """Format raw timings as MS, then decode ITv1 frames from that message."""
     message = timings_to_ms(timings)
     return decode_itv1_ms(message) if message is not None else []
+
+
+def decode_doorbell_ms(message: str) -> list[IntertechnoFrame]:
+    """Recognize a generic 200-700 us two-state wireless-doorbell MS frame."""
+    if not message.startswith("MS;"):
+        return []
+
+    patterns: dict[int, int] = {}
+    data: str | None = None
+    clock_index: int | None = None
+    sync_index: int | None = None
+
+    for field in message.rstrip(";").split(";")[1:]:
+        if field == "O":
+            return []
+        if match := _PATTERN_FIELD.fullmatch(field):
+            patterns[int(match.group(1), 16)] = int(match.group(2))
+        elif field.startswith("D="):
+            data = field[2:]
+        elif field.startswith("CP="):
+            try:
+                clock_index = int(field[3:], 16)
+            except ValueError:
+                return []
+        elif field.startswith("SP="):
+            try:
+                sync_index = int(field[3:], 16)
+            except ValueError:
+                return []
+
+    if data is None or len(data) < 24:
+        return []
+    if clock_index not in patterns or sync_index not in patterns:
+        return []
+
+    clock = patterns[clock_index]
+    sync = patterns[sync_index]
+    if not 200 <= clock <= 700:
+        return []
+    if sync >= -7000:
+        return []
+
+    rounded_clock = ((clock + 50) // 100) * 100
+    rounded_sync = (((-sync) + 500) // 1000) * 1000
+
+    return [
+        IntertechnoFrame(
+            bits=data,
+            encoding="doorbell",
+            address=f"doorbell_{rounded_clock}_{rounded_sync}",
+            command=data,
+        )
+    ]

@@ -5,6 +5,7 @@ import unittest
 from itv1 import (
     FrameConfirmer,
     IntertechnoFrame,
+    decode_doorbell_ms,
     decode_itv1,
     decode_itv1_ms,
     timings_to_ms,
@@ -100,6 +101,32 @@ class DecodeITV1Tests(unittest.TestCase):
         ]
 
         self.assertEqual(decode_itv1(timings), [])
+
+    def test_captured_doorbell_ms_is_generic_ring_frame(self) -> None:
+        message = (
+            "MS;P0=-4078;P1=626;P2=-1029;P3=917;P4=402;P5=-300;"
+            "P6=-1786;P7=-2508;P8=-10000;"
+            "D=01232323245454242424646474242454545454545454546323232324545424242464647424245454545454545454632323232454542424246464742424545454545454545463232323245454242424646474242454545454545454548;"
+            "CP=4;SP=8;"
+        )
+
+        frames = decode_doorbell_ms(message)
+
+        self.assertEqual(len(frames), 1)
+        self.assertEqual(frames[0].encoding, "doorbell")
+        self.assertTrue(frames[0].address.startswith("doorbell_400_"))
+        self.assertEqual(frames[0].command, message.split("D=", 1)[1].split(";", 1)[0])
+
+    def test_second_captured_doorbell_ms_is_overflow_rejected(self) -> None:
+        message = (
+            "MS;P0=412;P1=-9568;P2=-1996;P3=-4558;"
+            "D=01020202030302020303020303020202020202030302030203020303020102020203030202030302030302020202020203030203020302030302010202020303020203030203030202020202020303020302030203030201020202030302020303020303020202020202030302030203020303020102020203030202030302;"
+            "CP=0;SP=1;O;"
+        )
+
+        frames = decode_doorbell_ms(message)
+
+        self.assertEqual(frames, [])
 
 
 class FrameConfirmerTests(unittest.TestCase):
