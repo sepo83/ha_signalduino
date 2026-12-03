@@ -69,7 +69,7 @@ remote_receiver:
   pin:
     number: GPIO17
   tolerance: 25%
-  filter: 250us
+  filter: 80us
   idle: 10ms
   dump: raw
 

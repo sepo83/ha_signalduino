@@ -4,15 +4,15 @@
 
 Diese Custom Integration soll Funktelegramme eines ESP32 mit CC1101 empfangen und in Home-Assistant-Geräte und Ereignisse übersetzen. Die Firmware soll zunächst 433.92 MHz mit ASK/OOK empfangen. 868 MHz und Senden sind spätere Ausbaustufen.
 
-Als Referenz dienen die Empfangs- und Protokolldaten aus [Ralf9/SIGNALDuino](https://github.com/Ralf9/SIGNALDuino/tree/dev-r422_cc1101) und [Ralf9/RFFHEM](https://github.com/Ralf9/RFFHEM). Das ELEPOWSTAR-Klingelsignal ist noch nicht aufgenommen. Intertechno/PT2262 ist daher eine Arbeitshypothese, keine bestätigte Gerätezuordnung.
+Als Referenz dienen [Ralf9/SIGNALDuino](https://github.com/Ralf9/SIGNALDuino/tree/dev-r422_cc1101), insbesondere `signalDecoder4.cpp`, und die Protokolldefinitionen in [RFFHEM](https://github.com/Ralf9/RFFHEM/blob/master/FHEM/lib/signalduino_protocols.pm). Die verwendete Türklingel ist in FHEM als `ha_klingel_tuer` mit `IT 1527x371ba 0011 0000` geführt. Protokoll 32.1 (FreeTec PE-6946) ist die zu prüfende Zuordnung; die Umrechnung auf diese EV1527-Adresse ist noch nicht belegt.
 
 ## Architektur
 
 1. Der CC1101 demoduliert das Funksignal; ESPHome `remote_receiver` erfasst die Roh-Timings.
 2. Die lokale ESPHome-Komponente `signalduino_ms` gruppiert die Pulse zu `P`-Mustern und serialisiert `MS;P...;D=...;CP=...;SP=...;`.
 3. ESPHome sendet die vollständige MS-Zeile als `esphome.signalduino_ms`-Event mit `source_id` über die Native API an Home Assistant. Die `radio_frequency`-Entities bleiben für RF-Fähigkeiten und den vorbereiteten Sendepfad vorhanden.
-4. Die Integration filtert nach `source_id`, loggt und demoduliert das MS-Format für das vermutete ITv1-Protokoll 3. Unbekannte Signale werden nicht automatisch als Geräte angelegt.
-5. Nach erfolgreicher Dekodierung erzeugt die Integration ein Home-Assistant-Gerät pro Senderadresse und ein `event`-Entity für Tastendrücke.
+4. Die Integration filtert nach `source_id` und dekodiert ITv1, FreeTec 32.1 und Protokoll 41 anhand ihrer jeweiligen Regeln. Eine generische Klingelklassifikation bleibt nur für unbekannte, vollständige MS-Frames als Fallback.
+5. Erkannte Klingeln erzeugen ein Home-Assistant-Gerät mit `ring`-Event; für 32.1 wird der dekodierte `P32#`-Code als Kennung verwendet.
 
 Die Roh-Timings bleiben innerhalb ESPHome. Die lokale Komponente gruppiert sie auf dem ESP und erzeugt den SignalDuino-MS-Text. `homeassistant.event` sendet diesen dann als Nutzdatenfeld im Native-API-Event `esphome.signalduino_ms`, ohne MQTT oder einen Textsensor-Zustand zu verwenden.
 
@@ -25,7 +25,7 @@ Die ESPHome-`radio_frequency`-Schnittstelle ist experimentell. ESPHome und Home 
 Die vollständige Node-Konfiguration liegt
 in [esphome/signalduino_rx.yaml](esphome/signalduino_rx.yaml). Sie bindet die lokale Komponente aus `esphome/components/signalduino_ms` ein (`path: components` ist relativ zu dieser YAML) und gleicht die frühere, funktionierende Konfiguration ab: GDO0/GPIO16 ist die TX-Datenleitung, GDO2/GPIO17 der separate RX-Eingang. Senden schaltet den CC1101 vorübergehend in TX und danach zurück in RX. Die Integration erwartet den `source_id` aus den ESPHome-Substitutions. Zwei Radio-Frequency-Entities exponieren Empfang und Senden; WLAN-Signal, Uptime, ESPHome-Version und Restart stehen zur Diagnose bereit. Ein Fallback-Access-Point ist deaktiviert. Die Datei enthält API-Verschlüsselung und damit verschlüsseltes OTA. Lege lokal `esphome/secrets.yaml` mit `wifi_ssid`, `wifi_password` und `esphome_api_encryption_key` an; die Datei wird von Git ignoriert. Das Board ist auf `esp32dev` gesetzt wie in der Referenzkonfiguration; beim Wemos D1 mini ESP32 und Zy-ESP32E die jeweilige ESPHome-Boardkennung und GPIO-Aufdrucke prüfen.
 
-`dump: raw` ist für die Inbetriebnahme hilfreich und kann nach erfolgreichem Empfang entfallen. Die endgültigen Werte für Filter, Idle-Zeit, SPI-Pins und CC1101-Parameter müssen mit dem verwendeten ESP32-Board und CC1101-Modul geprüft werden.
+`dump: raw` ist für die Inbetriebnahme hilfreich und kann nach erfolgreichem Empfang entfallen. Der Receiver-Filter steht auf `80us`, damit Pulse ab der in SIGNALduino verwendeten 90-µs-Untergrenze erhalten bleiben. Das ist für FreeTec 32.1 wichtig: dessen Soll-Clock ist 150 µs; ein Filter von 250 µs würde diese Pulse verwerfen. Die übrigen Werte für Idle-Zeit, SPI-Pins und CC1101-Parameter müssen mit dem verwendeten ESP32-Board und CC1101-Modul geprüft werden.
 
 ## Hardwareverdrahtung
 
@@ -72,20 +72,19 @@ Die erste Version ist empfangsseitig. Eine Klingel-Taste wird deshalb als Ereign
 2. Die Integration hört auf `esphome.signalduino_ms` und verarbeitet ausschließlich Events mit dieser `source_id`.
 3. Ein neuer Sender wird erst angelegt, wenn derselbe vollständige 24-Bit-Frame zweimal innerhalb von zwei Sekunden empfangen wurde. Das reduziert Fehlgeräte durch einzelne zufällige Frames.
 4. Für PT2262-kompatible Frames bilden die ersten acht Tristate-Symbole die Gerätekennung; bei EV1527-kompatiblen Frames dienen die ersten 20 Bits als Kennung.
-5. Klingelartige MS-Frames mit plausibler 200–700-µs-Clock und langem Sync werden zusätzlich als generische `doorbell`-Familie erfasst und lösen ein `ring`-Event aus.
-6. Wiederholte identische Frames innerhalb von 400 ms werden nach der Erkennung zu einem Tastendruck oder Klingelereignis zusammengefasst. Frames ohne passende Timingform werden im Debug-Log als MS-Text sichtbar, erzeugen aber kein Gerät.
+5. FreeTec 32.1 verwendet die RFFHEM-Regeln `clockabs=150`, `one=[4,-2]`, `zero=[1,-4]`, `sync=[1,-43]` und 24 Datenbits. Ein Frame ohne passende Sync-Sequenz wird nicht als Protokoll 32.1 ausgegeben.
+6. Klingel-Entities werden beim ersten erkannten Frame angelegt; Burstvarianten desselben Devices werden anhand der stabilen Device-Kennung dedupliziert.
 
-Die Aufteilung in Adresse und Befehl folgt den üblichen PT2262-/EV1527-Frameformen, ist aber für die ELEPOWSTAR-Klingel noch nicht bestätigt. Die Empfangs-Timing-Liste enthält nicht automatisch alle Metadaten eines SIGNALduino-Frames, etwa dessen RSSI-Feld.
+Die lokale ESPHome-Komponente bildet aktuell die zentralen SIGNALduino-Muster-, Clock- und Sync-Prüfungen nach. Sie ist noch keine vollständige Portierung der SIGNALduino-Pufferbewegung, Wiederholungsverwaltung und sämtlicher MS-Details. Die FHEM-Zuordnung `1527x371ba 0011 0000` ist deshalb noch nicht aus dem 32.1-Beispielcode hergeleitet.
 
 ## Implementierungsstand
 
 - Implementiert: Konfigurationsfluss zur Auswahl der ESPHome-`source_id`.
-- Implementiert: ESPHome-SignalDuino-`MS`-Formatter und Native-API-Eventtransport, ITv1-Decoder, PT2262-Tristate-/EV1527-Bitklassifikation, wiederholte Frame-Bestätigung und dynamische `event`-Geräte.
+- Implementiert: ESPHome-`MS`-Formatter mit SIGNALduino-Clock-/Sync-Gates, Native-API-Eventtransport und Decoder für ITv1, FreeTec 32.1 und Protokoll 41.
 - Implementiert: Burst-Deduplizierung sowie Diagnose-Entities im ESPHome-YAML.
-- Geprüft: elf Parser-Unit-Tests und ESPHome-Konfiguration/Firmware-Build mit ESPHome 2026.9.0, einschließlich der lokalen MS-Komponente und des Native-API-Events. Der Build meldet den erwarteten Strapping-Pin-Hinweis für GPIO5 als CSN.
-- Die bisher gelieferten Rohframes wurden bei unbetätigter Klingel aufgenommen. Sie bestätigen den Empfang, werden vom ITv1-Parser aber verworfen und sind kein Klingel-Protokollmitschnitt.
-- Noch zu verifizieren: Home-Assistant-Laufzeittest und mindestens drei Klingelbetätigungen; Home Assistant ist in der aktuellen Entwicklungsumgebung nicht installiert.
-- Noch zu verifizieren: Die konkrete Feldaufteilung und Intertechno-Zuordnung der ELEPOWSTAR-Klingel.
+- Geprüft: 14 Python-Unit-Tests, einschließlich des dokumentierten RFFHEM-32.1-MS-Frames.
+- Noch zu verifizieren: ESPHome-Firmware-Build und Live-Empfang nach der Änderung von Filter und Formatter; der vorhandene Build-Cache verweist auf ein nicht mehr vorhandenes CMake-Binary.
+- Noch zu verifizieren: Ob die Live-Aufnahme nach der 80-µs-Filterung die 32.1-Clock-/Sync-Regeln erfüllt und wie sie auf `371BA`/`0011 0000` abzubilden ist.
 - Später: Senden aus der Integration und 868 MHz als eigene CC1101-Konfiguration ergänzen.
 
 ## Referenzen

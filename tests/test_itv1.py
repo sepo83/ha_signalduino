@@ -6,6 +6,7 @@ from itv1 import (
     FrameConfirmer,
     IntertechnoFrame,
     decode_doorbell_ms,
+    decode_freetec32_1_ms,
     decode_itv1,
     decode_itv1_ms,
     timings_to_ms,
@@ -127,6 +128,51 @@ class DecodeITV1Tests(unittest.TestCase):
         frames = decode_doorbell_ms(message)
 
         self.assertEqual(frames, [])
+
+    def test_real_klingel_ms_without_sync_is_generic_ring_frame(self) -> None:
+        message = (
+            "MS;P0=-7624;P1=1743;P2=-595;P3=2542;P4=-2164;P5=965;P6=10000;"
+            "D=012341232541012341232541012341232541012341232541012341232541"
+            "012341232541012341232541012341232541012341232541012341232541"
+            "012341232541012341232541012341232541012341232541012341232541"
+            "012341232541012341232541012341232541012341232541012341232541"
+            "01234123254101234123254101234123254101234123254101234126;"
+            "CP=1;SP=-1;"
+        )
+
+        frames = decode_doorbell_ms(message)
+
+        self.assertEqual(len(frames), 1)
+        self.assertEqual(frames[0].encoding, "doorbell")
+        self.assertEqual(decode_freetec32_1_ms(message), [])
+        self.assertEqual(
+            frames[0].address,
+            "doorbell_1700_0_012341232541",
+        )
+
+    def test_decodes_rffhem_freetec_32_1_reference_frame(self) -> None:
+        message = (
+            "MS;P0=-266;P1=160;P3=-690;P4=580;P5=-6628;"
+            "D=15131313401340134013401313404040404040404040404040;"
+            "CP=1;SP=5;O;"
+        )
+
+        frames = decode_freetec32_1_ms(message)
+
+        self.assertEqual(len(frames), 1)
+        self.assertEqual(frames[0].encoding, "doorbell32.1")
+        self.assertEqual(frames[0].bits, "000101010100111111111111")
+        self.assertEqual(frames[0].address, "P32#154FFF")
+
+    def test_klingel_burst_variants_share_device_address(self) -> None:
+        prefix = (
+            "MS;P0=-7624;P1=1743;P2=-595;P3=2542;P4=-2164;P5=965;P6=10000;"
+            "D=012341232541012341232541"
+        )
+        first = decode_doorbell_ms(prefix + "01234123254101234126;CP=1;SP=-1;")
+        second = decode_doorbell_ms(prefix + "01234123254101234127;CP=1;SP=-1;")
+
+        self.assertEqual(first[0].address, second[0].address)
 
 
 class FrameConfirmerTests(unittest.TestCase):

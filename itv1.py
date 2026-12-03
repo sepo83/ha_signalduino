@@ -2,10 +2,12 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+import math
 import re
 from time import monotonic
 
 ITV1_FRAME_BITS = 24
+DOORBELL32_1_FRAME_BITS = 24
 SIGNALDUINO_MAX_PATTERNS = 10
 SIGNALDUINO_MAX_PULSES = 254
 _TRISTATE = {"00": "0", "11": "1", "01": "F"}
@@ -247,7 +249,7 @@ def decode_itv1(timings: Sequence[int]) -> list[IntertechnoFrame]:
 
 
 def decode_doorbell_ms(message: str) -> list[IntertechnoFrame]:
-    """Recognize a generic 200-700 us two-state wireless-doorbell MS frame."""
+    """Recognize a generic wireless-doorbell MS frame, with or without SP."""
     if not message.startswith("MS;"):
         return []
 
@@ -276,24 +278,48 @@ def decode_doorbell_ms(message: str) -> list[IntertechnoFrame]:
 
     if data is None or len(data) < 24:
         return []
-    if clock_index not in patterns or sync_index not in patterns:
+
+    try:
+        sequence = [int(char, 16) for char in data]
+    except ValueError:
         return []
 
-    clock = patterns[clock_index]
-    sync = patterns[sync_index]
-    if not 200 <= clock <= 700:
+    positive_patterns = [duration for duration in patterns.values() if duration > 0]
+    negative_patterns = [duration for duration in patterns.values() if duration < 0]
+    if not positive_patterns or len(negative_patterns) < 1:
         return []
-    if sync >= -7000:
-        return []
+
+    if clock_index is not None and clock_index in patterns:
+        clock = patterns[clock_index]
+    else:
+        clock = min(positive_patterns)
+
+    valid_sync = (
+        sync_index is not None
+        and sync_index in patterns
+        and patterns[sync_index] < -7000
+    )
+    if valid_sync:
+        sync = patterns[sync_index]
+        rounded_sync = (((-sync) + 500) // 1000) * 1000
+    else:
+        rounded_sync = 0
 
     rounded_clock = ((clock + 50) // 100) * 100
-    rounded_sync = (((-sync) + 500) // 1000) * 1000
+
+    address_prefix = data[:12]
+    stable_probe = data[:24]
+    for period in range(6, min(24, len(stable_probe)) + 1):
+        candidate = stable_probe[:period]
+        if (candidate * ((24 + period - 1) // period))[:24] == stable_probe:
+            address_prefix = candidate
+            break
 
     return [
         IntertechnoFrame(
             bits=data,
             encoding="doorbell",
-            address=f"doorbell_{rounded_clock}_{rounded_sync}",
+            address=f"doorbell_{rounded_clock}_{rounded_sync}_{address_prefix}",
             command=data,
         )
     ]
@@ -369,3 +395,120 @@ def decode_doorbell41_ms(message: str) -> list[IntertechnoFrame]:
             command=code[16:32],
         )
     ]
+
+
+def decode_freetec32_1_ms(message: str) -> list[IntertechnoFrame]:
+    """Decode RFFHEM protocol 32.1 using its documented 150us pulse tuples."""
+    if not message.startswith("MS;"):
+        return []
+
+    patterns: dict[int, int] = {}
+    data: str | None = None
+    clock_index: int | None = None
+    sync_index: int | None = None
+
+    for field in message.rstrip(";").split(";")[1:]:
+        if match := _PATTERN_FIELD.fullmatch(field):
+            patterns[int(match.group(1), 16)] = int(match.group(2))
+        elif field.startswith("D="):
+            data = field[2:]
+        elif field.startswith("CP="):
+            try:
+                clock_index = int(field[3:], 16)
+            except ValueError:
+                return []
+        elif field.startswith("SP="):
+            try:
+                sync_index = int(field[3:], 16)
+            except ValueError:
+                return []
+
+    if (
+        data is None
+        or clock_index not in patterns
+        or sync_index not in patterns
+        or len(data) > SIGNALDUINO_MAX_PULSES
+    ):
+        return []
+
+    clock = patterns[clock_index]
+    if clock <= 0 or abs(clock - 150) > clock * 0.30:
+        return []
+
+    if patterns[sync_index] >= 0:
+        return []
+
+    def matches_protocol_factor(pattern_index: int, factor: int) -> bool:
+        ratio = round(patterns[pattern_index] / clock, 1)
+        tolerance = math.ceil(abs(ratio * 0.2))
+        return abs(ratio - factor) <= tolerance
+
+    try:
+        sequence = [int(char, 16) for char in data]
+    except ValueError:
+        return []
+
+    positive_patterns = {
+        index for index, duration in patterns.items() if duration > 0
+    }
+    negative_patterns = {
+        index for index, duration in patterns.items() if duration < 0
+    }
+    zero_pairs = {
+        (mark, space)
+        for mark in positive_patterns
+        if matches_protocol_factor(mark, 1)
+        for space in negative_patterns
+        if matches_protocol_factor(space, -4)
+    }
+    one_pairs = {
+        (mark, space)
+        for mark in positive_patterns
+        if matches_protocol_factor(mark, 4)
+        for space in negative_patterns
+        if matches_protocol_factor(space, -2)
+    }
+    sync_pairs = {
+        (mark, space)
+        for mark in positive_patterns
+        if matches_protocol_factor(mark, 1)
+        for space in negative_patterns
+        if matches_protocol_factor(space, -43)
+    }
+
+    starts = [
+        index
+        for index in range(len(sequence) - 1)
+        if (sequence[index], sequence[index + 1]) in sync_pairs
+    ]
+    frames: list[IntertechnoFrame] = []
+    for start_index, next_start in zip(starts, starts[1:] + [len(sequence)]):
+        frame_data = sequence[start_index + 2 : next_start]
+        if len(frame_data) != DOORBELL32_1_FRAME_BITS * 2:
+            continue
+
+        bits: list[str] = []
+        for index in range(0, len(frame_data), 2):
+            pair = (frame_data[index], frame_data[index + 1])
+            if pair in zero_pairs:
+                bits.append("0")
+            elif pair in one_pairs:
+                bits.append("1")
+            else:
+                bits.clear()
+                break
+
+        if len(bits) != DOORBELL32_1_FRAME_BITS:
+            continue
+
+        code = "".join(bits)
+        frames.append(
+            IntertechnoFrame(
+                bits=code,
+                encoding="doorbell32.1",
+                address=f"P32#{int(code, 2):06X}",
+                command=code,
+            )
+        )
+
+    return frames

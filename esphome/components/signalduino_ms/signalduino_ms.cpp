@@ -8,9 +8,13 @@
 
 namespace esphome::signalduino_ms {
 
-static constexpr size_t MAX_PATTERNS = 16;
+static constexpr size_t MAX_PATTERNS = 8;
 static constexpr size_t MAX_PULSES = 254;
-static constexpr size_t MIN_PULSES = 8;
+static constexpr size_t MIN_PULSES = 40;
+static constexpr int32_t MIN_SIGNAL_PULSE_US = 90;
+static constexpr int32_t SYNC_MIN_FACTOR = 6;
+static constexpr int32_t SYNC_MAX_FACTOR = 45;
+static constexpr int32_t SYNC_MAX_US = 17000;
 
 struct PulsePattern {
   int32_t duration;
@@ -39,7 +43,7 @@ bool SignalDuinoMSComponent::format_message_(const remote_base::RawTimings &timi
 
   for (size_t pulse_index = 0; pulse_index < pulse_count; pulse_index++) {
     const int32_t pulse = timings[pulse_index];
-    if (pulse == 0)
+    if (pulse == 0 || std::abs(pulse) < MIN_SIGNAL_PULSE_US)
       continue;
 
     size_t matched = pattern_count;
@@ -48,7 +52,7 @@ bool SignalDuinoMSComponent::format_message_(const remote_base::RawTimings &timi
       if ((pulse > 0) != (pattern > 0))
         continue;
       const int64_t delta = std::llabs(static_cast<int64_t>(pulse) - pattern);
-      if (delta * 5 <= std::llabs(static_cast<int64_t>(pattern))) {
+      if (delta * 5 <= std::llabs(static_cast<int64_t>(pulse))) {
         matched = pattern_index;
         break;
       }
@@ -62,9 +66,8 @@ bool SignalDuinoMSComponent::format_message_(const remote_base::RawTimings &timi
     }
 
     PulsePattern &pattern = patterns[matched];
-    const int64_t weighted = static_cast<int64_t>(pattern.duration) * pattern.count + pulse;
     pattern.count++;
-    pattern.duration = static_cast<int32_t>(weighted / pattern.count);
+    pattern.duration = (pattern.duration + pulse) / 2;
     sequence[sequence_count++] = static_cast<uint8_t>(matched);
   }
 
@@ -79,29 +82,36 @@ bool SignalDuinoMSComponent::format_message_(const remote_base::RawTimings &timi
       clock_index = static_cast<int8_t>(pattern_index);
     }
   }
-  if (clock_index < 0) {
-    for (size_t pattern_index = 0; pattern_index < pattern_count; pattern_index++) {
-      if (patterns[pattern_index].duration > 0 &&
-          (clock_index < 0 || patterns[pattern_index].duration < patterns[clock_index].duration)) {
-        clock_index = static_cast<int8_t>(pattern_index);
-      }
-    }
-  }
   if (clock_index < 0)
     return false;
 
   const int32_t clock = patterns[clock_index].duration;
   int8_t sync_index = -1;
-  for (size_t pattern_index = 0; pattern_index < pattern_count; pattern_index++) {
+  for (int8_t pattern_index = static_cast<int8_t>(pattern_count) - 1; pattern_index >= 0; pattern_index--) {
     const int32_t pulse = patterns[pattern_index].duration;
-    if (pulse >= 0 || std::abs(pulse) > 17000)
+    const int32_t sync_duration = std::abs(pulse);
+    if (pulse >= 0 || sync_duration >= SYNC_MAX_US || sync_duration / clock > SYNC_MAX_FACTOR ||
+        sync_duration <= SYNC_MIN_FACTOR * clock || patterns[pattern_index].count <= 1 ||
+        patterns[pattern_index].count >= sequence_count * 0.08f)
       continue;
-    const float sync_factor = static_cast<float>(-pulse) / clock;
-    if (sync_factor >= 6.0f && sync_factor <= 45.0f &&
-        (sync_index < 0 || pulse < patterns[sync_index].duration)) {
+
+    const size_t sync_search_length = std::min<size_t>(120, sequence_count - MIN_PULSES);
+    bool sync_pair_found = false;
+        for (size_t sequence_index = 0;
+          sequence_index < sync_search_length && sequence_index + 1 < sequence_count;
+          sequence_index++) {
+      if (sequence[sequence_index] == clock_index && sequence[sequence_index + 1] == pattern_index) {
+        sync_pair_found = true;
+        break;
+      }
+    }
+    if (sync_pair_found) {
       sync_index = static_cast<int8_t>(pattern_index);
+      break;
     }
   }
+  if (sync_index < 0)
+    return false;
 
   char field[32];
   message = "MS;";
@@ -119,11 +129,9 @@ bool SignalDuinoMSComponent::format_message_(const remote_base::RawTimings &timi
     message.push_back(value < 10 ? static_cast<char>('0' + value) : static_cast<char>('A' + value - 10));
   }
 
-  const int suffix_length = sync_index >= 0
-      ? std::snprintf(field, sizeof(field), ";CP=%x;SP=%x;%s", static_cast<unsigned>(clock_index),
-                      static_cast<unsigned>(sync_index), overflow ? "O;" : "")
-      : std::snprintf(field, sizeof(field), ";CP=%x;SP=-1;%s", static_cast<unsigned>(clock_index),
-                      overflow ? "O;" : "");
+  const int suffix_length = std::snprintf(field, sizeof(field), ";CP=%x;SP=%x;%s",
+                                          static_cast<unsigned>(clock_index),
+                                          static_cast<unsigned>(sync_index), overflow ? "O;" : "");
   if (suffix_length <= 0 || static_cast<size_t>(suffix_length) >= sizeof(field))
     return false;
   message.append(field, static_cast<size_t>(suffix_length));
