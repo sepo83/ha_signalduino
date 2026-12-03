@@ -26,6 +26,7 @@ from .itv1 import (
     IntertechnoFrame,
     decode_doorbell_ms,
     decode_itv1_ms,
+    decode_doorbell41_ms,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -57,6 +58,8 @@ async def async_setup_entry(
 
         _LOGGER.debug("SignalDuino: %s", message)
         frames = decode_itv1_ms(message)
+        if not frames:
+            frames = decode_doorbell41_ms(message)
         if not frames:
             frames = decode_doorbell_ms(message)
         if not frames:

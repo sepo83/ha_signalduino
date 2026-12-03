@@ -297,3 +297,75 @@ def decode_doorbell_ms(message: str) -> list[IntertechnoFrame]:
             command=data,
         )
     ]
+
+
+def decode_doorbell41_ms(message: str) -> list[IntertechnoFrame]:
+    """Decode RFFHEM protocol ID 41: 500us clock, Elro/Unitec two-state doorbell."""
+    if not message.startswith("MS;"):
+        return []
+
+    patterns: dict[int, int] = {}
+    data: str | None = None
+    clock_index: int | None = None
+    sync_index: int | None = None
+
+    for field in message.rstrip(";").split(";")[1:]:
+        if field == "O":
+            return []
+        if match := _PATTERN_FIELD.fullmatch(field):
+            patterns[int(match.group(1), 16)] = int(match.group(2))
+        elif field.startswith("D="):
+            data = field[2:]
+        elif field.startswith("CP="):
+            try:
+                clock_index = int(field[3:], 16)
+            except ValueError:
+                return []
+        elif field.startswith("SP="):
+            try:
+                sync_index = int(field[3:], 16)
+            except ValueError:
+                return []
+
+    if data is None or clock_index not in patterns or sync_index not in patterns:
+        return []
+
+    clock = patterns[clock_index]
+    sync = patterns[sync_index]
+    if not 400 <= clock <= 600 or not 6000 <= abs(sync) <= 8000:
+        return []
+
+    try:
+        sequence = [int(char, 16) for char in data]
+    except ValueError:
+        return []
+
+    bits: list[str] = []
+    for index in range(0, len(sequence) - 1, 2):
+        mark_index = sequence[index]
+        space_index = sequence[index + 1]
+        if mark_index not in patterns or space_index not in patterns:
+            continue
+
+        mark = patterns[mark_index]
+        space = patterns[space_index]
+        if mark <= 0 or space >= 0:
+            continue
+
+        if _near_units(mark, 1, clock) and _near_units(-space, 3, clock):
+            bits.append("0")
+        elif _near_units(mark, 3, clock) and _near_units(-space, 1, clock):
+            bits.append("1")
+
+    if len(bits) < 32:
+        return []
+
+    code = "".join(bits[:32])
+    return [
+        IntertechnoFrame(
+            bits=code,
+            encoding="doorbell41",
+            address=f"P41#{code[:16]}",
+            command=code[16:32],
+        )
+    ]
