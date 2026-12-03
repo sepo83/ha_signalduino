@@ -4,14 +4,14 @@
 
 Diese Custom Integration soll Funktelegramme eines ESP32 mit CC1101 empfangen und in Home-Assistant-Geräte und Ereignisse übersetzen. Die Firmware soll zunächst 433.92 MHz mit ASK/OOK empfangen. 868 MHz und Senden sind spätere Ausbaustufen.
 
-Als Referenz dienen [Ralf9/SIGNALDuino](https://github.com/Ralf9/SIGNALDuino/tree/dev-r422_cc1101), insbesondere `signalDecoder4.cpp`, und die Protokolldefinitionen in [RFFHEM](https://github.com/Ralf9/RFFHEM/blob/master/FHEM/lib/signalduino_protocols.pm). Die Live-Aufnahme passt zu RFFHEM-Protokoll 3 / ITv1: Clock etwa 195 µs, `one=[3,-1]`, `zero=[1,-3]`, Sync `[1,-31]`. Die dekodierte EV1527-Adresse `371BA` und Tastenbits `0011` stimmen mit FHEM `IT 1527x371ba 0011 0000` für `ha_klingel_tuer` überein. Protokoll 32.1 ist zwar in der Whitelist, aber diese Aufnahme passt nicht zu dessen Timingdefinition.
+Als Referenz dienen [Ralf9/SIGNALDuino](https://github.com/Ralf9/SIGNALDuino/tree/dev-r422_cc1101), insbesondere `signalDecoder4.cpp`, und die Protokolldefinitionen in [RFFHEM](https://github.com/Ralf9/RFFHEM/blob/master/FHEM/lib/signalduino_protocols.pm). Beide Live-Aufnahmen passen zu RFFHEM-Protokoll 3 / ITv1: Clock etwa 195 µs, `one=[3,-1]`, `zero=[1,-3]`, Sync `[1,-31]`. Die dekodierte EV1527-Adresse `371BA` und Tastenbits `0011` stimmen mit FHEM `IT 1527x371ba 0011 0000` für `ha_klingel_tuer` überein. FHEM lässt Protokoll 32.1 ebenfalls zu, aber diese Aufnahmen passen nicht zu dessen Timingdefinition.
 
 ## Architektur
 
 1. Der CC1101 demoduliert das Funksignal; ESPHome `remote_receiver` erfasst die Roh-Timings.
 2. Die lokale ESPHome-Komponente `signalduino_ms` gruppiert die Pulse zu `P`-Mustern und serialisiert `MS;P...;D=...;CP=...;SP=...;`.
 3. ESPHome sendet die vollständige MS-Zeile als `esphome.signalduino_ms`-Event mit `source_id` über die Native API an Home Assistant. Die `radio_frequency`-Entities bleiben für RF-Fähigkeiten und den vorbereiteten Sendepfad vorhanden.
-4. Die Integration filtert nach `source_id` und dekodiert ITv1, FreeTec 32.1 und Protokoll 41 anhand ihrer jeweiligen Regeln. Eine generische Klingelklassifikation bleibt nur für unbekannte, vollständige MS-Frames als Fallback.
+4. Die Integration filtert nach `source_id` und dekodiert ITv1, FreeTec 32.1 und Protokoll 41 anhand ihrer jeweiligen Regeln. Unbekannte MS-Frames können generisch als Klingel klassifiziert werden.
 5. Erkannte Klingeln erzeugen ein Home-Assistant-Gerät mit `ring`-Event; für 32.1 wird der dekodierte `P32#`-Code als Kennung verwendet.
 
 Die Roh-Timings bleiben innerhalb ESPHome. Die lokale Komponente gruppiert sie auf dem ESP und erzeugt den SignalDuino-MS-Text. `homeassistant.event` sendet diesen dann als Nutzdatenfeld im Native-API-Event `esphome.signalduino_ms`, ohne MQTT oder einen Textsensor-Zustand zu verwenden.
@@ -22,10 +22,9 @@ Die ESPHome-`radio_frequency`-Schnittstelle ist experimentell. ESPHome und Home 
 
 ## ESPHome-Konfiguration
 
-Die vollständige Node-Konfiguration liegt
-in [esphome/signalduino_rx.yaml](esphome/signalduino_rx.yaml). Sie bindet die lokale Komponente aus `esphome/components/signalduino_ms` ein (`path: components` ist relativ zu dieser YAML) und gleicht die frühere, funktionierende Konfiguration ab: GDO0/GPIO16 ist die TX-Datenleitung, GDO2/GPIO17 der separate RX-Eingang. Senden schaltet den CC1101 vorübergehend in TX und danach zurück in RX. Die Integration erwartet den `source_id` aus den ESPHome-Substitutions. Zwei Radio-Frequency-Entities exponieren Empfang und Senden; WLAN-Signal, Uptime, ESPHome-Version und Restart stehen zur Diagnose bereit. Ein Fallback-Access-Point ist deaktiviert. Die Datei enthält API-Verschlüsselung und damit verschlüsseltes OTA. Lege lokal `esphome/secrets.yaml` mit `wifi_ssid`, `wifi_password` und `esphome_api_encryption_key` an; die Datei wird von Git ignoriert. Das Board ist auf `esp32dev` gesetzt wie in der Referenzkonfiguration; beim Wemos D1 mini ESP32 und Zy-ESP32E die jeweilige ESPHome-Boardkennung und GPIO-Aufdrucke prüfen.
+Die vollständige Node-Konfiguration liegt in [esphome/signalduino_rx.yaml](esphome/signalduino_rx.yaml). Sie bindet die lokale Komponente aus `esphome/components/signalduino_ms` ein (`path: components` ist relativ zu dieser YAML): GDO0/GPIO16 ist TX, GDO2/GPIO17 ist RX. Senden schaltet den CC1101 vorübergehend in TX und danach zurück in RX. Die Integration erwartet die `source_id` aus den ESPHome-Substitutions. Zwei Radio-Frequency-Entities exponieren Empfang und Senden; WLAN-Signal, Uptime, ESPHome-Version und Restart dienen der Diagnose. Ein Fallback-Access-Point ist deaktiviert. API-Verschlüsselung aktiviert verschlüsseltes OTA. Lege `esphome/secrets.yaml` mit `wifi_ssid`, `wifi_password` und `rf_gateway_433__encryption_key` an; der Dateipfad wird von Git ignoriert. Das Board ist `esp32dev`; beim Wemos D1 mini ESP32 und Zy-ESP32E Boardkennung und GPIO-Aufdrucke prüfen.
 
-`dump: raw` ist für die Inbetriebnahme hilfreich und kann nach erfolgreichem Empfang entfallen. Der Receiver-Filter steht auf `80us`, damit Pulse ab der in SIGNALduino verwendeten 90-µs-Untergrenze erhalten bleiben. Das ist für FreeTec 32.1 wichtig: dessen Soll-Clock ist 150 µs; ein Filter von 250 µs würde diese Pulse verwerfen. Die übrigen Werte für Idle-Zeit, SPI-Pins und CC1101-Parameter müssen mit dem verwendeten ESP32-Board und CC1101-Modul geprüft werden.
+`dump: raw` ist für die Inbetriebnahme hilfreich und kann nach erfolgreichem Empfang entfallen. Der Receiver-Filter steht auf `80us`, knapp unter SIGNALduinos 90-µs-Pulsgrenze; so bleiben die kurzen ITv1-Pulse der Klingel erhalten. Die übrigen Werte für Idle-Zeit, SPI-Pins und CC1101-Parameter müssen mit dem verwendeten ESP32-Board und CC1101-Modul geprüft werden.
 
 ## Hardwareverdrahtung
 
@@ -62,7 +61,7 @@ Mit den Beispielzeiten entspricht `P4=303` ungefähr einer Takteinheit. Damit gi
 - `P4=303` gefolgt von `P1=-905` ist ungefähr `[1, -3]`, also eine `0`.
 - `P4=303` gefolgt von `P5=-9299` ist ungefähr `[1, -31]`, also die Sync-Pause und Frame-Grenze.
 
-Im vollständigen Mitschnitt beginnt `D` mit `45` für die Sync-Sequenz; danach werden die Puls-Paare zu Symbolen demoduliert. Die ESPHome-Komponente normalisiert die Pulsdauern und bildet daraus die MS-Muster; die Integration dekodiert anschließend die Sequenz nach der ITv1-Definition. Das genaue Aufteilen in Adresse, Taste und Befehl wird anhand der echten Klingelaufzeichnungen verifiziert; ELEPOWSTAR darf nicht allein aufgrund der Vermutung als Intertechno behandelt werden. Protokoll 17 ist eine andere Arctech/Intertechno-Variante und wird nicht mit ITv1 gleichgesetzt.
+In den Live-Mitschnitten ist `CP=0` und `SP=1`; `D` beginnt mit `01` für das Sync-Paar. Danach werden Puls-Paare nach ITv1 dekodiert. Die resultierenden 24 Bits zerfallen in die EV1527-Adresse `371BA` und die Tastenbits `0011`. Das abschließende `O` kennzeichnet einen auf 254 Pulse begrenzten Burst; vollständige Frames vor dieser Grenze bleiben dekodierbar. Protokoll 17 ist eine andere Arctech/Intertechno-Variante und wird nicht mit ITv1 gleichgesetzt.
 
 ## Home-Assistant-Gerät
 
@@ -83,9 +82,18 @@ Die lokale ESPHome-Komponente bildet aktuell zentrale SIGNALduino-Muster-, Clock
 - Implementiert: ESPHome-`MS`-Formatter mit SIGNALduino-Clock-/Sync-Gates, Native-API-Eventtransport und Decoder für ITv1, FreeTec 32.1 und Protokoll 41.
 - Implementiert: Burst-Deduplizierung sowie Diagnose-Entities im ESPHome-YAML.
 - Geprüft: 15 Python-Unit-Tests, einschließlich des dokumentierten RFFHEM-32.1-MS-Frames und der zwei Live-Klingelbursts.
-- Noch zu verifizieren: ESPHome-Firmware-Build und Live-Empfang nach der Änderung von Filter und Formatter; der vorhandene Build-Cache verweist auf ein nicht mehr vorhandenes CMake-Binary.
-- Noch zu verifizieren: Home-Assistant-Laufzeittest nach Neuladen der Integration und Flashen der aktuellen ESPHome-Komponente.
+- Im Livebetrieb bestätigt: Beide FHEM-Klingelknöpfe werden in Home Assistant erkannt und lösen Klingelereignisse aus.
+- Noch zu verifizieren: Ein reproduzierbarer ESPHome-Firmware-Build aus einer sauberen Build-Umgebung; der vorhandene Build-Cache dieses Entwicklungscontainers ist nicht mehr vollständig.
 - Später: Senden aus der Integration und 868 MHz als eigene CC1101-Konfiguration ergänzen.
+
+## Nächste Schritte
+
+1. **Protokollkatalog und Protokoll-Whitelist:** Einen nachvollziehbaren Katalog aus den RFFHEM-Protokolldefinitionen pflegen. Die Auswahl in Home Assistant zeigt ID und Klartextname, zum Beispiel `3 — ITv1`. Freigebbar sind nur Protokolle, deren Decoder in dieser Integration unterstützt werden. Die Auswahl wird in den Integrationsoptionen gespeichert und zur Laufzeit angewendet. Das entspricht FHEMs `whitelist_IDs`, das Protokoll-IDs filtert, nicht einzelne Senderadressen.
+2. **Zeitbegrenzter Anlernmodus:** Der Nutzer startet und beendet das Lernen ausdrücklich und wählt eine Laufzeit. Außerhalb dieses Fensters werden unbekannte Sender ignoriert. Während des Lernens werden gültig dekodierte, aber noch nicht freigegebene Sender nur als Kandidaten gesammelt; sie lösen noch keine Klingel- oder Button-Events aus.
+3. **Kandidat prüfen und bestätigen:** Für jeden Kandidaten zeigt Home Assistant Protokoll-ID und -Name, dekodierte Adresse sowie einen Beispiel-Tastencode. Vor der Freigabe bestimmt der Nutzer Anzeigename, Rolle (zum Beispiel Klingel oder Taster), gegebenenfalls Tastenzuordnung und Raum. Erst die ausdrückliche Bestätigung legt das Gerät an und erlaubt Events.
+4. **Sender-Whitelist persistieren:** Bestätigte Sender werden anhand der Kombination aus Protokoll-ID und Adresse gespeichert. Eine Sperrliste wird nicht umgesetzt. Die bisher bekannten Klingeln `371BA` und `B6B3A` werden bei der Umstellung als bereits bestätigte Sender mit Rolle „Klingel“ übernommen.
+5. **Nachbarsignale und Kollisionen:** Ein fremder Sender mit anderer Adresse bleibt bis zur Bestätigung wirkungslos. Funktelegramme authentifizieren den Sender nicht; ein fremdes Gerät mit exakt derselben Protokoll-ID und Adresse ist nicht unterscheidbar. Das sollte die UI beim Aktivieren des Lernmodus erklären.
+6. **FHEM-Abgleich:** Protokoll-Whitelist und Geräte-Whitelist bleiben getrennte Einstellungen. RFFHEMs Protokollkatalog ist Quelle für IDs und Namen; die Home-Assistant-Senderfreigabe ist eine zusätzliche, lokale Schutz- und Auswahlstufe.
 
 ## Referenzen
 
