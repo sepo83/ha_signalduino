@@ -86,7 +86,7 @@ Die lokale ESPHome-Komponente bildet aktuell zentrale SIGNALduino-Muster-, Clock
 - Implementiert: Laufzeitfilterung auf bestätigte Sender und zugelassene Protokoll-IDs; unbekannte Sender erzeugen außerhalb des Lernmodus keine Ereignisse.
 - Implementiert: Persistenz bestätigter Sender ohne persönliche Initialadressen.
 - Implementiert: Burst-Deduplizierung sowie Diagnose-Entities im ESPHome-YAML.
-- Geprüft: 19 Python-Unit-Tests, einschließlich der RFFHEM-32.1-, Live-Klingel-, Standard-Whitelist- und Lernmetadatenfälle.
+- Geprüft: 20 Python-Unit-Tests, einschließlich overflowiger Live-Klingel-, RFFHEM-32.1-, Standard-Whitelist- und Lernmetadatenfälle.
 - Im Livebetrieb bestätigt: Beide FHEM-Klingelknöpfe werden in Home Assistant erkannt und lösen Klingelereignisse aus.
 - Noch zu verifizieren: Ein reproduzierbarer ESPHome-Firmware-Build aus einer sauberen Build-Umgebung; der vorhandene Build-Cache dieses Entwicklungscontainers ist nicht mehr vollständig.
 - Später: Senden aus der Integration und 868 MHz als eigene CC1101-Konfiguration ergänzen.
