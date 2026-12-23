@@ -3,6 +3,7 @@
 import unittest
 
 from protocols import (
+    DEFAULT_PROTOCOL_IDS,
     format_frame_address,
     learning_is_active,
     protocol_id_for_encoding,
@@ -25,6 +26,10 @@ class LearningMetadataTests(unittest.TestCase):
     def test_ev1527_address_is_formatted_as_fhem_hex(self) -> None:
         address_bits = f"{int('371BA', 16):020b}"
         self.assertEqual(format_frame_address("ev1527", address_bits), "371BA")
+
+    def test_generic_protocol_is_not_enabled_by_default(self) -> None:
+        self.assertNotIn("0", DEFAULT_PROTOCOL_IDS)
+        self.assertEqual(DEFAULT_PROTOCOL_IDS, ("3", "32.1", "41"))
 
 
 if __name__ == "__main__":

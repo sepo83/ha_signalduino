@@ -6,6 +6,8 @@ Diese Custom Integration soll Funktelegramme eines ESP32 mit CC1101 empfangen un
 
 Als Referenz dienen [Ralf9/SIGNALDuino](https://github.com/Ralf9/SIGNALDuino/tree/dev-r422_cc1101), insbesondere `signalDecoder4.cpp`, und die Protokolldefinitionen in [RFFHEM](https://github.com/Ralf9/RFFHEM/blob/master/FHEM/lib/signalduino_protocols.pm). Beide Live-Aufnahmen passen zu RFFHEM-Protokoll 3 / ITv1: Clock etwa 195 µs, `one=[3,-1]`, `zero=[1,-3]`, Sync `[1,-31]`. Die dekodierte EV1527-Adresse `371BA` und Tastenbits `0011` stimmen mit FHEM `IT 1527x371ba 0011 0000` für `ha_klingel_tuer` überein. FHEM lässt Protokoll 32.1 ebenfalls zu, aber diese Aufnahmen passen nicht zu dessen Timingdefinition.
 
+Der generische Klingel-/Unbekannt-Fallback mit Protokoll-ID `0` ist standardmäßig deaktiviert. Er kann optional in der Protokoll-Whitelist aktiviert werden, erzeugt aber nur heuristische Kandidaten und kann bekannte Sender bei schlechter Erkennung falsch abbilden.
+
 ## Architektur
 
 1. Der CC1101 demoduliert das Funksignal; ESPHome `remote_receiver` erfasst die Roh-Timings.
@@ -84,7 +86,7 @@ Die lokale ESPHome-Komponente bildet aktuell zentrale SIGNALduino-Muster-, Clock
 - Implementiert: Laufzeitfilterung auf bestätigte Sender und zugelassene Protokoll-IDs; unbekannte Sender erzeugen außerhalb des Lernmodus keine Ereignisse.
 - Implementiert: Persistenz bestätigter Sender ohne persönliche Initialadressen.
 - Implementiert: Burst-Deduplizierung sowie Diagnose-Entities im ESPHome-YAML.
-- Geprüft: 18 Python-Unit-Tests, einschließlich der RFFHEM-32.1-, Live-Klingel- und Lernmetadatenfälle.
+- Geprüft: 19 Python-Unit-Tests, einschließlich der RFFHEM-32.1-, Live-Klingel-, Standard-Whitelist- und Lernmetadatenfälle.
 - Im Livebetrieb bestätigt: Beide FHEM-Klingelknöpfe werden in Home Assistant erkannt und lösen Klingelereignisse aus.
 - Noch zu verifizieren: Ein reproduzierbarer ESPHome-Firmware-Build aus einer sauberen Build-Umgebung; der vorhandene Build-Cache dieses Entwicklungscontainers ist nicht mehr vollständig.
 - Später: Senden aus der Integration und 868 MHz als eigene CC1101-Konfiguration ergänzen.

@@ -8,7 +8,7 @@ PROTOCOLS: dict[str, str] = {
     "32.1": "FreeTec PE-6946 doorbell",
     "41": "Wireless doorbell (Elro / Kangtai / Unitec)",
 }
-DEFAULT_PROTOCOL_IDS = tuple(PROTOCOLS)
+DEFAULT_PROTOCOL_IDS = ("3", "32.1", "41")
 
 LEARNING_DURATIONS: dict[int, str] = {
     30: "30 seconds",
