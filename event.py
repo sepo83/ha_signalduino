@@ -9,6 +9,7 @@ from time import monotonic
 from homeassistant.components.event import EventDeviceClass, EventEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -162,9 +163,9 @@ class IntertechnoButtonEvent(EventEntity):
         self._protocol_id = str(
             device.get("protocol_id") or protocol_id_for_encoding(first_frame.encoding)
         )
+
         device_name = device.get("name")
 
-        area_id = device.get("area_id")
         if self._role == "bell":
             self._attr_name = "Bell"
             self._attr_device_class = EventDeviceClass.DOORBELL
@@ -173,7 +174,6 @@ class IntertechnoButtonEvent(EventEntity):
                 identifiers={(DOMAIN, first_frame.device_key)},
                 name=device_name or f"Wireless doorbell {_display_address(first_frame)}",
                 model=f"SignalDuino wireless doorbell (protocol {self._protocol_id})",
-                area_id=area_id,
             )
         elif self._role == "remote":
             self._attr_name = "Remote"
@@ -183,7 +183,6 @@ class IntertechnoButtonEvent(EventEntity):
                 identifiers={(DOMAIN, first_frame.device_key)},
                 name=device_name or f"SignalDuino remote {_display_address(first_frame)}",
                 model=f"{first_frame.encoding.upper()} remote (protocol {self._protocol_id})",
-                area_id=area_id,
             )
         else:
             self._attr_name = "Button"
@@ -196,12 +195,13 @@ class IntertechnoButtonEvent(EventEntity):
                     f"{first_frame.encoding.upper()} compatible "
                     f"(protocol {self._protocol_id})"
                 ),
-                area_id=area_id,
             )
         self._pending_frames: list[IntertechnoFrame] = []
         self._added = False
         self._last_frame_bits: str | None = None
         self._last_frame_time = 0.0
+        self._device_key = first_frame.device_key
+        self._area_id = device.get("area_id")
 
     async def async_added_to_hass(self) -> None:
         """Publish the frame that caused this entity to be created."""
@@ -210,6 +210,17 @@ class IntertechnoButtonEvent(EventEntity):
         for frame in self._pending_frames:
             self.publish_frame(frame)
         self._pending_frames.clear()
+
+        if self._area_id:
+            registry = dr.async_get(self.hass)
+            device_entry = registry.async_get_device(
+                identifiers={(DOMAIN, self._device_key)}
+            )
+            if device_entry is not None:
+                registry.async_update_device(
+                    device_entry.id,
+                    area_id=self._area_id,
+                )
 
     @callback
     def queue_frame(self, frame: IntertechnoFrame) -> None:
