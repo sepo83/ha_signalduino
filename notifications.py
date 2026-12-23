@@ -6,6 +6,7 @@ from homeassistant.components import persistent_notification
 from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
+from .protocols import protocol_name_for_id
 
 ACTIVITY_EVENT = f"{DOMAIN}_activity"
 
@@ -42,13 +43,14 @@ def notify_candidate(
         "sender_detected",
         sensor_id=device_key,
         protocol_id=protocol_id,
+        protocol_name=protocol_name_for_id(protocol_id),
         address=address,
         encoding=encoding,
         command=command,
     )
     persistent_notification.async_create(
         hass,
-        f"Sensor erkannt — Protokoll {protocol_id} / {encoding}.\n"
+        f"Sensor erkannt — Protokoll {protocol_id}: {protocol_name_for_id(protocol_id)} / {encoding}.\n"
         f"Adresse: {address}\nTaste: {command}\n\n"
         "Kandidaten prüfen: Einstellungen → Geräte & Dienste → SignalDuino auswählen → Konfigurieren. "
         "Dort den neuen Sender auswählen und bestätigen oder ablehnen.",

@@ -46,3 +46,8 @@ def learning_is_active(runtime: dict[str, object], now: float) -> bool:
     """Return whether the timed learning window is currently active."""
     learning_until = runtime.get("learning_until", 0.0)
     return isinstance(learning_until, (int, float)) and float(learning_until) > now
+
+
+def protocol_name_for_id(protocol_id: str) -> str:
+    """Return the user-facing name for a supported protocol ID."""
+    return PROTOCOLS.get(protocol_id, f"Unbekanntes Protokoll {protocol_id}")

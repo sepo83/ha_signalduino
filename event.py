@@ -31,7 +31,12 @@ from .itv1 import (
     decode_freetec32_1_ms,
 )
 from .notifications import ACTIVITY_EVENT, notify_candidate
-from .protocols import format_frame_address, learning_is_active, protocol_id_for_encoding
+from .protocols import (
+    format_frame_address,
+    learning_is_active,
+    protocol_id_for_encoding,
+    protocol_name_for_id,
+)
 
 _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
@@ -166,14 +171,15 @@ class IntertechnoButtonEvent(EventEntity):
 
         device_name = device.get("name")
 
+        protocol_name = protocol_name_for_id(self._protocol_id)
         if self._role == "bell":
             self._attr_name = "Bell"
             self._attr_device_class = EventDeviceClass.DOORBELL
             self._attr_event_types = ["ring"]
             self._attr_device_info = DeviceInfo(
                 identifiers={(DOMAIN, first_frame.device_key)},
-                name=device_name or f"Wireless doorbell {_display_address(first_frame)}",
-                model=f"SignalDuino wireless doorbell (protocol {self._protocol_id})",
+                name=device_name or f"SignalDuino doorbell {_display_address(first_frame)}",
+                model=f"{protocol_name} (protocol {self._protocol_id})",
             )
         elif self._role == "remote":
             self._attr_name = "Remote"
@@ -182,7 +188,7 @@ class IntertechnoButtonEvent(EventEntity):
             self._attr_device_info = DeviceInfo(
                 identifiers={(DOMAIN, first_frame.device_key)},
                 name=device_name or f"SignalDuino remote {_display_address(first_frame)}",
-                model=f"{first_frame.encoding.upper()} remote (protocol {self._protocol_id})",
+                model=f"{protocol_name} / {first_frame.encoding} (protocol {self._protocol_id})",
             )
         else:
             self._attr_name = "Button"

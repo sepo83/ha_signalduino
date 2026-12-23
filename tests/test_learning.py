@@ -7,6 +7,7 @@ from protocols import (
     format_frame_address,
     learning_is_active,
     protocol_id_for_encoding,
+    protocol_name_for_id,
 )
 
 
@@ -30,6 +31,11 @@ class LearningMetadataTests(unittest.TestCase):
     def test_generic_protocol_is_not_enabled_by_default(self) -> None:
         self.assertNotIn("0", DEFAULT_PROTOCOL_IDS)
         self.assertEqual(DEFAULT_PROTOCOL_IDS, ("3", "32.1", "41"))
+
+    def test_protocol_names_are_user_facing(self) -> None:
+        self.assertEqual(protocol_name_for_id("3"), "ITv1 / EV1527 / PT2262")
+        self.assertEqual(protocol_name_for_id("32.1"), "FreeTec PE-6946 doorbell")
+        self.assertIn("Unbekannt", protocol_name_for_id("999"))
 
 
 if __name__ == "__main__":

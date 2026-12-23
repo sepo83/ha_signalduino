@@ -103,7 +103,11 @@ class SignalDuinoOptionsFlow(OptionsFlow):
                 self._candidate = pending[self._selected_candidate]
                 return await self.async_step_confirm_device()
 
-            return self.async_create_entry(title="", data=self._draft_options)
+            result = self.async_create_entry(title="", data=self._draft_options)
+            self.hass.async_create_task(
+                self.hass.config_entries.async_reload(self.config_entry.entry_id)
+            )
+            return result
 
         pending_candidates = current_options.get(CONF_PENDING_DEVICES, {})
         schema: dict[vol.Marker, Any] = {
@@ -207,7 +211,11 @@ class SignalDuinoOptionsFlow(OptionsFlow):
                     "sender_rejected",
                     sensor_id=self._selected_candidate,
                 )
-            return self.async_create_entry(title="", data=updated_options)
+            result = self.async_create_entry(title="", data=updated_options)
+            self.hass.async_create_task(
+                self.hass.config_entries.async_reload(self.config_entry.entry_id)
+            )
+            return result
 
         default_name = (
             f"{self._candidate['encoding']} {self._candidate['address']}"
