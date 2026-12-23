@@ -13,8 +13,8 @@ Der generische Klingel-/Unbekannt-Fallback mit Protokoll-ID `0` ist standardmä�
 1. Der CC1101 demoduliert das Funksignal; ESPHome `remote_receiver` erfasst die Roh-Timings.
 2. Die lokale ESPHome-Komponente `signalduino_ms` gruppiert die Pulse zu `P`-Mustern und serialisiert `MS;P...;D=...;CP=...;SP=...;`.
 3. ESPHome sendet die vollständige MS-Zeile als `esphome.signalduino_ms`-Event mit `source_id` über die Native API an Home Assistant. Die `radio_frequency`-Entities bleiben für RF-Fähigkeiten und den vorbereiteten Sendepfad vorhanden.
-4. Die Integration filtert nach `source_id` und dekodiert ITv1, FreeTec 32.1 und Protokoll 41 anhand ihrer jeweiligen Regeln. Unbekannte MS-Frames können generisch als Klingel klassifiziert werden.
-5. Erkannte Klingeln erzeugen ein Home-Assistant-Gerät mit `ring`-Event; für 32.1 wird der dekodierte `P32#`-Code als Kennung verwendet.
+4. Die Integration filtert nach `source_id` und dekodiert ITv1, FreeTec 32.1 und Protokoll 41 anhand ihrer jeweiligen Regeln. Der optional aktivierbare generische Fallback mit Protokoll-ID `0` erzeugt nur einen Kandidaten.
+5. Dekodierte Sender werden im Lernmodus nur gesammelt. Erst die ausdrückliche Benutzerfreigabe legt ein Home-Assistant-Gerät mit Klingel-, Taster- oder Remote-Rolle an.
 
 Die Roh-Timings bleiben innerhalb ESPHome. Die lokale Komponente gruppiert sie auf dem ESP und erzeugt den SignalDuino-MS-Text. `homeassistant.event` sendet diesen dann als Nutzdatenfeld im Native-API-Event `esphome.signalduino_ms`, ohne MQTT oder einen Textsensor-Zustand zu verwenden.
 
@@ -67,16 +67,16 @@ In den Live-Mitschnitten ist `CP=0` und `SP=1`; `D` beginnt mit `01` für das Sy
 
 ## Home-Assistant-Gerät
 
-Die erste Version ist empfangsseitig. Eine Klingel-Taste wird deshalb als Ereignis und nicht als schaltbarer `switch` modelliert.
+Die erste Version ist empfangsseitig. Funktelegramme werden nicht als schaltbare Empfänger modelliert; bestätigte Rollen werden als Home-Assistant-Event-Entities dargestellt.
 
-1. Beim Einrichten trägt der Benutzer dieselbe `source_id` ein wie in `esphome.signalduino_rx.yaml`.
+1. Beim Einrichten trägt der Benutzer dieselbe `source_id` ein wie in `esphome/signalduino_rx.yaml`.
 2. Die Integration hört auf `esphome.signalduino_ms` und verarbeitet ausschließlich Events mit dieser `source_id`.
-3. Die empfangenen MS-Daten können wegen SIGNALduino-`O` auf 254 Pulse begrenzt sein. Vollständige 24-Bit-Frames vor der Überlaufgrenze werden trotzdem dekodiert; unvollständige Enddaten werden ignoriert.
-4. Für EV1527 bilden die ersten 20 Bits die Geräteadresse. EV1527-Sender werden erst nach bestätigter Freigabe als Klingel oder Taster erzeugt; die Rolle legt der Nutzer beim Anlernen fest.
+3. Die empfangenen MS-Daten können wegen SIGNALduino-`O` auf 254 Pulse begrenzt sein. Vollständige Daten vor der Überlaufgrenze werden trotzdem ausgewertet.
+4. Für EV1527 bilden die ersten 20 Bits die Geräteadresse. Die Adresse allein bestimmt keine Rollen oder Gerätearten.
 5. FreeTec 32.1 wird getrennt nach seinen RFFHEM-Regeln `clockabs=150`, `one=[4,-2]`, `zero=[1,-4]`, `sync=[1,-43]` und 24 Datenbits erkannt.
-6. Wiederholungen derselben Klingeladresse innerhalb von 400 ms werden als ein Klingelereignis behandelt.
+6. Wiederholungen eines bereits bestätigten Geräts werden innerhalb von 400 ms pro Sender beziehungsweise nach Tastencode dedupliziert.
 
-Die lokale ESPHome-Komponente bildet aktuell zentrale SIGNALduino-Muster-, Clock- und Sync-Prüfungen nach, aber noch nicht die vollständige Pufferbewegung und Wiederholungsverwaltung. Für die bekannte FHEM-Türklingel werden EV1527-Adresse `371BA` und Tastenbits `0011` dekodiert.
+Die lokale ESPHome-Komponente bildet zentrale SIGNALduino-Muster-, Clock- und Sync-Prüfungen nach, ist aber noch keine vollständige zustandsgetreue Portierung von `SignalDetectorClass`. Echte Klingel-, Sensor- oder Remote-Aufnahmen müssen gegen reale Telegramme geprüft werden.
 
 ## Implementierungsstand
 
@@ -105,6 +105,18 @@ Die lokale ESPHome-Komponente bildet aktuell zentrale SIGNALduino-Muster-, Clock
 Der Quellcode enthält keine individuellen Geräte-Konfigurationen, Senderadressen, Klingelnamen, Räume oder sonstigen persönlichen Freigaben. Die Integration bleibt unabhängig von den Geräten eines einzelnen Nutzers generisch und funktioniert mit neuen Sendern ausschließlich über den zeitbegrenzten Anlernmodus und die ausdrückliche Freigabe in Home Assistant.
 
 Konkrete Adressen, Klingelnamen oder Mitschnitte dürfen in der Dokumentation und in Tests als Beispiele verwendet werden. Sie dürfen jedoch nicht als Laufzeitlogik, Standardfreigabe oder Gerätezuordnung in die Integration eingebettet werden.
+
+## Anlernen und Gerätefreigabe
+
+1. Der Benutzer aktiviert den Umschalter **Learning mode** und wählt optional die gewünschte Laufzeit in den Integrationsoptionen.
+2. Während des aktiven Fensters wird jeder gültig dekodierte, neue Sender beim ersten Frame als Kandidat gesammelt. Es wird keine Wiederholungsanzahl oder ein festes Sendeintervall vorausgesetzt.
+3. Für einen neuen Kandidaten wird eine Persistent Notification mit Protokoll-ID, Adresse und Tastencode angezeigt.
+4. In den Integrationsoptionen kann der Benutzer den Kandidaten ablehnen oder ausdrücklich bestätigen.
+5. Vor der Freigabe wählt der Benutzer Anzeigename, Rolle (Klingel, Taster oder Remote) sowie optional einen Raum.
+6. Erst nach Bestätigung wird ein bestätigter Sender persistiert und als Home-Assistant-Gerät unter der Integration angelegt. Klingeln erzeugen `ring`-Events, Taster und Remotes `press`-Events.
+7. Die Rolle wird nie aus Adresse, Encoding oder anderem Vorwissen automatisch abgeleitet.
+
+Nach Ablauf oder beim manuellen Ausschalten des Umschalters wird der Anlernmodus beendet. Ausstehende Kandidaten bleiben zur späteren Prüfung erhalten.
 
 ## Referenzen
 

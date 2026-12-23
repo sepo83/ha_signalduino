@@ -36,11 +36,6 @@ _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
 
 
-def _is_doorbell_frame(frame: IntertechnoFrame) -> bool:
-    """Classify known generic doorbell encodings, independent of sender address."""
-    return frame.encoding in {"doorbell", "doorbell41", "doorbell32.1"}
-
-
 def _display_address(frame: IntertechnoFrame) -> str:
     return format_frame_address(frame.encoding, frame.address)
 
@@ -52,6 +47,18 @@ async def async_setup_entry(
 ) -> None:
     """Subscribe to ESPHome MS events and process approved or pending sender devices."""
     entities: dict[str, IntertechnoButtonEvent] = {}
+    approved = dict(entry.options.get(CONF_APPROVED_DEVICES, {}))
+    initial_entities: list[IntertechnoButtonEvent] = []
+    for device_key, device in approved.items():
+        encoding = str(device.get("encoding") or "unknown")
+        address = str(device.get("address") or "")
+        command = str(device.get("command") or "")
+        frame = IntertechnoFrame(bits="", encoding=encoding, address=address, command=command)
+        entity = IntertechnoButtonEvent(entry, frame, device)
+        entities[device_key] = entity
+        initial_entities.append(entity)
+    if initial_entities:
+        async_add_entities(initial_entities)
 
     @callback
     def handle_signal(event: Event) -> None:
@@ -140,7 +147,6 @@ class IntertechnoButtonEvent(EventEntity):
     """An event entity representing one learned Intertechno-compatible sender."""
 
     _attr_has_entity_name = True
-    _attr_device_class = EventDeviceClass.BUTTON
     _attr_event_types = [EVENT_TYPE_BUTTON_PRESSED]
 
     def __init__(
@@ -152,24 +158,36 @@ class IntertechnoButtonEvent(EventEntity):
         self._attr_unique_id = (
             f"{entry.entry_id}_{first_frame.device_key}_button_event"
         )
-        self._role = device.get("role") or (
-            "bell" if _is_doorbell_frame(first_frame) else "button"
-        )
+        self._role = device.get("role") or "button"
         self._protocol_id = str(
             device.get("protocol_id") or protocol_id_for_encoding(first_frame.encoding)
         )
         device_name = device.get("name")
 
+        area_id = device.get("area_id")
         if self._role == "bell":
             self._attr_name = "Bell"
+            self._attr_device_class = EventDeviceClass.DOORBELL
             self._attr_event_types = ["ring"]
             self._attr_device_info = DeviceInfo(
                 identifiers={(DOMAIN, first_frame.device_key)},
                 name=device_name or f"Wireless doorbell {_display_address(first_frame)}",
                 model=f"SignalDuino wireless doorbell (protocol {self._protocol_id})",
+                area_id=area_id,
+            )
+        elif self._role == "remote":
+            self._attr_name = "Remote"
+            self._attr_device_class = None
+            self._attr_event_types = [EVENT_TYPE_BUTTON_PRESSED]
+            self._attr_device_info = DeviceInfo(
+                identifiers={(DOMAIN, first_frame.device_key)},
+                name=device_name or f"SignalDuino remote {_display_address(first_frame)}",
+                model=f"{first_frame.encoding.upper()} remote (protocol {self._protocol_id})",
+                area_id=area_id,
             )
         else:
             self._attr_name = "Button"
+            self._attr_device_class = EventDeviceClass.BUTTON
             self._attr_event_types = [EVENT_TYPE_BUTTON_PRESSED]
             self._attr_device_info = DeviceInfo(
                 identifiers={(DOMAIN, first_frame.device_key)},
@@ -178,6 +196,7 @@ class IntertechnoButtonEvent(EventEntity):
                     f"{first_frame.encoding.upper()} compatible "
                     f"(protocol {self._protocol_id})"
                 ),
+                area_id=area_id,
             )
         self._pending_frames: list[IntertechnoFrame] = []
         self._added = False
@@ -220,7 +239,7 @@ class IntertechnoButtonEvent(EventEntity):
             {
                 "protocol_id": self._protocol_id,
                 "encoding": frame.encoding,
-                "address": _display_address(frame),
+                "address": frame.address,
                 "command_code": frame.command,
                 "raw_bits": frame.bits,
             },

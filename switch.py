@@ -78,10 +78,9 @@ class LearningModeSwitch(SwitchEntity):
 
         persistent_notification.async_create(
             self.hass,
-            f"New SignalDuino senders can be learned for {duration} seconds. "
-            "They will not trigger events until you confirm them in the "
-            "integration options.",
-            title="SignalDuino learning mode started",
+            f"Für {duration} Sekunden können neue SignalDuino-Sender erkannt werden. "
+            "Sie lösen erst nach manueller Bestätigung Ereignisse aus.",
+            title="SignalDuino: Anlernmodus gestartet",
             notification_id=f"{DOMAIN}_{self._entry.entry_id}_learning",
         )
 

@@ -2,39 +2,39 @@
   "config": {
     "step": {
       "user": {
-        "title": "Choose the ESPHome source",
-        "description": "Enter the source_id configured in the ESPHome YAML.",
+        "title": "ESPHome-Quelle auswählen",
+        "description": "Dieselbe source_id wie in der ESPHome-YAML eingeben.",
         "data": {
-          "source_id": "ESPHome source ID"
+          "source_id": "ESPHome-Quell-ID"
         }
       }
     },
     "abort": {
-      "already_configured": "This source is already configured."
+      "already_configured": "Diese Quelle ist bereits eingerichtet."
     },
     "error": {
-      "invalid_source_id": "Enter the same source ID as in the ESPHome YAML."
+      "invalid_source_id": "Dieselbe source_id wie in der ESPHome-YAML eingeben."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "SignalDuino settings",
-        "description": "Choose protocols and review {pending_count} learned sender candidate(s).",
+        "title": "SignalDuino-Einstellungen",
+        "description": "Protokolle auswählen und {pending_count} erkannte(n) Senderkandidat(en) prüfen.",
         "data": {
-          "protocol_whitelist": "Allowed protocols",
-          "learning_duration": "Learning duration",
-          "selected_candidate": "Candidate to review"
+          "protocol_whitelist": "Zugelassene Protokolle",
+          "learning_duration": "Lernzeit",
+          "selected_candidate": "Kandidat prüfen"
         }
       },
       "confirm_device": {
-        "title": "Confirm learned sender",
-        "description": "Protocol {protocol_id}, address {address}, example command {command}.",
+        "title": "Erkannten Sender bestätigen",
+        "description": "Protokoll {protocol_id}, Adresse {address}, Beispiel-Tastencode {command}.",
         "data": {
-          "approve_candidate": "Approve this sender",
-          "device_name": "Display name",
-          "role": "Role",
-          "area_id": "Area"
+          "approve_candidate": "Sender freigeben",
+          "device_name": "Anzeigename",
+          "role": "Rolle",
+          "area_id": "Raum"
         }
       }
     }
