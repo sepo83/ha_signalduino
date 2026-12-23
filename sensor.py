@@ -16,6 +16,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
 
 from .const import CONF_SOURCE_ID, DOMAIN
+from .notifications import notify_learning_ended
 
 
 async def async_setup_entry(
@@ -91,6 +92,7 @@ class LearningTimeRemainingSensor(SensorEntity):
                 self.hass,
                 f"{DOMAIN}_{self._entry.entry_id}_learning",
             )
+            notify_learning_ended(self.hass, self._entry.entry_id)
             for listener in tuple(runtime.setdefault("learning_listeners", set())):
                 listener()
         self.async_write_ha_state()

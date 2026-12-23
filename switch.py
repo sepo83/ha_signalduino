@@ -13,6 +13,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import CONF_LEARNING_DURATION, CONF_SOURCE_ID, DOMAIN
+from .notifications import notify_learning_ended
 
 
 async def async_setup_entry(
@@ -95,3 +96,4 @@ class LearningModeSwitch(SwitchEntity):
             self.hass,
             f"{DOMAIN}_{self._entry.entry_id}_learning",
         )
+        notify_learning_ended(self.hass, self._entry.entry_id)

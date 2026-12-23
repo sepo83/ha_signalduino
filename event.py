@@ -20,18 +20,16 @@ from .const import (
     DOMAIN,
     ESPHOME_MS_EVENT,
     EVENT_TYPE_BUTTON_PRESSED,
-    LEARNING_WINDOW_SECONDS,
-    REQUIRED_LEARNING_FRAMES,
     REPEAT_WINDOW_SECONDS,
 )
 from .itv1 import (
-    FrameConfirmer,
     IntertechnoFrame,
     decode_doorbell_ms,
     decode_itv1_ms,
     decode_doorbell41_ms,
     decode_freetec32_1_ms,
 )
+from .notifications import notify_candidate
 from .protocols import format_frame_address, learning_is_active, protocol_id_for_encoding
 
 _LOGGER = logging.getLogger(__name__)
@@ -54,10 +52,6 @@ async def async_setup_entry(
 ) -> None:
     """Subscribe to ESPHome MS events and process approved or pending sender devices."""
     entities: dict[str, IntertechnoButtonEvent] = {}
-    confirmer = FrameConfirmer(
-        required_frames=REQUIRED_LEARNING_FRAMES,
-        window_seconds=LEARNING_WINDOW_SECONDS,
-    )
 
     @callback
     def handle_signal(event: Event) -> None:
@@ -99,9 +93,8 @@ async def async_setup_entry(
             if device is None:
                 if not learning_active:
                     continue
-                if not confirmer.observe(frame, now=now):
-                    continue
 
+                is_new_candidate = frame.device_key not in pending
                 pending[frame.device_key] = {
                     "protocol_id": protocol_id,
                     "encoding": frame.encoding,
@@ -116,6 +109,16 @@ async def async_setup_entry(
                 hass.config_entries.async_update_entry(
                     entry, options=updated_options
                 )
+                if is_new_candidate:
+                    notify_candidate(
+                        hass,
+                        entry.entry_id,
+                        frame.device_key,
+                        protocol_id,
+                        _display_address(frame),
+                        frame.encoding,
+                        frame.command,
+                    )
                 continue
 
             entity = entities.get(frame.device_key)

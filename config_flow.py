@@ -33,6 +33,7 @@ from .const import (
     DOMAIN,
 )
 from .protocols import DEFAULT_PROTOCOL_IDS, DEVICE_ROLES, LEARNING_DURATIONS, PROTOCOLS
+from .notifications import notify_approved, notify_rejected
 
 
 class SignalDuinoConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -174,13 +175,28 @@ class SignalDuinoOptionsFlow(OptionsFlow):
 
             if user_input[CONF_APPROVE_CANDIDATE]:
                 approved = dict(updated_options.get(CONF_APPROVED_DEVICES, {}))
+                device_name = user_input[CONF_DEVICE_NAME].strip()
+                device_role = user_input[CONF_ROLE]
                 approved[self._selected_candidate] = {
                     **self._candidate,
-                    "name": user_input[CONF_DEVICE_NAME].strip(),
-                    "role": user_input[CONF_ROLE],
+                    "name": device_name,
+                    "role": device_role,
                     "area_id": user_input.get(CONF_AREA_ID),
                 }
                 updated_options[CONF_APPROVED_DEVICES] = approved
+                notify_approved(
+                    self.hass,
+                    self.config_entry.entry_id,
+                    self._selected_candidate,
+                    device_name,
+                    device_role,
+                )
+            else:
+                notify_rejected(
+                    self.hass,
+                    self.config_entry.entry_id,
+                    self._selected_candidate,
+                )
 
             return self.async_create_entry(title="", data=updated_options)
 
