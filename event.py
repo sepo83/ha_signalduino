@@ -13,6 +13,9 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
+    CONF_APPROVED_DEVICES,
+    CONF_PENDING_DEVICES,
+    CONF_PROTOCOL_WHITELIST,
     CONF_SOURCE_ID,
     DOMAIN,
     ESPHOME_MS_EVENT,
@@ -29,26 +32,19 @@ from .itv1 import (
     decode_doorbell41_ms,
     decode_freetec32_1_ms,
 )
+from .protocols import format_frame_address, learning_is_active, protocol_id_for_encoding
 
 _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
-FHEM_DOORBELL_EV1527_ADDRESSES = {
-    "00110111000110111010",  # 371BA
-    "10110110101100111010",  # B6B3A
-}
 
 
 def _is_doorbell_frame(frame: IntertechnoFrame) -> bool:
-    return frame.encoding in {"doorbell", "doorbell41", "doorbell32.1"} or (
-        frame.encoding == "ev1527"
-        and frame.address in FHEM_DOORBELL_EV1527_ADDRESSES
-    )
+    """Classify known generic doorbell encodings, independent of sender address."""
+    return frame.encoding in {"doorbell", "doorbell41", "doorbell32.1"}
 
 
 def _display_address(frame: IntertechnoFrame) -> str:
-    if frame.encoding == "ev1527" and frame.address in FHEM_DOORBELL_EV1527_ADDRESSES:
-        return f"{int(frame.address, 2):05X}"
-    return frame.address
+    return format_frame_address(frame.encoding, frame.address)
 
 
 async def async_setup_entry(
@@ -56,7 +52,7 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Subscribe to ESPHome MS events and add recognized sender devices."""
+    """Subscribe to ESPHome MS events and process approved or pending sender devices."""
     entities: dict[str, IntertechnoButtonEvent] = {}
     confirmer = FrameConfirmer(
         required_frames=REQUIRED_LEARNING_FRAMES,
@@ -74,7 +70,6 @@ async def async_setup_entry(
             _LOGGER.debug("Ignoring malformed SignalDuino event payload: %s", event_data)
             return
 
-        _LOGGER.debug("SignalDuino: %s", message)
         frames = decode_itv1_ms(message)
         if not frames:
             frames = decode_freetec32_1_ms(message)
@@ -86,15 +81,46 @@ async def async_setup_entry(
             _LOGGER.warning("SignalDuino MS frame not decoded: %s", message)
             return
 
-        _LOGGER.debug("SignalDuino decoded %d frame(s): %s", len(frames), [frame.device_key for frame in frames])
+        options = entry.options
+        whitelist = set(options.get(CONF_PROTOCOL_WHITELIST, []))
+        approved = dict(options.get(CONF_APPROVED_DEVICES, {}))
+        pending = dict(options.get(CONF_PENDING_DEVICES, {}))
+        now = monotonic()
+        learning_active = learning_is_active(
+            hass.data[DOMAIN][entry.entry_id], now
+        )
+
         for frame in frames:
+            protocol_id = protocol_id_for_encoding(frame.encoding)
+            if protocol_id not in whitelist:
+                continue
+
+            device = approved.get(frame.device_key)
+            if device is None:
+                if not learning_active:
+                    continue
+                if not confirmer.observe(frame, now=now):
+                    continue
+
+                pending[frame.device_key] = {
+                    "protocol_id": protocol_id,
+                    "encoding": frame.encoding,
+                    "address": frame.address,
+                    "command": frame.command,
+                    "name": None,
+                    "role": None,
+                    "area_id": None,
+                }
+                updated_options = dict(options)
+                updated_options[CONF_PENDING_DEVICES] = pending
+                hass.config_entries.async_update_entry(
+                    entry, options=updated_options
+                )
+                continue
+
             entity = entities.get(frame.device_key)
             if entity is None:
-                if not _is_doorbell_frame(frame):
-                    if not confirmer.observe(frame):
-                        continue
-
-                entity = IntertechnoButtonEvent(entry, frame)
+                entity = IntertechnoButtonEvent(entry, frame, device)
                 entities[frame.device_key] = entity
                 async_add_entities([entity])
                 entity.queue_frame(frame)
@@ -114,29 +140,41 @@ class IntertechnoButtonEvent(EventEntity):
     _attr_device_class = EventDeviceClass.BUTTON
     _attr_event_types = [EVENT_TYPE_BUTTON_PRESSED]
 
-    def __init__(self, entry: ConfigEntry, first_frame: IntertechnoFrame) -> None:
+    def __init__(
+        self,
+        entry: ConfigEntry,
+        first_frame: IntertechnoFrame,
+        device: dict[str, str | None],
+    ) -> None:
         self._attr_unique_id = (
             f"{entry.entry_id}_{first_frame.device_key}_button_event"
         )
-        if _is_doorbell_frame(first_frame):
+        self._role = device.get("role") or (
+            "bell" if _is_doorbell_frame(first_frame) else "button"
+        )
+        self._protocol_id = str(
+            device.get("protocol_id") or protocol_id_for_encoding(first_frame.encoding)
+        )
+        device_name = device.get("name")
+
+        if self._role == "bell":
             self._attr_name = "Bell"
             self._attr_event_types = ["ring"]
             self._attr_device_info = DeviceInfo(
                 identifiers={(DOMAIN, first_frame.device_key)},
-                name=f"Wireless doorbell {_display_address(first_frame)}",
-                model=(
-                    "EV1527 doorbell (FHEM address match)"
-                    if first_frame.encoding == "ev1527"
-                    else "SignalDuino wireless doorbell"
-                ),
+                name=device_name or f"Wireless doorbell {_display_address(first_frame)}",
+                model=f"SignalDuino wireless doorbell (protocol {self._protocol_id})",
             )
         else:
             self._attr_name = "Button"
             self._attr_event_types = [EVENT_TYPE_BUTTON_PRESSED]
             self._attr_device_info = DeviceInfo(
                 identifiers={(DOMAIN, first_frame.device_key)},
-                name=f"ITv1 sender {first_frame.address}",
-                model=f"{first_frame.encoding.upper()} compatible (protocol 3)",
+                name=device_name or f"SignalDuino sender {_display_address(first_frame)}",
+                model=(
+                    f"{first_frame.encoding.upper()} compatible "
+                    f"(protocol {self._protocol_id})"
+                ),
             )
         self._pending_frames: list[IntertechnoFrame] = []
         self._added = False
@@ -164,11 +202,7 @@ class IntertechnoButtonEvent(EventEntity):
             return
 
         now = monotonic()
-        dedup_key = (
-            frame.device_key
-            if _is_doorbell_frame(frame)
-            else frame.bits
-        )
+        dedup_key = frame.device_key if self._role == "bell" else frame.bits
         if (
             dedup_key == self._last_frame_bits
             and now - self._last_frame_time < REPEAT_WINDOW_SECONDS
@@ -177,16 +211,11 @@ class IntertechnoButtonEvent(EventEntity):
 
         self._last_frame_bits = dedup_key
         self._last_frame_time = now
-        event_type = "ring" if _is_doorbell_frame(frame) else EVENT_TYPE_BUTTON_PRESSED
-        protocol_id = (
-            "32.1"
-            if frame.encoding == "doorbell32.1"
-            else (41 if frame.encoding == "doorbell41" else (0 if frame.encoding == "doorbell" else 3))
-        )
+        event_type = "ring" if self._role == "bell" else EVENT_TYPE_BUTTON_PRESSED
         self._trigger_event(
             event_type,
             {
-                "protocol_id": protocol_id,
+                "protocol_id": self._protocol_id,
                 "encoding": frame.encoding,
                 "address": _display_address(frame),
                 "command_code": frame.command,

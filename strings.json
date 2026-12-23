@@ -15,5 +15,28 @@
     "error": {
       "invalid_source_id": "Enter the same source ID as in the ESPHome YAML."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "SignalDuino settings",
+        "description": "Choose protocols and review {pending_count} learned sender candidate(s).",
+        "data": {
+          "protocol_whitelist": "Allowed protocols",
+          "learning_duration": "Learning duration",
+          "selected_candidate": "Candidate to review"
+        }
+      },
+      "confirm_device": {
+        "title": "Confirm learned sender",
+        "description": "Protocol {protocol_id}, address {address}, example command {command}.",
+        "data": {
+          "approve_candidate": "Approve this sender",
+          "device_name": "Display name",
+          "role": "Role",
+          "area_id": "Area"
+        }
+      }
+    }
   }
 }

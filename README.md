@@ -70,7 +70,7 @@ Die erste Version ist empfangsseitig. Eine Klingel-Taste wird deshalb als Ereign
 1. Beim Einrichten trägt der Benutzer dieselbe `source_id` ein wie in `esphome.signalduino_rx.yaml`.
 2. Die Integration hört auf `esphome.signalduino_ms` und verarbeitet ausschließlich Events mit dieser `source_id`.
 3. Die empfangenen MS-Daten können wegen SIGNALduino-`O` auf 254 Pulse begrenzt sein. Vollständige 24-Bit-Frames vor der Überlaufgrenze werden trotzdem dekodiert; unvollständige Enddaten werden ignoriert.
-4. Für EV1527 bilden die ersten 20 Bits die Geräteadresse. Bei den in FHEM hinterlegten Adressen `371BA` und `B6B3A` erzeugt die Integration ein `ring`-Event; andere EV1527-Sender bleiben normale Button-Events.
+4. Für EV1527 bilden die ersten 20 Bits die Geräteadresse. EV1527-Sender werden erst nach bestätigter Freigabe als Klingel oder Taster erzeugt; die Rolle legt der Nutzer beim Anlernen fest.
 5. FreeTec 32.1 wird getrennt nach seinen RFFHEM-Regeln `clockabs=150`, `one=[4,-2]`, `zero=[1,-4]`, `sync=[1,-43]` und 24 Datenbits erkannt.
 6. Wiederholungen derselben Klingeladresse innerhalb von 400 ms werden als ein Klingelereignis behandelt.
 
@@ -80,20 +80,29 @@ Die lokale ESPHome-Komponente bildet aktuell zentrale SIGNALduino-Muster-, Clock
 
 - Implementiert: Konfigurationsfluss zur Auswahl der ESPHome-`source_id`.
 - Implementiert: ESPHome-`MS`-Formatter mit SIGNALduino-Clock-/Sync-Gates, Native-API-Eventtransport und Decoder für ITv1, FreeTec 32.1 und Protokoll 41.
+- Implementiert: Zeitbegrenzte Lernfenster über Start-/Stopp-Buttons, Kandidatensammlung mit Wiederholungsprüfung sowie Optionen zur Protokoll-Whitelist und Senderfreigabe.
+- Implementiert: Laufzeitfilterung auf bestätigte Sender und zugelassene Protokoll-IDs; unbekannte Sender erzeugen außerhalb des Lernmodus keine Ereignisse.
+- Implementiert: Persistenz bestätigter Sender ohne persönliche Initialadressen.
 - Implementiert: Burst-Deduplizierung sowie Diagnose-Entities im ESPHome-YAML.
-- Geprüft: 15 Python-Unit-Tests, einschließlich des dokumentierten RFFHEM-32.1-MS-Frames und der zwei Live-Klingelbursts.
+- Geprüft: 18 Python-Unit-Tests, einschließlich der RFFHEM-32.1-, Live-Klingel- und Lernmetadatenfälle.
 - Im Livebetrieb bestätigt: Beide FHEM-Klingelknöpfe werden in Home Assistant erkannt und lösen Klingelereignisse aus.
 - Noch zu verifizieren: Ein reproduzierbarer ESPHome-Firmware-Build aus einer sauberen Build-Umgebung; der vorhandene Build-Cache dieses Entwicklungscontainers ist nicht mehr vollständig.
 - Später: Senden aus der Integration und 868 MHz als eigene CC1101-Konfiguration ergänzen.
 
 ## Nächste Schritte
 
-1. **Protokollkatalog und Protokoll-Whitelist:** Einen nachvollziehbaren Katalog aus den RFFHEM-Protokolldefinitionen pflegen. Die Auswahl in Home Assistant zeigt ID und Klartextname, zum Beispiel `3 — ITv1`. Freigebbar sind nur Protokolle, deren Decoder in dieser Integration unterstützt werden. Die Auswahl wird in den Integrationsoptionen gespeichert und zur Laufzeit angewendet. Das entspricht FHEMs `whitelist_IDs`, das Protokoll-IDs filtert, nicht einzelne Senderadressen.
+1. **Protokollkatalog und Protokoll-Whitelist:** Einen nachvollziehbaren Katalog aus den RFFHEM-Protokolldefinitionen pflegen. Die Auswahl in Home Assistant zeigt ID und Klartextname, zum Beispiel `3 — ITv1`. Freigebar sind nur Protokolle, deren Decoder in dieser Integration unterstützt werden. Die Auswahl wird in den Integrationsoptionen gespeichert und zur Laufzeit angewendet. Das entspricht FHEMs `whitelist_IDs`, das Protokoll-IDs filtert, nicht einzelne Senderadressen.
 2. **Zeitbegrenzter Anlernmodus:** Der Nutzer startet und beendet das Lernen ausdrücklich und wählt eine Laufzeit. Außerhalb dieses Fensters werden unbekannte Sender ignoriert. Während des Lernens werden gültig dekodierte, aber noch nicht freigegebene Sender nur als Kandidaten gesammelt; sie lösen noch keine Klingel- oder Button-Events aus.
 3. **Kandidat prüfen und bestätigen:** Für jeden Kandidaten zeigt Home Assistant Protokoll-ID und -Name, dekodierte Adresse sowie einen Beispiel-Tastencode. Vor der Freigabe bestimmt der Nutzer Anzeigename, Rolle (zum Beispiel Klingel oder Taster), gegebenenfalls Tastenzuordnung und Raum. Erst die ausdrückliche Bestätigung legt das Gerät an und erlaubt Events.
-4. **Sender-Whitelist persistieren:** Bestätigte Sender werden anhand der Kombination aus Protokoll-ID und Adresse gespeichert. Eine Sperrliste wird nicht umgesetzt. Die bisher bekannten Klingeln `371BA` und `B6B3A` werden bei der Umstellung als bereits bestätigte Sender mit Rolle „Klingel“ übernommen.
+4. **Sender-Whitelist persistieren:** Bestätigte Sender werden anhand der Kombination aus Protokoll-ID und Adresse gespeichert. Eine Sperrliste wird nicht umgesetzt. Alle bestätigten Sender werden mit der vom Nutzer gewählten Rolle übernommen; keine Adresse ist bereits voreingestellt.
 5. **Nachbarsignale und Kollisionen:** Ein fremder Sender mit anderer Adresse bleibt bis zur Bestätigung wirkungslos. Funktelegramme authentifizieren den Sender nicht; ein fremdes Gerät mit exakt derselben Protokoll-ID und Adresse ist nicht unterscheidbar. Das sollte die UI beim Aktivieren des Lernmodus erklären.
 6. **FHEM-Abgleich:** Protokoll-Whitelist und Geräte-Whitelist bleiben getrennte Einstellungen. RFFHEMs Protokollkatalog ist Quelle für IDs und Namen; die Home-Assistant-Senderfreigabe ist eine zusätzliche, lokale Schutz- und Auswahlstufe.
+
+## Design-Grundsatz
+
+Der Quellcode enthält keine individuellen Geräte-Konfigurationen, Senderadressen, Klingelnamen, Räume oder sonstigen persönlichen Freigaben. Die Integration bleibt unabhängig von den Geräten eines einzelnen Nutzers generisch und funktioniert mit neuen Sendern ausschließlich über den zeitbegrenzten Anlernmodus und die ausdrückliche Freigabe in Home Assistant.
+
+Konkrete Adressen, Klingelnamen oder Mitschnitte dürfen in der Dokumentation und in Tests als Beispiele verwendet werden. Sie dürfen jedoch nicht als Laufzeitlogik, Standardfreigabe oder Gerätezuordnung in die Integration eingebettet werden.
 
 ## Referenzen
 

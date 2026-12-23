@@ -1,7 +1,17 @@
 DOMAIN = "ha_signalduino"
 CONF_SOURCE_ID = "source_id"
+CONF_PROTOCOL_WHITELIST = "protocol_whitelist"
+CONF_LEARNING_DURATION = "learning_duration"
+CONF_APPROVED_DEVICES = "approved_devices"
+CONF_PENDING_DEVICES = "pending_devices"
+CONF_ROLE = "role"
+CONF_DEVICE_NAME = "device_name"
+CONF_AREA_ID = "area_id"
+CONF_SELECTED_CANDIDATE = "selected_candidate"
+CONF_APPROVE_CANDIDATE = "approve_candidate"
 ESPHOME_MS_EVENT = "esphome.signalduino_ms"
 EVENT_TYPE_BUTTON_PRESSED = "press"
 LEARNING_WINDOW_SECONDS = 2.0
 REQUIRED_LEARNING_FRAMES = 2
 REPEAT_WINDOW_SECONDS = 0.4
+DATA_RUNTIME = "runtime"

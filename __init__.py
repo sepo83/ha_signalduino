@@ -2,9 +2,16 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
-from .const import DOMAIN
+from .const import (
+    CONF_APPROVED_DEVICES,
+    CONF_LEARNING_DURATION,
+    CONF_PENDING_DEVICES,
+    CONF_PROTOCOL_WHITELIST,
+    DOMAIN,
+)
+from .protocols import DEFAULT_PROTOCOL_IDS
 
-PLATFORMS = [Platform.EVENT]
+PLATFORMS = [Platform.BUTTON, Platform.EVENT]
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
@@ -13,16 +20,23 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    from .const import CONF_SOURCE_ID
+    options = dict(entry.options)
+    options.setdefault(CONF_PROTOCOL_WHITELIST, list(DEFAULT_PROTOCOL_IDS))
+    options.setdefault(CONF_LEARNING_DURATION, 120)
+    options.setdefault(CONF_PENDING_DEVICES, {})
+    options.setdefault(CONF_APPROVED_DEVICES, {})
 
-    if entry.data.get(CONF_SOURCE_ID) == "ha_klingel_tuer":
-        data = dict(entry.data)
-        data[CONF_SOURCE_ID] = "rf-gateway-433"
-        hass.config_entries.async_update_entry(entry, data=data)
+    if options != dict(entry.options):
+        hass.config_entries.async_update_entry(entry, options=options)
+
+    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {"learning_until": 0.0}
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded:
+        hass.data[DOMAIN].pop(entry.entry_id, None)
+    return unloaded

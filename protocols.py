@@ -1,0 +1,48 @@
+"""Supported SIGNALduino protocol metadata and initial device approvals."""
+
+from __future__ import annotations
+
+PROTOCOLS: dict[str, str] = {
+    "0": "Generischer Klingel-/Unbekannter Frame",
+    "3": "ITv1 / EV1527 / PT2262",
+    "32.1": "FreeTec PE-6946 doorbell",
+    "41": "Wireless doorbell (Elro / Kangtai / Unitec)",
+}
+DEFAULT_PROTOCOL_IDS = tuple(PROTOCOLS)
+
+LEARNING_DURATIONS: dict[int, str] = {
+    30: "30 seconds",
+    60: "1 minute",
+    120: "2 minutes",
+    300: "5 minutes",
+}
+
+DEVICE_ROLES: dict[str, str] = {
+    "bell": "Doorbell",
+    "button": "Button",
+    "remote": "Remote control",
+}
+
+
+def protocol_id_for_encoding(encoding: str) -> str:
+    """Map a decoder's encoding label to its SIGNALduino protocol ID."""
+    if encoding in {"ev1527", "pt2262"}:
+        return "3"
+    if encoding == "doorbell32.1":
+        return "32.1"
+    if encoding == "doorbell41":
+        return "41"
+    return "0"
+
+
+def format_frame_address(encoding: str, address: str) -> str:
+    """Format EV1527 addresses as uppercase hexadecimal IDs."""
+    if encoding == "ev1527":
+        return f"{int(address, 2):05X}"
+    return address
+
+
+def learning_is_active(runtime: dict[str, object], now: float) -> bool:
+    """Return whether the timed learning window is currently active."""
+    learning_until = runtime.get("learning_until", 0.0)
+    return isinstance(learning_until, (int, float)) and float(learning_until) > now
