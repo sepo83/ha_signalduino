@@ -80,7 +80,7 @@ Die lokale ESPHome-Komponente bildet aktuell zentrale SIGNALduino-Muster-, Clock
 
 - Implementiert: Konfigurationsfluss zur Auswahl der ESPHome-`source_id`.
 - Implementiert: ESPHome-`MS`-Formatter mit SIGNALduino-Clock-/Sync-Gates, Native-API-Eventtransport und Decoder für ITv1, FreeTec 32.1 und Protokoll 41.
-- Implementiert: Zeitbegrenzte Lernfenster über Start-/Stopp-Buttons, Kandidatensammlung mit Wiederholungsprüfung sowie Optionen zur Protokoll-Whitelist und Senderfreigabe.
+- Implementiert: Zeitbegrenzte Lernfenster über einen Umschalter **Learning mode** und einen Countdown-Sensor **Learning time remaining**; Kandidaten werden mit Wiederholungsprüfung gesammelt, und Rollen sowie Senderfreigaben werden in den Optionen verwaltet.
 - Implementiert: Laufzeitfilterung auf bestätigte Sender und zugelassene Protokoll-IDs; unbekannte Sender erzeugen außerhalb des Lernmodus keine Ereignisse.
 - Implementiert: Persistenz bestätigter Sender ohne persönliche Initialadressen.
 - Implementiert: Burst-Deduplizierung sowie Diagnose-Entities im ESPHome-YAML.

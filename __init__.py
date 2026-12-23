@@ -11,7 +11,7 @@ from .const import (
 )
 from .protocols import DEFAULT_PROTOCOL_IDS
 
-PLATFORMS = [Platform.BUTTON, Platform.EVENT]
+PLATFORMS = [Platform.SWITCH, Platform.EVENT, Platform.SENSOR]
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
@@ -29,7 +29,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if options != dict(entry.options):
         hass.config_entries.async_update_entry(entry, options=options)
 
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {"learning_until": 0.0}
+    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
+        "learning_until": 0.0,
+        "learning_listeners": set(),
+    }
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True

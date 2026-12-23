@@ -1,5 +1,6 @@
 #pragma once
 
+#include <span>
 #include <string>
 #include <vector>
 
@@ -17,7 +18,7 @@ class SignalDuinoMSComponent final : public Component, public remote_base::Remot
   void add_message_trigger(Trigger<std::string> *trigger) { this->triggers_.push_back(trigger); }
 
  protected:
-  bool format_message_(const remote_base::RawTimings &timings, std::string &message) const;
+  bool format_message_(std::span<const int32_t> timings, std::string &message) const;
 
   std::vector<Trigger<std::string> *> triggers_;
 };

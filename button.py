@@ -57,6 +57,8 @@ class LearningModeButton(ButtonEntity):
         if self._start:
             duration = int(self._entry.options[CONF_LEARNING_DURATION])
             runtime["learning_until"] = monotonic() + duration
+            for listener in tuple(runtime.setdefault("learning_listeners", set())):
+                listener()
             persistent_notification.async_create(
                 self.hass,
                 f"New SignalDuino senders can be learned for {duration} seconds. "
@@ -68,4 +70,6 @@ class LearningModeButton(ButtonEntity):
             return
 
         runtime["learning_until"] = 0.0
+        for listener in tuple(runtime.setdefault("learning_listeners", set())):
+            listener()
         persistent_notification.async_dismiss(self.hass, notification_id)

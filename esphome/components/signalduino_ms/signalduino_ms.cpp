@@ -30,7 +30,8 @@ bool SignalDuinoMSComponent::on_receive(remote_base::RemoteReceiveData data) {
   return false;
 }
 
-bool SignalDuinoMSComponent::format_message_(const remote_base::RawTimings &timings, std::string &message) const {
+bool SignalDuinoMSComponent::format_message_(std::span<const int32_t> timings,
+                                             std::string &message) const {
   if (timings.size() < MIN_PULSES)
     return false;
 
