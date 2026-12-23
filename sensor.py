@@ -6,7 +6,6 @@ from datetime import timedelta
 from math import ceil
 from time import monotonic
 
-from homeassistant.components import persistent_notification
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory, UnitOfTime
@@ -16,7 +15,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
 
 from .const import CONF_SOURCE_ID, DOMAIN
-from .notifications import notify_learning_ended
+from .notifications import fire_activity
 
 
 async def async_setup_entry(
@@ -88,11 +87,10 @@ class LearningTimeRemainingSensor(SensorEntity):
         learning_until = float(runtime.get("learning_until", 0.0))
         if learning_until > 0.0 and learning_until <= monotonic():
             runtime["learning_until"] = 0.0
-            persistent_notification.async_dismiss(
+            fire_activity(
                 self.hass,
-                f"{DOMAIN}_{self._entry.entry_id}_learning",
+                self._entry.entry_id,
+                "learning_ended",
+                reason="timeout",
             )
-            notify_learning_ended(self.hass, self._entry.entry_id)
-            for listener in tuple(runtime.setdefault("learning_listeners", set())):
-                listener()
         self.async_write_ha_state()

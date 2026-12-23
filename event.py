@@ -29,7 +29,7 @@ from .itv1 import (
     decode_doorbell41_ms,
     decode_freetec32_1_ms,
 )
-from .notifications import notify_candidate
+from .notifications import ACTIVITY_EVENT, notify_candidate
 from .protocols import format_frame_address, learning_is_active, protocol_id_for_encoding
 
 _LOGGER = logging.getLogger(__name__)
@@ -48,7 +48,7 @@ async def async_setup_entry(
     """Subscribe to ESPHome MS events and process approved or pending sender devices."""
     entities: dict[str, IntertechnoButtonEvent] = {}
     approved = dict(entry.options.get(CONF_APPROVED_DEVICES, {}))
-    initial_entities: list[IntertechnoButtonEvent] = []
+    initial_entities: list[EventEntity] = [GatewayActivityEvent(entry)]
     for device_key, device in approved.items():
         encoding = str(device.get("encoding") or "unknown")
         address = str(device.get("address") or "")
@@ -244,4 +244,46 @@ class IntertechnoButtonEvent(EventEntity):
                 "raw_bits": frame.bits,
             },
         )
+        self.async_write_ha_state()
+
+
+class GatewayActivityEvent(EventEntity):
+    """Expose RF gateway learning activities in the Home Assistant log."""
+
+    _attr_has_entity_name = True
+    _attr_name = "Activity"
+    _attr_event_types = [
+        "learning_started",
+        "sender_detected",
+        "sender_approved",
+        "sender_rejected",
+        "learning_ended",
+    ]
+
+    def __init__(self, entry: ConfigEntry) -> None:
+        self.hass_entry = entry
+        self._attr_unique_id = f"{entry.entry_id}_gateway_activity"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, f"gateway_{entry.data[CONF_SOURCE_ID]}")},
+            name=f"SignalDuino {entry.data[CONF_SOURCE_ID]}",
+            manufacturer="SignalDuino",
+            model="ESPHome RF gateway",
+        )
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        unsubscribe = self.hass.bus.async_listen(ACTIVITY_EVENT, self._handle_activity)
+        self.hass_entry.async_on_unload(unsubscribe)
+
+    @callback
+    def _handle_activity(self, event: Event) -> None:
+        if event.data.get("entry_id") != self.hass_entry.entry_id:
+            return
+        activity = event.data.get("activity")
+        if activity not in self._attr_event_types:
+            return
+        payload = dict(event.data)
+        payload.pop("entry_id", None)
+        payload.pop("activity", None)
+        self._trigger_event(activity, payload)
         self.async_write_ha_state()

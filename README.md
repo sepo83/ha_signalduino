@@ -110,7 +110,7 @@ Konkrete Adressen, Klingelnamen oder Mitschnitte dürfen in der Dokumentation un
 
 1. Der Benutzer aktiviert den Umschalter **Learning mode** und wählt optional die gewünschte Laufzeit in den Integrationsoptionen.
 2. Während des aktiven Fensters wird jeder gültig dekodierte, neue Sender beim ersten Frame als Kandidat gesammelt. Es wird keine Wiederholungsanzahl oder ein festes Sendeintervall vorausgesetzt.
-3. Für einen neuen Kandidaten wird eine Persistent Notification mit Protokoll-ID, Adresse und Tastencode angezeigt.
+3. Für einen neuen Kandidaten öffnet die Notification unter „Einstellungen → Geräte & Dienste → SignalDuino → Konfigurieren“ die Kandidatenprüfung. Die Aktivitäten `sender_detected`, `sender_approved` und `sender_rejected` enthalten jeweils `sensor_id`; Freigabe und Ablehnung ergänzen Anzeigename beziehungsweise Rolle.
 4. In den Integrationsoptionen kann der Benutzer den Kandidaten ablehnen oder ausdrücklich bestätigen.
 5. Vor der Freigabe wählt der Benutzer Anzeigename, Rolle (Klingel, Taster oder Remote) sowie optional einen Raum.
 6. Erst nach Bestätigung wird ein bestätigter Sender persistiert und als Home-Assistant-Gerät unter der Integration angelegt. Klingeln erzeugen `ring`-Events, Taster und Remotes `press`-Events.

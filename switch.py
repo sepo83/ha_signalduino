@@ -1,10 +1,7 @@
 """Learning-mode switch for SignalDuino."""
 
-from __future__ import annotations
-
 from time import monotonic
 
-from homeassistant.components import persistent_notification
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
@@ -13,7 +10,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import CONF_LEARNING_DURATION, CONF_SOURCE_ID, DOMAIN
-from .notifications import notify_learning_ended
+from .notifications import fire_activity
 
 
 async def async_setup_entry(
@@ -76,12 +73,11 @@ class LearningModeSwitch(SwitchEntity):
         for listener in tuple(runtime.setdefault("learning_listeners", set())):
             listener()
 
-        persistent_notification.async_create(
+        fire_activity(
             self.hass,
-            f"Für {duration} Sekunden können neue SignalDuino-Sender erkannt werden. "
-            "Sie lösen erst nach manueller Bestätigung Ereignisse aus.",
-            title="SignalDuino: Anlernmodus gestartet",
-            notification_id=f"{DOMAIN}_{self._entry.entry_id}_learning",
+            self._entry.entry_id,
+            "learning_started",
+            duration=str(duration),
         )
 
     async def async_turn_off(self, **kwargs) -> None:
@@ -91,8 +87,8 @@ class LearningModeSwitch(SwitchEntity):
         for listener in tuple(runtime.setdefault("learning_listeners", set())):
             listener()
 
-        persistent_notification.async_dismiss(
+        fire_activity(
             self.hass,
-            f"{DOMAIN}_{self._entry.entry_id}_learning",
+            self._entry.entry_id,
+            "learning_ended",
         )
-        notify_learning_ended(self.hass, self._entry.entry_id)

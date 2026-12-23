@@ -4,6 +4,7 @@ from typing import Any
 
 import voluptuous as vol
 
+from homeassistant.components import persistent_notification
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
@@ -33,7 +34,7 @@ from .const import (
     DOMAIN,
 )
 from .protocols import DEFAULT_PROTOCOL_IDS, DEVICE_ROLES, LEARNING_DURATIONS, PROTOCOLS
-from .notifications import notify_approved, notify_rejected
+from .notifications import candidate_notification_id, fire_activity
 
 
 class SignalDuinoConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -172,6 +173,13 @@ class SignalDuinoOptionsFlow(OptionsFlow):
             pending = dict(updated_options.get(CONF_PENDING_DEVICES, {}))
             pending.pop(self._selected_candidate, None)
             updated_options[CONF_PENDING_DEVICES] = pending
+            persistent_notification.async_dismiss(
+                self.hass,
+                candidate_notification_id(
+                    self.config_entry.entry_id,
+                    self._selected_candidate,
+                ),
+            )
 
             if user_input[CONF_APPROVE_CANDIDATE]:
                 approved = dict(updated_options.get(CONF_APPROVED_DEVICES, {}))
@@ -184,20 +192,21 @@ class SignalDuinoOptionsFlow(OptionsFlow):
                     "area_id": user_input.get(CONF_AREA_ID),
                 }
                 updated_options[CONF_APPROVED_DEVICES] = approved
-                notify_approved(
+                fire_activity(
                     self.hass,
                     self.config_entry.entry_id,
-                    self._selected_candidate,
-                    device_name,
-                    device_role,
+                    "sender_approved",
+                    sensor_id=self._selected_candidate,
+                    name=device_name,
+                    role=device_role,
                 )
             else:
-                notify_rejected(
+                fire_activity(
                     self.hass,
                     self.config_entry.entry_id,
-                    self._selected_candidate,
+                    "sender_rejected",
+                    sensor_id=self._selected_candidate,
                 )
-
             return self.async_create_entry(title="", data=updated_options)
 
         default_name = (

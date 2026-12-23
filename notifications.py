@@ -1,4 +1,4 @@
-"""User-visible notifications for SignalDuino learning activities."""
+"""Notifications and activity events for SignalDuino learning."""
 
 from __future__ import annotations
 
@@ -7,9 +7,24 @@ from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
 
+ACTIVITY_EVENT = f"{DOMAIN}_activity"
+
 
 def candidate_notification_id(entry_id: str, device_key: str) -> str:
     return f"{DOMAIN}_{entry_id}_candidate_{device_key}"
+
+
+def fire_activity(
+    hass: HomeAssistant,
+    entry_id: str,
+    activity: str,
+    **details: str,
+) -> None:
+    """Publish a gateway activity for logbook and automations."""
+    hass.bus.async_fire(
+        ACTIVITY_EVENT,
+        {"entry_id": entry_id, "activity": activity, **details},
+    )
 
 
 def notify_candidate(
@@ -21,56 +36,22 @@ def notify_candidate(
     encoding: str,
     command: str,
 ) -> None:
+    fire_activity(
+        hass,
+        entry_id,
+        "sender_detected",
+        sensor_id=device_key,
+        protocol_id=protocol_id,
+        address=address,
+        encoding=encoding,
+        command=command,
+    )
     persistent_notification.async_create(
         hass,
         f"Sensor erkannt — Protokoll {protocol_id} / {encoding}.\n"
         f"Adresse: {address}\nTaste: {command}\n\n"
-        "Bitte die Integration öffnen und den Sender bestätigen oder ablehnen.",
+        "Kandidaten prüfen: Einstellungen → Geräte & Dienste → SignalDuino auswählen → Konfigurieren. "
+        "Dort den neuen Sender auswählen und bestätigen oder ablehnen.",
         title="SignalDuino: Neuer Sender erkannt",
         notification_id=candidate_notification_id(entry_id, device_key),
-    )
-
-
-def notify_approved(
-    hass: HomeAssistant,
-    entry_id: str,
-    device_key: str,
-    name: str,
-    role: str,
-) -> None:
-    persistent_notification.async_dismiss(
-        hass,
-        candidate_notification_id(entry_id, device_key),
-    )
-    persistent_notification.async_create(
-        hass,
-        f"Sensor {name} wurde als {role} freigegeben.",
-        title="SignalDuino: Sender freigegeben",
-        notification_id=f"{DOMAIN}_{entry_id}_approved_{device_key}",
-    )
-
-
-def notify_rejected(
-    hass: HomeAssistant,
-    entry_id: str,
-    device_key: str,
-) -> None:
-    persistent_notification.async_dismiss(
-        hass,
-        candidate_notification_id(entry_id, device_key),
-    )
-    persistent_notification.async_create(
-        hass,
-        "Der erkannte Sender wurde abgelehnt und wird nicht freigegeben.",
-        title="SignalDuino: Sender abgelehnt",
-        notification_id=f"{DOMAIN}_{entry_id}_rejected_{device_key}",
-    )
-
-
-def notify_learning_ended(hass: HomeAssistant, entry_id: str) -> None:
-    persistent_notification.async_create(
-        hass,
-        "Der Anlernmodus wurde beendet.",
-        title="SignalDuino: Anlernmodus beendet",
-        notification_id=f"{DOMAIN}_{entry_id}_learning_ended",
     )
