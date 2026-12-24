@@ -338,7 +338,11 @@ Migration in dieser Reihenfolge:
    - Pulsdemodulation und Framing verwenden die deklarative Registry-Definition der Engine.
    - `freetec32_1_device_identity` erzeugt den stabilen `P32#`-Schlüssel und trennt Geräteidentität vom Bitpfad.
    - Die RFFHEM-Referenzaufnahme ist bitgleich zum temporär erhaltenen Legacy-Decoder.
-3. [ ] Protokoll 41
+3. [x] Protokoll 41
+   - Demodulation verwendet die deklarativen 500-µs-Muster und die exakte 32-Bit-Länge aus der Registry.
+   - Overflow bleibt protokollkonform als negativer Frame-Filter konfiguriert.
+   - `doorbell41_device_identity` trennt `P41#`-Adresse und 16-Bit-Kommando vom generischen Bitpfad.
+   - Synthetischer Positivfall, Overflow, Bitlänge und Parität zum Legacy-Decoder sind getestet.
 4. [ ] Wetter 0.1
 5. [ ] Wetter 0.4
 
@@ -354,7 +358,7 @@ Je Protokoll:
 
 **Akzeptanz:** Bestehende Ergebnisse bleiben kompatibel; `itv1.py` kann anschließend entfernt werden.
 
-**Stand 2026-12-24:** Protokoll 3 / ITv1 und FreeTec 32.1 sind auf die generische Engine und separate Geräteidentitätshooks migriert. Alle vorhandenen ITv1-Captures sowie die FreeTec-RFFHEM-Referenzaufnahme sind bitgleich zu den temporär erhaltenen Legacy-Decodern; 68 Tests sind grün. Nächster Schritt ist die Migration von Protokoll 41.
+**Stand 2026-12-24:** Protokoll 3 / ITv1, FreeTec 32.1 und Protokoll 41 nutzen die generische Engine mit separaten Geräteidentitätshooks. ITv1-Captures, FreeTec-Referenz und Protokoll-41-Synthetik sind bitgleich zu den temporär erhaltenen Legacy-Decodern; 69 Tests sind grün. Nächster Schritt ist die Migration von Wetter 0.1.
 
 ### Phase 5 — Empfang, Lernen und Geräteverarbeitung entkoppeln
 
@@ -505,4 +509,4 @@ Jede Agent- oder Entwicklungssession muss:
 - ESPHome erzeugt derzeit den protokollneutralen `MS`-Text.
 - README enthält derzeit noch gemischte Anwender-, Architektur- und Planungsinhalte.
 
-**Nächster empfohlener Schritt:** In Phase 4 Protokoll 41 migrieren: deklarative 500-µs-Muster verwenden, Overflow-/Längenregeln beibehalten, Geräteidentität isolieren und Referenzfälle bitgleich zum Legacy-Decoder prüfen. Der direkte C++-Fixture-Testpfad bleibt ein dokumentierter Restpunkt von Phase 2.
+**Nächster empfohlener Schritt:** In Phase 4 Wetter 0.1 migrieren: Live-Capture und Längen 24–32 Bits erhalten, Payload-Auswertung als Hook kapseln und stabile Sensoridentität getrennt prüfen. Der direkte C++-Fixture-Testpfad bleibt ein dokumentierter Restpunkt von Phase 2.

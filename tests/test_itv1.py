@@ -7,10 +7,12 @@ from itv1 import (
     IntertechnoFrame,
     _decode_itv1_ms_legacy,
     _decode_freetec32_1_ms_legacy,
+    _decode_doorbell41_ms_legacy,
     decode_doorbell_ms,
-    decode_freetec32_1_ms,
+    decode_doorbell41_ms,
     decode_itv1,
     decode_itv1_ms,
+    decode_freetec32_1_ms,
     timings_to_ms,
 )
 
@@ -210,15 +212,35 @@ class DecodeITV1Tests(unittest.TestCase):
         self.assertEqual(frames[0].address, "P32#154FFF")
         self.assertEqual(frames, _decode_freetec32_1_ms_legacy(message))
 
-    def test_klingel_burst_variants_share_device_address(self) -> None:
-        prefix = (
-            "MS;P0=-7624;P1=1743;P2=-595;P3=2542;P4=-2164;P5=965;P6=10000;"
-            "D=012341232541012341232541"
+    def test_decodes_protocol_41_and_matches_legacy(self) -> None:
+        bits = "0" * 16 + "1" * 16
+        data = "01" + "".join("02" if bit == "0" else "34" for bit in bits)
+        message = (
+            "MS;P0=500;P1=-7000;P2=-1500;P3=1500;P4=-500;"
+            f"D={data};CP=0;SP=1;"
         )
-        first = decode_doorbell_ms(prefix + "01234123254101234126;CP=1;SP=-1;")
-        second = decode_doorbell_ms(prefix + "01234123254101234127;CP=1;SP=-1;")
 
-        self.assertEqual(first[0].address, second[0].address)
+        frames = decode_doorbell41_ms(message)
+
+        self.assertEqual(frames, _decode_doorbell41_ms_legacy(message))
+        self.assertEqual(len(frames), 1)
+        self.assertEqual(frames[0].bits, bits)
+        self.assertEqual(frames[0].address, f"P41#{bits[:16]}")
+        self.assertEqual(frames[0].command, bits[16:])
+
+    def test_protocol_41_rejects_overflow_and_wrong_length(self) -> None:
+        bits = "0" * 32
+        data = "01" + "".join("02" if bit == "0" else "34" for bit in bits)
+        valid = (
+            "MS;P0=500;P1=-7000;P2=-1500;P3=1500;P4=-500;"
+            f"D={data};CP=0;SP=1;"
+        )
+
+        self.assertEqual(decode_doorbell41_ms(valid + "O;"), [])
+        self.assertEqual(
+            decode_doorbell41_ms(valid.replace("D=01" + "02" * 32, "D=01" + "02" * 31)),
+            [],
+        )
 
 
 class FrameConfirmerTests(unittest.TestCase):

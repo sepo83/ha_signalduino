@@ -360,7 +360,43 @@ def decode_doorbell_ms(message: str) -> list[IntertechnoFrame]:
 
 
 def decode_doorbell41_ms(message: str) -> list[IntertechnoFrame]:
-    """Decode RFFHEM protocol ID 41: 500us clock, Elro/Unitec two-state doorbell."""
+    """Decode RFFHEM protocol 41 through the declarative engine."""
+    try:
+        from .protocol_engine import decode_protocol_frames
+        from .protocols import PROTOCOL_REGISTRY
+    except ImportError:  # pragma: no cover - direct unit-test imports
+        from protocol_engine import decode_protocol_frames
+        from protocols import PROTOCOL_REGISTRY
+
+    return [
+        IntertechnoFrame(
+            bits=frame.bits,
+            encoding=frame.encoding,
+            address=frame.address,
+            command=frame.command,
+        )
+        for frame in decode_protocol_frames(PROTOCOL_REGISTRY["41"], message)
+    ]
+
+
+def doorbell41_device_identity(spec, message, bits: str):
+    """Build stable protocol-41 address and command fields."""
+    try:
+        from .models import DecodedFrame
+    except ImportError:  # pragma: no cover - direct unit-test imports
+        from models import DecodedFrame
+
+    return DecodedFrame(
+        protocol_id=spec.id,
+        encoding="doorbell41",
+        bits=bits,
+        address=f"P41#{bits[:16]}",
+        command=bits[16:32],
+    )
+
+
+def _decode_doorbell41_ms_legacy(message: str) -> list[IntertechnoFrame]:
+    """Legacy protocol-41 decoder retained temporarily for parity tests."""
     parsed = parse_ms_message(message)
     if parsed is None:
         return []
