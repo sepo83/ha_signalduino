@@ -34,6 +34,7 @@ from .itv1 import (
     decode_weather0_4_ms,
     decode_weather0_4_payload,
 )
+from .message import parse_ms_message
 from .notifications import ACTIVITY_EVENT, notify_candidate
 from .diagnostics import ms_diagnostics
 from .protocols import (
@@ -100,10 +101,12 @@ async def async_setup_entry(
             return
 
         message = event_data.get("message")
-        if not isinstance(message, str) or not message.startswith("MS;"):
+        parsed_message = parse_ms_message(message)
+        if parsed_message is None:
             _LOGGER.debug("Ignoring malformed SignalDuino event payload: %s", event_data)
             _record_rf_diagnostics(hass, entry, **ms_diagnostics(message))
             return
+        message = parsed_message.raw
 
         frames = decode_itv1_ms(message)
         if not frames:

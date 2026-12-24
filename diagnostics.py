@@ -2,6 +2,11 @@
 
 from typing import Any
 
+try:
+    from .message import parse_ms_message
+except ImportError:  # pragma: no cover - direct unit-test imports
+    from message import parse_ms_message
+
 
 def ms_diagnostics(message: Any) -> dict[str, int | bool | str | None]:
     """Extract basic quality indicators from a SignalDuino MS message."""
@@ -17,18 +22,23 @@ def ms_diagnostics(message: Any) -> dict[str, int | bool | str | None]:
             "quality_basis": "frame_structure",
         }
 
-    fields = message.rstrip(";").split(";")
-    patterns = {field for field in fields if field.startswith("P") and "=" in field}
-    data = next((field[2:] for field in fields if field.startswith("D=")), "")
-    sync = next((field[3:] for field in fields if field.startswith("SP=")), "")
-    sync_found = False
-    try:
-        sync_found = int(sync, 10) >= 0
-    except (TypeError, ValueError):
-        pass
-    overflow = "O" in fields
-    pulse_count = len(data)
-    pattern_count = len(patterns)
+    parsed = parse_ms_message(message)
+    if parsed is None:
+        return {
+            "quality": 0,
+            "status": "malformed",
+            "last_error": "invalid_message",
+            "pulse_count": 0,
+            "pattern_count": 0,
+            "sync_found": False,
+            "overflow": False,
+            "quality_basis": "frame_structure",
+        }
+
+    sync_found = parsed.sync_pattern is not None and parsed.sync_pattern >= 0
+    overflow = parsed.overflow
+    pulse_count = len(parsed.data)
+    pattern_count = len(parsed.patterns)
     quality = 30
     if sync_found:
         quality += 40

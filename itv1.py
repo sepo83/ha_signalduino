@@ -6,6 +6,11 @@ import math
 import re
 from time import monotonic
 
+try:
+    from .message import parse_ms_message
+except ImportError:  # pragma: no cover - direct unit-test imports
+    from message import parse_ms_message
+
 ITV1_FRAME_BITS = 24
 DOORBELL32_1_FRAME_BITS = 24
 WEATHER0_4_MIN_BITS = 32
@@ -184,28 +189,16 @@ def decode_itv1_ms(message: str) -> list[IntertechnoFrame]:
     if not message.startswith("MS;"):
         return []
 
-    patterns: dict[int, int] = {}
-    data: str | None = None
-    clock_index: int | None = None
-    sync_index: int | None = None
+    parsed = parse_ms_message(message)
+    if parsed is None:
+        return []
 
-    for field in message.rstrip(";").split(";")[1:]:
-        if match := _PATTERN_FIELD.fullmatch(field):
-            patterns[int(match.group(1), 16)] = int(match.group(2))
-        elif field.startswith("D="):
-            data = field[2:]
-        elif field.startswith("CP="):
-            try:
-                clock_index = int(field[3:], 16)
-            except ValueError:
-                return []
-        elif field.startswith("SP="):
-            try:
-                sync_index = int(field[3:], 16)
-            except ValueError:
-                return []
+    patterns = dict(parsed.patterns)
+    data = parsed.data
+    clock_index = parsed.clock_pattern
+    sync_index = parsed.sync_pattern
 
-    if data is None or clock_index not in patterns or sync_index not in patterns:
+    if not data or clock_index not in patterns or sync_index not in patterns:
         return []
     clock = patterns[clock_index]
     sync = patterns[sync_index]
