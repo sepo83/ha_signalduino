@@ -8,6 +8,7 @@ from protocols import (
     learning_is_active,
     protocol_id_for_encoding,
     protocol_name_for_id,
+    roles_for_encoding,
 )
 
 
@@ -38,6 +39,15 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertEqual(protocol_name_for_id("3"), "ITv1 / EV1527 / PT2262")
         self.assertEqual(protocol_name_for_id("32.1"), "FreeTec PE-6946 doorbell")
         self.assertIn("Unbekannt", protocol_name_for_id("999"))
+
+    def test_weather_protocols_only_offer_weather_sensor_role(self) -> None:
+        self.assertEqual(
+            roles_for_encoding("weather0.1"), {"weather": "Weather sensor"}
+        )
+        self.assertEqual(
+            roles_for_encoding("weather0.4"), {"weather": "Weather sensor"}
+        )
+        self.assertNotIn("weather", roles_for_encoding("ev1527"))
 
 
 if __name__ == "__main__":

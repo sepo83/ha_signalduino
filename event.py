@@ -32,6 +32,7 @@ from .itv1 import (
     decode_weather0_1_ms,
     decode_weather0_1_payload,
     decode_weather0_4_ms,
+    decode_weather0_4_payload,
 )
 from .notifications import ACTIVITY_EVENT, notify_candidate
 from .protocols import (
@@ -60,6 +61,8 @@ async def async_setup_entry(
     initial_entities: list[EventEntity] = [GatewayActivityEvent(entry)]
     for device_key, device in approved.items():
         encoding = str(device.get("encoding") or "unknown")
+        if encoding in {"weather0.1", "weather0.4"}:
+            continue
         address = str(device.get("address") or "")
         command = str(device.get("command") or "")
         frame = IntertechnoFrame(bits="", encoding=encoding, address=address, command=command)
@@ -127,6 +130,7 @@ async def async_setup_entry(
                     "encoding": frame.encoding,
                     "address": frame.address,
                     "command": frame.command,
+                    "raw_bits": frame.bits,
                     "name": None,
                     "role": None,
                     "area_id": None,
@@ -148,6 +152,20 @@ async def async_setup_entry(
                     )
                 continue
 
+            is_weather = frame.encoding in {"weather0.1", "weather0.4"}
+            if is_weather:
+                reading = (
+                    decode_weather0_1_payload(frame.bits)
+                    if frame.encoding == "weather0.1"
+                    else decode_weather0_4_payload(frame.bits)
+                )
+                if reading is not None:
+                    runtime = hass.data[DOMAIN][entry.entry_id]
+                    runtime.setdefault("weather_readings", {})[frame.device_key] = reading
+                    for listener in tuple(runtime.get("weather_listeners", set())):
+                        listener(frame.device_key, reading)
+                continue
+
             entity = entities.get(frame.device_key)
             if entity is None:
                 entity = IntertechnoButtonEvent(entry, frame, device)
@@ -156,13 +174,6 @@ async def async_setup_entry(
                 entity.queue_frame(frame)
             else:
                 entity.publish_frame(frame)
-
-            if frame.encoding == "weather0.1":
-                reading = decode_weather0_1_payload(frame.bits)
-                if reading is not None:
-                    runtime = hass.data[DOMAIN][entry.entry_id]
-                    for listener in tuple(runtime.get("weather_listeners", set())):
-                        listener(frame.device_key, reading)
 
     unsubscribe: Callable[[], None] = hass.bus.async_listen(
         ESPHOME_MS_EVENT, handle_signal

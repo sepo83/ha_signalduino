@@ -23,6 +23,7 @@ DEVICE_ROLES: dict[str, str] = {
     "bell": "Doorbell",
     "button": "Button",
     "remote": "Remote control",
+    "weather": "Weather sensor",
 }
 
 
@@ -57,3 +58,12 @@ def learning_is_active(runtime: dict[str, object], now: float) -> bool:
 def protocol_name_for_id(protocol_id: str) -> str:
     """Return the user-facing name for a supported protocol ID."""
     return PROTOCOLS.get(protocol_id, f"Unbekanntes Protokoll {protocol_id}")
+
+
+def roles_for_encoding(encoding: str) -> dict[str, str]:
+    """Return roles that make sense for a decoded frame encoding."""
+    if encoding in {"weather0.1", "weather0.4"}:
+        return {"weather": DEVICE_ROLES["weather"]}
+    return {
+        role: label for role, label in DEVICE_ROLES.items() if role != "weather"
+    }

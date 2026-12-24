@@ -33,7 +33,12 @@ from .const import (
     CONF_SOURCE_ID,
     DOMAIN,
 )
-from .protocols import DEFAULT_PROTOCOL_IDS, DEVICE_ROLES, LEARNING_DURATIONS, PROTOCOLS
+from .protocols import (
+    DEFAULT_PROTOCOL_IDS,
+    LEARNING_DURATIONS,
+    PROTOCOLS,
+    roles_for_encoding,
+)
 from .notifications import candidate_notification_id, fire_activity
 
 
@@ -188,7 +193,12 @@ class SignalDuinoOptionsFlow(OptionsFlow):
             if user_input[CONF_APPROVE_CANDIDATE]:
                 approved = dict(updated_options.get(CONF_APPROVED_DEVICES, {}))
                 device_name = user_input[CONF_DEVICE_NAME].strip()
-                device_role = user_input[CONF_ROLE]
+                available_roles = roles_for_encoding(str(self._candidate["encoding"]))
+                device_role = user_input.get(CONF_ROLE)
+                if device_role not in available_roles:
+                    device_role = (
+                        "weather" if "weather" in available_roles else "button"
+                    )
                 approved[self._selected_candidate] = {
                     **self._candidate,
                     "name": device_name,
@@ -220,17 +230,19 @@ class SignalDuinoOptionsFlow(OptionsFlow):
         default_name = (
             f"{self._candidate['encoding']} {self._candidate['address']}"
         )
+        available_roles = roles_for_encoding(str(self._candidate["encoding"]))
+        default_role = "weather" if "weather" in available_roles else "button"
         return self.async_show_form(
             step_id="confirm_device",
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_APPROVE_CANDIDATE, default=True): BooleanSelector(),
                     vol.Required(CONF_DEVICE_NAME, default=default_name): TextSelector(),
-                    vol.Required(CONF_ROLE, default="button"): SelectSelector(
+                    vol.Required(CONF_ROLE, default=default_role): SelectSelector(
                         {
                             "options": [
                                 {"value": role, "label": label}
-                                for role, label in DEVICE_ROLES.items()
+                                for role, label in available_roles.items()
                             ],
                             "mode": SelectSelectorMode.DROPDOWN,
                         }

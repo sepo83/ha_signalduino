@@ -37,6 +37,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             else 0.0
         ),
         "learning_listeners": set(),
+        "weather_listeners": set(),
+        "weather_readings": (
+            existing_runtime.get("weather_readings", {})
+            if isinstance(existing_runtime, dict)
+            else {}
+        ),
     }
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = runtime
 

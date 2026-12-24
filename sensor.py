@@ -24,7 +24,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
 
 from .const import CONF_APPROVED_DEVICES, CONF_SOURCE_ID, DOMAIN
-from .itv1 import Weather0_1Reading
+from .itv1 import Weather0_1Reading, Weather0_4Reading, decode_weather0_1_payload, decode_weather0_4_payload
 from .notifications import fire_activity
 
 
@@ -36,14 +36,14 @@ async def async_setup_entry(
     """Set up learning and decoded weather sensor entities."""
     entities: list[SensorEntity] = [LearningTimeRemainingSensor(hass, entry)]
     for device_key, device in entry.options.get(CONF_APPROVED_DEVICES, {}).items():
-        if device.get("encoding") != "weather0.1":
+        encoding = device.get("encoding")
+        if encoding not in {"weather0.1", "weather0.4"}:
             continue
+        kinds = ["temperature", "battery"]
+        if encoding == "weather0.1":
+            kinds.insert(1, "humidity")
         entities.extend(
-            (
-                Weather0_1Sensor(entry, device_key, device, "temperature"),
-                Weather0_1Sensor(entry, device_key, device, "humidity"),
-                Weather0_1Sensor(entry, device_key, device, "battery"),
-            )
+            Weather0_1Sensor(entry, device_key, device, kind) for kind in kinds
         )
     async_add_entities(entities)
 
@@ -118,7 +118,7 @@ class LearningTimeRemainingSensor(SensorEntity):
 
 
 class Weather0_1Sensor(SensorEntity):
-    """One decoded value from a protocol 0.1 weather sensor."""
+    """One decoded value from a protocol 0.1 or 0.4 weather sensor."""
 
     _attr_has_entity_name = True
     _attr_state_class = SensorStateClass.MEASUREMENT
@@ -127,7 +127,14 @@ class Weather0_1Sensor(SensorEntity):
         self._entry_id = entry.entry_id
         self._device_key = device_key
         self._kind = kind
-        self._reading: Weather0_1Reading | None = None
+        self._reading: Weather0_1Reading | Weather0_4Reading | None = None
+        raw_bits = device.get("raw_bits")
+        if isinstance(raw_bits, str):
+            self._reading = (
+                decode_weather0_1_payload(raw_bits)
+                if device.get("encoding") == "weather0.1"
+                else decode_weather0_4_payload(raw_bits)
+            )
         self._attr_unique_id = f"{entry.entry_id}_{device_key}_{kind}"
         self._attr_name = {
             "temperature": "Temperature",
@@ -153,6 +160,10 @@ class Weather0_1Sensor(SensorEntity):
         await super().async_added_to_hass()
         runtime = self.hass.data[DOMAIN][self._entry_id]
         runtime.setdefault("weather_listeners", set()).add(self._update_reading)
+        cached_reading = runtime.setdefault("weather_readings", {}).get(self._device_key)
+        if cached_reading is not None:
+            self._reading = cached_reading
+            self.async_write_ha_state()
 
     async def async_will_remove_from_hass(self) -> None:
         runtime = self.hass.data[DOMAIN][self._entry_id]
@@ -161,7 +172,9 @@ class Weather0_1Sensor(SensorEntity):
 
     @callback
     def _update_reading(
-        self, device_key: str, reading: Weather0_1Reading
+        self,
+        device_key: str,
+        reading: Weather0_1Reading | Weather0_4Reading,
     ) -> None:
         if device_key != self._device_key:
             return
@@ -175,15 +188,19 @@ class Weather0_1Sensor(SensorEntity):
         if self._kind == "temperature":
             return self._reading.temperature
         if self._kind == "humidity":
-            return self._reading.humidity
+            return getattr(self._reading, "humidity", None)
         return "ok" if self._reading.battery_ok else "low"
 
     @property
-    def extra_state_attributes(self) -> dict[str, int | bool]:
+    def extra_state_attributes(self) -> dict[str, int | bool | str]:
         if self._reading is None:
             return {}
-        return {
+        attributes: dict[str, int | bool | str] = {
             "sensor_id": self._reading.sensor_id,
-            "channel": self._reading.channel,
             "manual_mode": self._reading.manual_mode,
         }
+        if isinstance(self._reading, Weather0_1Reading):
+            attributes["channel"] = self._reading.channel
+        else:
+            attributes["trend"] = self._reading.trend
+        return attributes
