@@ -194,11 +194,13 @@ class SignalDuinoOptionsFlow(OptionsFlow):
                 approved = dict(updated_options.get(CONF_APPROVED_DEVICES, {}))
                 device_name = user_input[CONF_DEVICE_NAME].strip()
                 available_roles = roles_for_encoding(str(self._candidate["encoding"]))
-                device_role = user_input.get(CONF_ROLE)
+                device_role = (
+                    next(iter(available_roles))
+                    if len(available_roles) == 1
+                    else user_input.get(CONF_ROLE)
+                )
                 if device_role not in available_roles:
-                    device_role = (
-                        "weather" if "weather" in available_roles else "button"
-                    )
+                    device_role = "button"
                 approved[self._selected_candidate] = {
                     **self._candidate,
                     "name": device_name,
@@ -231,25 +233,24 @@ class SignalDuinoOptionsFlow(OptionsFlow):
             f"{self._candidate['encoding']} {self._candidate['address']}"
         )
         available_roles = roles_for_encoding(str(self._candidate["encoding"]))
-        default_role = "weather" if "weather" in available_roles else "button"
+        schema: dict[vol.Marker, Any] = {
+            vol.Required(CONF_APPROVE_CANDIDATE, default=True): BooleanSelector(),
+            vol.Required(CONF_DEVICE_NAME, default=default_name): TextSelector(),
+        }
+        if len(available_roles) > 1:
+            schema[vol.Required(CONF_ROLE, default="button")] = SelectSelector(
+                {
+                    "options": [
+                        {"value": role, "label": label}
+                        for role, label in available_roles.items()
+                    ],
+                    "mode": SelectSelectorMode.DROPDOWN,
+                }
+            )
+        schema[vol.Optional(CONF_AREA_ID)] = AreaSelector()
         return self.async_show_form(
             step_id="confirm_device",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_APPROVE_CANDIDATE, default=True): BooleanSelector(),
-                    vol.Required(CONF_DEVICE_NAME, default=default_name): TextSelector(),
-                    vol.Required(CONF_ROLE, default=default_role): SelectSelector(
-                        {
-                            "options": [
-                                {"value": role, "label": label}
-                                for role, label in available_roles.items()
-                            ],
-                            "mode": SelectSelectorMode.DROPDOWN,
-                        }
-                    ),
-                    vol.Optional(CONF_AREA_ID): AreaSelector(),
-                }
-            ),
+            data_schema=vol.Schema(schema),
             description_placeholders={
                 "protocol_id": str(self._candidate["protocol_id"]),
                 "address": str(self._candidate["address"]),
