@@ -1,0 +1,155 @@
+"""Generic SIGNALduino pulse-pattern demodulation engine."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+try:
+    from .message import parse_ms_message
+    from .models import SignalDuinoMessage
+    from .protocol_model import ProtocolSpec
+except ImportError:  # pragma: no cover - direct unit-test imports
+    from message import parse_ms_message
+    from models import SignalDuinoMessage
+    from protocol_model import ProtocolSpec
+
+if TYPE_CHECKING:
+    from .models import DecodedFrame
+
+
+@dataclass(frozen=True, slots=True)
+class DemodulatedFrame:
+    """A generic bit frame before protocol-specific payload decoding."""
+
+    protocol_id: str
+    bits: str
+    message: SignalDuinoMessage
+
+
+def _sequence_for(message: SignalDuinoMessage) -> tuple[int, ...] | None:
+    try:
+        return tuple(int(char, 16) for char in message.data)
+    except ValueError:
+        return None
+
+
+def _matches_pattern(duration: int, factor: int, clock: float, tolerance: float) -> bool:
+    expected = factor * clock
+    return abs(duration - expected) <= max(abs(expected) * tolerance, clock * 0.15)
+
+
+def _pattern_pairs(
+    message: SignalDuinoMessage,
+    expected: tuple[int, ...],
+    clock: float,
+    tolerance: float,
+) -> set[tuple[int, ...]]:
+    if len(expected) != 2:
+        return set()
+    return {
+        (first, second)
+        for first, first_duration in message.patterns.items()
+        if _matches_pattern(first_duration, expected[0], clock, tolerance)
+        for second, second_duration in message.patterns.items()
+        if _matches_pattern(second_duration, expected[1], clock, tolerance)
+    }
+
+
+def _resolve_clock(spec: ProtocolSpec, message: SignalDuinoMessage) -> float | None:
+    if message.clock_pattern is not None and message.clock_pattern in message.patterns:
+        clock = message.patterns[message.clock_pattern]
+    elif spec.clockabs is not None:
+        clock = spec.clockabs
+    else:
+        positive = [duration for duration in message.patterns.values() if duration > 0]
+        clock = min(positive) if positive else 0
+
+    if clock <= 0:
+        return None
+    if spec.clockabs is not None:
+        allowed = spec.clockabs * spec.clock_tolerance
+        if abs(clock - spec.clockabs) > max(allowed, 1):
+            return None
+    return float(clock)
+
+
+def demodulate_protocol(
+    spec: ProtocolSpec, message: SignalDuinoMessage | str
+) -> list[DemodulatedFrame]:
+    """Demodulate all matching frames for one declarative protocol."""
+    parsed = parse_ms_message(message) if isinstance(message, str) else message
+    if parsed is None or parsed.message_type.value != "MS":
+        return []
+    if parsed.overflow and spec.metadata.get("reject_overflow", False):
+        return []
+    if spec.frame_filter is not None and not spec.frame_filter(spec, parsed):
+        return []
+    if spec.zero is None or spec.one is None or spec.sync is None:
+        return []
+
+    clock = _resolve_clock(spec, parsed)
+    if clock is None:
+        return []
+    sequence = _sequence_for(parsed)
+    if sequence is None:
+        return []
+
+    zero_pairs = _pattern_pairs(parsed, spec.zero, clock, spec.clock_tolerance)
+    one_pairs = _pattern_pairs(parsed, spec.one, clock, spec.clock_tolerance)
+    sync_pairs = _pattern_pairs(parsed, spec.sync, clock, spec.clock_tolerance)
+    if not sync_pairs:
+        return []
+
+    starts = [
+        index
+        for index in range(0, len(sequence) - 1, 2)
+        if (sequence[index], sequence[index + 1]) in sync_pairs
+    ]
+    frames: list[DemodulatedFrame] = []
+    seen: set[str] = set()
+    for start, next_start in zip(starts, starts[1:] + [len(sequence)]):
+        pairs = sequence[start + 2 : next_start]
+        if len(pairs) % 2:
+            continue
+
+        bits: list[str] = []
+        for index in range(0, len(pairs), 2):
+            pair = (pairs[index], pairs[index + 1])
+            if pair in zero_pairs:
+                bits.append("0")
+            elif pair in one_pairs:
+                bits.append("1")
+            else:
+                bits.clear()
+                break
+
+        bit_string = "".join(bits)
+        if spec.post_demodulation is not None:
+            bit_string = spec.post_demodulation(spec, parsed, bit_string) or ""
+        if spec.padding_bits:
+            bit_string = bit_string[spec.padding_bits :]
+        if spec.reconstruct_bit is not None:
+            bit_string += str(spec.reconstruct_bit)
+        bit_count = len(bit_string)
+        if spec.length_min is not None and bit_count < spec.length_min:
+            continue
+        if spec.length_max is not None and bit_count > spec.length_max:
+            continue
+        if bit_string in seen:
+            continue
+        seen.add(bit_string)
+        frames.append(DemodulatedFrame(spec.id, bit_string, parsed))
+
+    return frames
+
+
+def demodulate_registered(
+    message: SignalDuinoMessage | str,
+    specs: tuple[ProtocolSpec, ...],
+) -> list[DemodulatedFrame]:
+    """Demodulate using registry order, preserving decoder priority."""
+    frames: list[DemodulatedFrame] = []
+    for spec in specs:
+        frames.extend(demodulate_protocol(spec, message))
+    return frames

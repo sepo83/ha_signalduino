@@ -22,6 +22,7 @@ class ProtocolSpec:
 
     clockabs: int | None = None
     clockpos: int | None = None
+    clock_tolerance: float = 0.30
     one: PulsePattern | None = None
     zero: PulsePattern | None = None
     float_pattern: PulsePattern | None = None
