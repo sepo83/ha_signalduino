@@ -84,7 +84,9 @@ signalduino_ms:
           event: esphome.signalduino_ms
           data:
             source_id: ${signalduino_source_id}
+            message_type: !lambda return x.substr(0, 2);
             message: !lambda return x;
+            gateway_frequency_hz: "433920000"
 
 radio_frequency:
   - platform: ir_rf_proxy

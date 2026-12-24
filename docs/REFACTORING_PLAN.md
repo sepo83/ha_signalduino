@@ -296,12 +296,15 @@ Status: `IN_PROGRESS`
 - [x] ESPHome-Formatter in fachlich benannte C++-Helfer aufteilen.
   - `signalduino_ms.cpp` trennt jetzt `group_pulse_patterns`, `detect_clock_pattern`, `detect_sync_pattern` und `serialize_ms_message`.
   - `esphome compile esphome/signalduino_rx.yaml` erzeugt die Firmware erfolgreich; die temporären Validierungs-Secrets wurden danach entfernt.
-- [ ] `message_type`, `source_id` und Gateway-Frequenzmetadaten vorsehen.
+- [x] `message_type`, `source_id` und Gateway-Frequenzmetadaten vorsehen.
+  - `SignalDuinoMessage` modelliert `source_id` und `gateway_frequency_hz` explizit.
+  - `parse_signalduino_event` prüft die Konsistenz des deklarierten `message_type` mit der Roh-Prefixform und normalisiert die Frequenz nach Hertz.
+  - Das ESPHome-Beispiel sendet `source_id`, `message_type`, `message` und `gateway_frequency_hz` in jedem Event.
 - [ ] Fehler- und Diagnoseklassen definieren.
 
 **Akzeptanz:** Python-Parser und ESPHome-Formatter verwenden kompatible Nachrichtenregeln und gemeinsame Fixtures.
 
-**Stand 2026-12-24:** Zentraler Parser in `message.py` sowie sechs Parser-Regressionstests sind ergänzt; Event-Eingang, Diagnostik und alle bisherigen `MS`-Decoder verwenden ihn. Gemeinsame ESPHome-/Python-`MS`-Fixtures decken Sync, `SP=-1`, Overflow, RSSI und unbekannte Metadaten ab. Der ESPHome-Formatter ist in fachliche C++-Helfer aufgeteilt und kompiliert erfolgreich. 58 Python-Tests sind grün. Nächster Schritt ist die direkte Fixture-Anbindung im C++-Testpfad, danach die Gateway-Metadaten.
+**Stand 2026-12-24:** Zentraler Parser in `message.py` sowie acht Parser-/Event-Regressionstests sind ergänzt; Event-Eingang, Diagnostik und alle bisherigen `MS`-Decoder verwenden ihn. Gemeinsame ESPHome-/Python-`MS`-Fixtures decken Sync, `SP=-1`, Overflow, RSSI und unbekannte Metadaten ab. Der ESPHome-Formatter ist in fachliche C++-Helfer aufgeteilt. Events transportieren und validieren nun `source_id`, `message_type` und `gateway_frequency_hz`. ESPHome-Firmware kompiliert erfolgreich; 60 Python-Tests sind grün. Nächster Schritt ist die direkte Fixture-Anbindung im C++-Testpfad; danach folgen Fehler- und Diagnoseklassen.
 
 ### Phase 3 — Protokoll-Registry und generische Engine
 
@@ -489,7 +492,7 @@ Jede Agent- oder Entwicklungssession muss:
 - ESPHome erzeugt derzeit den protokollneutralen `MS`-Text.
 - README enthält derzeit noch gemischte Anwender-, Architektur- und Planungsinhalte.
 
-**Nächster empfohlener Schritt:** In Phase 2 den ESPHome-Formatter in fachlich benannte C++-Helfer aufteilen und die bestehenden gemeinsamen Fixtures direkt im C++-Testpfad ausführen.
+**Nächster empfohlener Schritt:** In Phase 2 einen direkt ausführbaren C++-Fixture-Testpfad für die aufgeteilten ESPHome-Formatter-Helfer einrichten; anschließend Fehler- und Diagnoseklassen definieren.
 
 ## 13. Definition of Done
 

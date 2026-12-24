@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any
 
 try:
@@ -59,3 +61,40 @@ def parse_ms_message(raw: Any) -> SignalDuinoMessage | None:
     """Parse an MS message, rejecting other SIGNALduino message types."""
     parsed = parse_signalduino_message(raw)
     return parsed if parsed is not None and parsed.message_type is MessageType.MS else None
+
+
+def parse_signalduino_event(data: Any) -> SignalDuinoMessage | None:
+    """Parse a SignalDuino ESPHome event and attach its gateway metadata."""
+    if not isinstance(data, Mapping):
+        return None
+
+    parsed = parse_signalduino_message(data.get("message"))
+    if parsed is None:
+        return None
+
+    declared_type = data.get("message_type")
+    if declared_type is not None and declared_type != parsed.message_type.value:
+        return None
+
+    source_id = data.get("source_id")
+    if source_id is not None and (not isinstance(source_id, str) or not source_id):
+        return None
+
+    frequency = data.get("gateway_frequency_hz")
+    if frequency is None:
+        gateway_frequency_hz = None
+    elif isinstance(frequency, bool):
+        return None
+    else:
+        try:
+            gateway_frequency_hz = int(frequency)
+        except (TypeError, ValueError):
+            return None
+        if gateway_frequency_hz <= 0:
+            return None
+
+    return replace(
+        parsed,
+        source_id=source_id,
+        gateway_frequency_hz=gateway_frequency_hz,
+    )

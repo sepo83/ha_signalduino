@@ -12,7 +12,11 @@ from itv1 import (
     decode_weather0_1_ms,
     decode_weather0_4_ms,
 )
-from message import parse_ms_message, parse_signalduino_message
+from message import (
+    parse_ms_message,
+    parse_signalduino_event,
+    parse_signalduino_message,
+)
 from models import MessageType
 
 
@@ -50,6 +54,37 @@ class MessageParserTests(unittest.TestCase):
             MessageType.MC,
         )
         self.assertIsNone(parse_ms_message("MU;P0=400;D=01;CP=0;"))
+
+    def test_attaches_consistent_gateway_event_metadata(self) -> None:
+        parsed = parse_signalduino_event(
+            {
+                "source_id": "rf-gateway-433",
+                "gateway_frequency_hz": 433_920_000,
+                "message_type": "MS",
+                "message": "MS;P0=400;D=01;CP=0;SP=-1;",
+            }
+        )
+
+        self.assertIsNotNone(parsed)
+        assert parsed is not None
+        self.assertEqual(parsed.source_id, "rf-gateway-433")
+        self.assertEqual(parsed.gateway_frequency_hz, 433_920_000)
+        self.assertIs(parsed.message_type, MessageType.MS)
+
+    def test_rejects_inconsistent_gateway_event_metadata(self) -> None:
+        base = {
+            "source_id": "rf-gateway-433",
+            "gateway_frequency_hz": 433_920_000,
+            "message_type": "MS",
+            "message": "MS;P0=400;D=01;CP=0;SP=-1;",
+        }
+
+        self.assertIsNone(
+            parse_signalduino_event({**base, "message_type": "MU"})
+        )
+        self.assertIsNone(
+            parse_signalduino_event({**base, "gateway_frequency_hz": "invalid"})
+        )
 
     def test_rejects_unknown_type_and_invalid_indices(self) -> None:
         self.assertIsNone(parse_signalduino_message("not-a-message"))

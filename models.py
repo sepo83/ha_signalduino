@@ -32,6 +32,8 @@ class SignalDuinoMessage:
 
     message_type: MessageType
     raw: str
+    source_id: str | None = None
+    gateway_frequency_hz: int | None = None
     patterns: Mapping[int, int] = field(default_factory=dict)
     data: str = ""
     clock_pattern: int | None = None
