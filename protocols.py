@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 try:
+    from .itv1 import itv1_device_identity
     from .protocol_model import ProtocolSpec
 except ImportError:  # pragma: no cover - direct unit-test imports
+    from itv1 import itv1_device_identity
     from protocol_model import ProtocolSpec
 
 PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
@@ -53,7 +55,8 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         name="ITv1 / EV1527 / PT2262",
         encodings=("ev1527", "pt2262"),
         known_freqs_hz=(433_920_000,),
-        clockabs=300,
+        clockabs=None,
+        clockpos=0,
         clock_tolerance=0.4,
         zero=(1, -3),
         one=(3, -1),
@@ -62,8 +65,9 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         length_max=24,
         development_status="stable",
         enabled_by_default=True,
-        recommended_roles=("bell", "button", "remote"),
         decoder_priority=10,
+        device_identity=itv1_device_identity,
+        metadata={"deduplicate_frames": False},
     ),
     "32.1": ProtocolSpec(
         id="32.1",

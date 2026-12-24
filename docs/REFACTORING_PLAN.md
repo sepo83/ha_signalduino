@@ -325,11 +325,15 @@ Status: `IN_PROGRESS`
 
 ### Phase 4 — Bestehende Protokolle migrieren
 
-Status: `NOT_STARTED`
+Status: `IN_PROGRESS`
 
 Migration in dieser Reihenfolge:
 
-1. [ ] Protokoll 3 / ITv1
+1. [x] Protokoll 3 / ITv1
+   - Deklarative Muster-, Sync- und Längenregeln werden aus der Registry verwendet; `clockpos=0` erlaubt die belegten 195-µs-Live-Captures und die 300-µs-Synthetik.
+   - Pulspaar-Demodulation läuft über `protocol_engine`; `itv1_device_identity` trennt PT2262/EV1527 in `DecodedFrame`-Adresse und Kommando.
+   - Wiederholungen bleiben ITv1-spezifisch erhalten; alle vorhandenen ITv1-Captures sind bitgleich zum temporären Legacy-Decoder.
+   - Der Legacy-Decoder bleibt nur als `_decode_itv1_ms_legacy` für Paritätsregressionen erhalten und wird nach den übrigen Protokollmigrationen entfernt.
 2. [ ] FreeTec 32.1
 3. [ ] Protokoll 41
 4. [ ] Wetter 0.1
@@ -346,6 +350,8 @@ Je Protokoll:
 - [ ] Erst nach bestandenen Tests alten Code entfernen.
 
 **Akzeptanz:** Bestehende Ergebnisse bleiben kompatibel; `itv1.py` kann anschließend entfernt werden.
+
+**Stand 2026-12-24:** Protokoll 3 / ITv1 ist auf die generische Engine und einen separaten Geräteidentitätshook migriert. Synthetische Frames, Wiederholungen und beide Overflow-Live-Captures sind identisch zum Legacy-Decoder; 68 Tests sind grün. Nächster Schritt ist die Migration von FreeTec 32.1.
 
 ### Phase 5 — Empfang, Lernen und Geräteverarbeitung entkoppeln
 
@@ -496,4 +502,4 @@ Jede Agent- oder Entwicklungssession muss:
 - ESPHome erzeugt derzeit den protokollneutralen `MS`-Text.
 - README enthält derzeit noch gemischte Anwender-, Architektur- und Planungsinhalte.
 
-**Nächster empfohlener Schritt:** Phase 3 abschließen und in Phase 4 mit Protokoll 3 / ITv1 beginnen: Live-Captures unverändert übernehmen, generische Demodulation gegen Legacy-Ergebnisse vergleichen und Payload-/Geräteidentität isolieren. Der direkte C++-Fixture-Testpfad bleibt ein dokumentierter Restpunkt von Phase 2.
+**Nächster empfohlener Schritt:** In Phase 4 FreeTec 32.1 migrieren: RFFHEM-Muster beibehalten, Geräteidentität in einen Hook auslagern und die vorhandene Referenzaufnahme bitgleich gegen den Legacy-Decoder prüfen. Der direkte C++-Fixture-Testpfad bleibt ein dokumentierter Restpunkt von Phase 2.

@@ -7,11 +7,11 @@ from typing import TYPE_CHECKING
 
 try:
     from .message import parse_ms_message
-    from .models import SignalDuinoMessage
+    from .models import DecodedFrame, SignalDuinoMessage
     from .protocol_model import ProtocolSpec
 except ImportError:  # pragma: no cover - direct unit-test imports
     from message import parse_ms_message
-    from models import SignalDuinoMessage
+    from models import DecodedFrame, SignalDuinoMessage
     from protocol_model import ProtocolSpec
 
 if TYPE_CHECKING:
@@ -121,6 +121,7 @@ def demodulate_protocol(
     ]
     frames: list[DemodulatedFrame] = []
     seen: set[str] = set()
+    deduplicate_frames = bool(spec.metadata.get("deduplicate_frames", True))
     for start, next_start in zip(starts, starts[1:] + [len(sequence)]):
         pairs = sequence[start + 2 : next_start]
         if len(pairs) % 2:
@@ -149,9 +150,10 @@ def demodulate_protocol(
             continue
         if spec.length_max is not None and bit_count > spec.length_max:
             continue
-        if bit_string in seen:
-            continue
-        seen.add(bit_string)
+        if deduplicate_frames:
+            if bit_string in seen:
+                continue
+            seen.add(bit_string)
         frames.append(DemodulatedFrame(spec.id, bit_string, parsed))
 
     return frames
@@ -190,3 +192,18 @@ def resolve_registered(
         else [frame for _, frames in matches for frame in frames]
     )
     return DecodeResult(tuple(selected_frames), competing_ids)
+
+
+def decode_protocol_frames(
+    spec: ProtocolSpec,
+    message: SignalDuinoMessage | str,
+) -> list[DecodedFrame]:
+    """Apply the protocol identity hook after generic bit demodulation."""
+    if spec.device_identity is None:
+        return []
+    frames: list[DecodedFrame] = []
+    for demodulated in demodulate_protocol(spec, message):
+        decoded = spec.device_identity(spec, demodulated.message, demodulated.bits)
+        if isinstance(decoded, DecodedFrame):
+            frames.append(decoded)
+    return frames

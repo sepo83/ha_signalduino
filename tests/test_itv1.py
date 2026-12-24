@@ -5,6 +5,7 @@ import unittest
 from itv1 import (
     FrameConfirmer,
     IntertechnoFrame,
+    _decode_itv1_ms_legacy,
     decode_doorbell_ms,
     decode_freetec32_1_ms,
     decode_itv1,
@@ -86,6 +87,17 @@ class DecodeITV1Tests(unittest.TestCase):
                 self.assertTrue(all(frame.address == "00110111000110111010" for frame in frames))
                 self.assertTrue(all(frame.command == "0011" for frame in frames))
 
+                legacy_frames = _decode_itv1_ms_legacy(message)
+                self.assertEqual(frames, legacy_frames)
+
+    def test_engine_matches_legacy_for_synthetic_repeated_frames(self) -> None:
+        first_bits = "0" * 16 + "00000001"
+        second_bits = "1" * 24
+        message = timings_to_ms(encode_bits(first_bits) + encode_bits(second_bits))
+
+        self.assertIsNotNone(message)
+        self.assertEqual(decode_itv1_ms(message), _decode_itv1_ms_legacy(message))
+
     def test_rejects_incomplete_or_unmatched_frame(self) -> None:
         self.assertEqual(decode_itv1([300, -9300, 900, -300]), [])
         self.assertEqual(decode_itv1([0, -20, 0, -40]), [])
@@ -151,6 +163,7 @@ class DecodeITV1Tests(unittest.TestCase):
         message = (
             "MS;P0=-7624;P1=1743;P2=-595;P3=2542;P4=-2164;P5=965;P6=10000;"
             "D=012341232541012341232541012341232541012341232541012341232541"
+            "012341232541012341232541012341232541012341232541012341232541"
             "012341232541012341232541012341232541012341232541012341232541"
             "012341232541012341232541012341232541012341232541012341232541"
             "012341232541012341232541012341232541012341232541012341232541"

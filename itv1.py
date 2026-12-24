@@ -182,8 +182,45 @@ def _make_frame(bits: str) -> IntertechnoFrame:
     )
 
 
+def itv1_device_identity(spec, message, bits: str):
+    """Build an explicit decoded frame and stable sender identity for protocol 3."""
+    try:
+        from .models import DecodedFrame
+    except ImportError:  # pragma: no cover - direct unit-test imports
+        from models import DecodedFrame
+
+    frame = _make_frame(bits)
+    return DecodedFrame(
+        protocol_id=spec.id,
+        encoding=frame.encoding,
+        bits=frame.bits,
+        address=frame.address,
+        command=frame.command,
+    )
+
+
 def decode_itv1_ms(message: str) -> list[IntertechnoFrame]:
     """Decode ITv1 frames from a SignalDuino MS message."""
+    try:
+        from .protocol_engine import decode_protocol_frames
+        from .protocols import PROTOCOL_REGISTRY
+    except ImportError:  # pragma: no cover - direct unit-test imports
+        from protocol_engine import decode_protocol_frames
+        from protocols import PROTOCOL_REGISTRY
+
+    return [
+        IntertechnoFrame(
+            bits=frame.bits,
+            encoding=frame.encoding,
+            address=frame.address,
+            command=frame.command,
+        )
+        for frame in decode_protocol_frames(PROTOCOL_REGISTRY["3"], message)
+    ]
+
+
+def _decode_itv1_ms_legacy(message: str) -> list[IntertechnoFrame]:
+    """Legacy ITv1 decoder retained temporarily for parity regression tests."""
     if not message.startswith("MS;"):
         return []
 
