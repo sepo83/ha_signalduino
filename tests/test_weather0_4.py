@@ -166,3 +166,14 @@ class Weather0_4Tests(unittest.TestCase):
         self.assertEqual(reading.temperature, -5.2)
         self.assertEqual(reading.humidity, 57)
         self.assertTrue(reading.battery_ok)
+
+    def test_protocol_0_4_address_is_stable_across_temperature_changes(self) -> None:
+        first_bits = f"{0x5F:08b}{0x8:04b}{61:012b}{0:08b}"
+        second_bits = f"{0x5F:08b}{0x8:04b}{72:012b}{0:08b}"
+
+        first = decode_weather0_4_ms(self._message(32, first_bits))[0]
+        second = decode_weather0_4_ms(self._message(32, second_bits))[0]
+
+        self.assertEqual(first.device_key, second.device_key)
+        self.assertEqual(first.address, "P0.4#01011111")
+        self.assertNotEqual(first.bits, second.bits)

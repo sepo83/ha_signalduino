@@ -639,8 +639,8 @@ def decode_weather0_4_ms(message: str) -> list[IntertechnoFrame]:
             IntertechnoFrame(
                 bits=code,
                 encoding="weather0.4",
-                address=f"P0.4#{code[:16]}",
-                command=code[16:],
+                address=f"P0.4#{code[:8]}",
+                command=code,
             )
         )
 

@@ -50,6 +50,24 @@ def _display_address(frame: IntertechnoFrame) -> str:
     return format_frame_address(frame.encoding, frame.address)
 
 
+def _matching_device_key(
+    frame: IntertechnoFrame, devices: dict[str, dict]
+) -> str | None:
+    """Find a device by canonical key or legacy weather sensor identity."""
+    if frame.device_key in devices:
+        return frame.device_key
+    if frame.encoding != "weather0.4":
+        return None
+    sensor_bits = frame.bits[:8]
+    for device_key, device in devices.items():
+        if device.get("encoding") != "weather0.4":
+            continue
+        old_address = str(device.get("address") or "")
+        if old_address.startswith(f"P0.4#{sensor_bits}"):
+            return device_key
+    return None
+
+
 def _record_rf_diagnostics(hass: HomeAssistant, entry: ConfigEntry, **changes) -> None:
     """Store the latest RF burst metrics and notify diagnostic entities."""
     runtime = hass.data[DOMAIN][entry.entry_id]
@@ -206,13 +224,15 @@ async def async_setup_entry(
                 )
                 if reading is not None:
                     runtime = hass.data[DOMAIN][entry.entry_id]
-                    runtime.setdefault("weather_readings", {})[frame.device_key] = reading
+                    update_key = matched_device_key or frame.device_key
+                    runtime.setdefault("weather_readings", {})[update_key] = reading
                     for listener in tuple(runtime.get("weather_listeners", set())):
-                        listener(frame.device_key, reading)
+                        listener(update_key, reading)
                 continue
 
-            entity = entities.get(frame.device_key)
-            if entity is None:
+            matched_device_key = _matching_device_key(frame, approved)
+            device = approved.get(matched_device_key) if matched_device_key else None
+            if device is None:
                 entity = IntertechnoButtonEvent(entry, frame, device)
                 entities[frame.device_key] = entity
                 async_add_entities([entity])
