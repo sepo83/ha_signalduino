@@ -252,7 +252,7 @@ Status: `DONE`
 
 ### Phase 1 — Modelle, Runtime und Migration
 
-Status: `IN_PROGRESS`
+Status: `DONE`
 
 - [x] `GatewayConfig`, `SignalDuinoMessage`, `DecodedFrame`, Candidate/Approved-Modelle erstellen.
   - In `models.py`; inklusive `MS`/`MU`/`MC`-Typen und v1-kompatibler Optionskonvertierung.
@@ -270,15 +270,20 @@ Status: `IN_PROGRESS`
   - `migrations.py` normalisiert Whitelist, Lernzeit sowie Kandidaten- und Gerätemaps.
   - Bestehende Benutzerwerte bleiben erhalten; fehlende Gerätefelder werden ergänzt.
   - Zwei Migrationstests decken Erhalt und Normalisierung ab.
-- [ ] Geräteidentität gateway-bezogen machen.
+- [x] Geräteidentität gateway-bezogen machen.
+  - Device-Registry-Identifier verwenden jetzt `sender:<source_id>:<device_key>`.
+  - Event- und Wettersensor-Devices erhalten dieselbe gateway-spezifische Identität.
+  - Geräteauswahl beim Löschen akzeptiert scoped und legacy Identifier.
+  - Einzelne alte Registry-Geräte werden vor Platform-Setup auf scoped Identifier migriert; geteilte oder mehrdeutige Registry-Einträge bleiben unangetastet.
+  - Regressionstest belegt, dass identische Sender-Keys auf zwei Gateways unterschiedliche Registry-IDs erhalten.
 
 **Akzeptanz:** Bestehende Einträge bleiben erhalten; identische RF-Adressen verschiedener Gateways kollidieren nicht.
 
-**Stand 2026-12-24:** Typisierte Basismodelle, atomare `ConfigEntry.runtime_data`-Migration und Optionsschema-Migration auf Config-Entry-Version 2 sind umgesetzt; 52 Tests sind grün. Nächster Schritt ist die Gateway-bezogene Geräteidentität inklusive kompatibler Registry-Migration. Phase 8 dokumentiert Englisch als verbindliche Quellsprache. Der fehlende `protocol_name_for_id`-Import in `event.py` wurde ebenfalls korrigiert.
+**Stand 2026-12-24:** Phase 1 ist abgeschlossen. Typisierte Modelle, `ConfigEntry.runtime_data`, Optionsschema-Migration auf Version 2 sowie gateway-spezifische Device-Registry-Identitäten sind umgesetzt; 52 Tests sind grün. Alte eindeutig zuordenbare Registry-Geräte werden auf scoped Identifier migriert. Nächster Schritt ist Phase 2: gemeinsamer `MS`-Parser und ESPHome-Grenze. Phase 8 dokumentiert Englisch als verbindliche Quellsprache.
 
 ### Phase 2 — Nachrichtenparser und ESPHome-Grenze
 
-Status: `NOT_STARTED`
+Status: `IN_PROGRESS`
 
 - [ ] Gemeinsamen `MS`-Parser aus `itv1.py` extrahieren.
 - [ ] `MU` und `MC` als Nachrichtentypen modellieren, auch wenn Decoder noch nicht vollständig sind.

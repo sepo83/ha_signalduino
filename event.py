@@ -42,7 +42,10 @@ from .protocols import (
     protocol_id_for_encoding,
     protocol_name_for_id,
 )
-from .device_options import matching_approved_device_key
+from .device_options import (
+    gateway_device_identifier,
+    matching_approved_device_key,
+)
 
 _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
@@ -255,6 +258,11 @@ class IntertechnoButtonEvent(EventEntity):
         )
 
         device_name = device.get("name")
+        self._device_key = first_frame.device_key
+        self._device_identifier = gateway_device_identifier(
+            entry.data[CONF_SOURCE_ID], self._device_key
+        )
+        device_identifiers = {(DOMAIN, self._device_identifier)}
 
         if self._role == "bell":
             self._attr_translation_key = "doorbell"
@@ -291,8 +299,6 @@ class IntertechnoButtonEvent(EventEntity):
         self._added = False
         self._last_frame_bits: str | None = None
         self._last_frame_time = 0.0
-        self._device_key = first_frame.device_key
-        self._area_id = device.get("area_id")
 
     async def async_added_to_hass(self) -> None:
         """Publish the frame that caused this entity to be created."""
@@ -305,7 +311,7 @@ class IntertechnoButtonEvent(EventEntity):
         if self._area_id:
             registry = dr.async_get(self.hass)
             device_entry = registry.async_get_device(
-                identifiers={(DOMAIN, self._device_key)}
+                identifiers={(DOMAIN, self._device_identifier)}
             )
             if device_entry is not None:
                 registry.async_update_device(

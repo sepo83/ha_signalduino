@@ -9,6 +9,7 @@ from .const import (
     CONF_OPTIONS_SCHEMA_VERSION,
     CONF_PENDING_DEVICES,
     CONF_PROTOCOL_WHITELIST,
+    CONF_SOURCE_ID,
     DEFAULT_LEARNING_DURATION,
     DOMAIN,
     OPTIONS_SCHEMA_VERSION,
@@ -16,7 +17,11 @@ from .const import (
 from .migrations import migrate_options_v1_to_v2
 from .protocols import DEFAULT_PROTOCOL_IDS
 from .notifications import fire_activity
-from .device_options import remove_approved_device, removable_device_key
+from .device_options import (
+    gateway_device_identifier,
+    remove_approved_device,
+    removable_device_key,
+)
 from .models import SignalDuinoRuntimeData
 
 PLATFORMS = [Platform.SWITCH, Platform.EVENT, Platform.SENSOR]
@@ -30,6 +35,32 @@ def _reload_signature(entry: ConfigEntry) -> tuple:
         entry.options.get(CONF_LEARNING_DURATION),
         tuple(sorted((key, repr(value)) for key, value in approved.items())),
     )
+
+
+def _migrate_device_registry_identifiers(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> None:
+    """Scope legacy sender identifiers to their gateway when safe."""
+    registry = dr.async_get(hass)
+    source_id = entry.data[CONF_SOURCE_ID]
+    approved = entry.options.get(CONF_APPROVED_DEVICES, {})
+    for device_key in approved:
+        legacy_device = registry.async_get_device(
+            identifiers={(DOMAIN, device_key)}
+        )
+        if legacy_device is None:
+            continue
+        if legacy_device.config_entries != {entry.entry_id}:
+            continue
+        scoped_identifier = gateway_device_identifier(source_id, device_key)
+        if registry.async_get_device(
+            identifiers={(DOMAIN, scoped_identifier)}
+        ) is not None:
+            continue
+        registry.async_update_device(
+            legacy_device.id,
+            new_identifiers={(DOMAIN, scoped_identifier)},
+        )
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
@@ -71,6 +102,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     runtime.reload_signature = _reload_signature(entry)
     entry.runtime_data = runtime
 
+    _migrate_device_registry_identifiers(hass, entry)
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     return True
@@ -91,7 +124,12 @@ async def async_remove_config_entry_device(
 ) -> bool:
     """Remove an approved RF device from the integration options."""
     approved = dict(entry.options.get(CONF_APPROVED_DEVICES, {}))
-    removed_key = removable_device_key(approved, device_entry.identifiers, DOMAIN)
+    removed_key = removable_device_key(
+        approved,
+        device_entry.identifiers,
+        DOMAIN,
+        entry.data[CONF_SOURCE_ID],
+    )
     if removed_key is None:
         return False
 

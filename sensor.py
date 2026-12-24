@@ -26,6 +26,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from .const import CONF_APPROVED_DEVICES, CONF_SOURCE_ID, DOMAIN
 from .itv1 import Weather0_1Reading, Weather0_4Reading, decode_weather0_1_payload, decode_weather0_4_payload
 from .notifications import fire_activity
+from .device_options import gateway_device_identifier
 
 
 async def async_setup_entry(
@@ -207,7 +208,14 @@ class Weather0_1Sensor(SensorEntity):
         self._attr_unique_id = f"{entry.entry_id}_{device_key}_{kind}"
         self._attr_translation_key = f"weather_{kind}"
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, device_key)},
+            identifiers={
+                (
+                    DOMAIN,
+                    gateway_device_identifier(
+                        entry.data[CONF_SOURCE_ID], device_key
+                    ),
+                )
+            },
             name=device.get("name") or device.get("address") or device_key,
             manufacturer="SignalDuino",
             model=f"Protocol {device.get('protocol_id', '0.1')} / {device.get('encoding', 'weather')}",

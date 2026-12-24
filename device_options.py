@@ -7,6 +7,11 @@ APPROVED_DEVICES = "approved_devices"
 PENDING_DEVICES = "pending_devices"
 
 
+def gateway_device_identifier(source_id: str, device_key: str) -> str:
+    """Return a registry identifier unique within one gateway config entry."""
+    return f"sender:{source_id}:{device_key}"
+
+
 def approve_pending_device(
     options: dict[str, Any],
     device_key: str,
@@ -49,13 +54,18 @@ def removable_device_key(
     approved: dict[str, dict[str, Any]],
     identifiers: set[tuple[str, str]],
     domain: str,
+    source_id: str | None = None,
 ) -> str | None:
-    """Return the approved RF device key, excluding gateway/service devices."""
+    """Return an approved sender key from scoped or legacy identifiers."""
     for identifier_domain, identifier in identifiers:
         if identifier_domain != domain or identifier.startswith("gateway_"):
             continue
         if identifier in approved:
             return identifier
+        if source_id is not None:
+            for device_key in approved:
+                if identifier == gateway_device_identifier(source_id, device_key):
+                    return device_key
     return None
 
 
