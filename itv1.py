@@ -159,7 +159,7 @@ def timings_to_ms(timings: Sequence[int]) -> str | None:
     overflow_field = "O;" if overflow else ""
     return (
         f"MS;{pattern_fields}D={pulse_data};CP={clock_index:X};"
-        f"SP={sync_index:X};{overflow_field}"
+        f"SP={sync_index};{overflow_field}"
     )
 
 

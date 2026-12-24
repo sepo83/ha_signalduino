@@ -1,5 +1,7 @@
 """Tests for protocol-neutral SIGNALduino message parsing."""
 
+import json
+from pathlib import Path
 import unittest
 
 from itv1 import (
@@ -69,6 +71,28 @@ class MessageParserTests(unittest.TestCase):
                 self.assertEqual(decoder(f"MU;{valid_body}"), [])
             with self.subTest(decoder=decoder.__name__, invalid="CP"):
                 self.assertEqual(decoder("MS;P0=400;P1=-10000;D=01;CP=bad;"), [])
+
+    def test_shared_esphome_message_fixtures(self) -> None:
+        fixture_path = Path(__file__).parent / "fixtures" / "signalduino_messages.json"
+        fixtures = json.loads(fixture_path.read_text(encoding="utf-8"))
+
+        self.assertEqual(fixtures["version"], 1)
+        for fixture in fixtures["messages"]:
+            with self.subTest(name=fixture["name"]):
+                parsed = parse_signalduino_message(fixture["serialized"])
+                self.assertIsNotNone(parsed)
+                assert parsed is not None
+                expected = fixture["expected"]
+                self.assertEqual(parsed.message_type.value, expected["message_type"])
+                self.assertEqual(
+                    parsed.patterns,
+                    {int(index, 16): duration for index, duration in expected["patterns"].items()},
+                )
+                self.assertEqual(parsed.data, expected["data"])
+                self.assertEqual(parsed.clock_pattern, expected["clock_pattern"])
+                self.assertEqual(parsed.sync_pattern, expected["sync_pattern"])
+                self.assertEqual(parsed.overflow, expected["overflow"])
+                self.assertEqual(parsed.rssi, expected["rssi"])
 
 
 if __name__ == "__main__":

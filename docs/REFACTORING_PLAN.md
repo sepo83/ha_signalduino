@@ -289,14 +289,17 @@ Status: `IN_PROGRESS`
   - `message.py` parst `MS`, `MU` und `MC` zentral in `SignalDuinoMessage`.
   - Diagnose und Event-Eingang verwenden den gemeinsamen Parser.
   - Alle bisherigen `MS`-Decoder in `itv1.py` nutzen das gemeinsame Parsermodell; ihre Capture-Tests bleiben unverändert grün.
-- [ ] Referenz-Fixtures zwischen C++ und Python festlegen.
+- [x] Referenz-Fixtures zwischen C++ und Python festlegen.
+  - `tests/fixtures/signalduino_messages.json` enthält serialisierte ESPHome-`MS`-Vertragsfälle für Sync, fehlenden Sync sowie Overflow/RSSI/Metadaten.
+  - Der Python-Parser liest diese Fixtures direkt und prüft alle modellierten Kernfelder.
+  - Die direkte Ausführung derselben Fixture-Datei aus einem C++-Test wird beim Aufteilen der Formatter-Helfer ergänzt.
 - [ ] ESPHome-Formatter in fachlich benannte C++-Helfer aufteilen.
 - [ ] `message_type`, `source_id` und Gateway-Frequenzmetadaten vorsehen.
 - [ ] Fehler- und Diagnoseklassen definieren.
 
 **Akzeptanz:** Python-Parser und ESPHome-Formatter verwenden kompatible Nachrichtenregeln und gemeinsame Fixtures.
 
-**Stand 2026-12-24:** Zentraler Parser in `message.py` sowie fünf Parser-Regressionstests sind ergänzt; Event-Eingang, Diagnostik und alle bisherigen `MS`-Decoder verwenden ihn. 57 Tests sind grün. Nächster Schritt sind gemeinsame C++-/Python-Referenzfixtures für Formatierung und Grenzfälle.
+**Stand 2026-12-24:** Zentraler Parser in `message.py` sowie sechs Parser-Regressionstests sind ergänzt; Event-Eingang, Diagnostik und alle bisherigen `MS`-Decoder verwenden ihn. Gemeinsame ESPHome-/Python-`MS`-Fixtures decken Sync, `SP=-1`, Overflow, RSSI und unbekannte Metadaten ab. 58 Tests sind grün. Nächster Schritt ist das Aufteilen des ESPHome-Formatters in fachliche C++-Helfer und die direkte Fixture-Anbindung im C++-Testpfad.
 
 ### Phase 3 — Protokoll-Registry und generische Engine
 
@@ -484,7 +487,7 @@ Jede Agent- oder Entwicklungssession muss:
 - ESPHome erzeugt derzeit den protokollneutralen `MS`-Text.
 - README enthält derzeit noch gemischte Anwender-, Architektur- und Planungsinhalte.
 
-**Nächster empfohlener Schritt:** In Phase 2 gemeinsame C++-/Python-Referenzfixtures festlegen und darauf aufbauend die ESPHome-Formatter in fachlich benannte Helfer aufteilen.
+**Nächster empfohlener Schritt:** In Phase 2 den ESPHome-Formatter in fachlich benannte C++-Helfer aufteilen und die bestehenden gemeinsamen Fixtures direkt im C++-Testpfad ausführen.
 
 ## 13. Definition of Done
 
