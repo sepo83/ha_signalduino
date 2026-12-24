@@ -31,6 +31,17 @@ class IntertechnoFrame:
         return f"{self.encoding}_{self.address}"
 
 
+@dataclass(frozen=True)
+class Weather0_4Reading:
+    """Values decoded by CUL_TCM97001 from an Auriol 0.4 payload."""
+
+    sensor_id: int
+    temperature: float
+    battery_ok: bool
+    manual_mode: bool
+    trend: str
+
+
 class FrameConfirmer:
     """Require repeated identical frames before accepting an unknown sender."""
 
@@ -622,3 +633,29 @@ def decode_weather0_4_ms(message: str) -> list[IntertechnoFrame]:
         )
 
     return frames
+
+
+def decode_weather0_4_payload(bits: str) -> Weather0_4Reading | None:
+    """Decode the 32-bit AURIOL temperature payload used by CUL_TCM97001."""
+    if len(bits) != 32 or any(bit not in "01" for bit in bits):
+        return None
+
+    payload = bits + "00000000"
+    sensor_id = int(payload[:8], 2)
+    status = int(payload[8:12], 2)
+    raw_temperature = int(payload[12:24], 2) & 0x7FF
+    if int(payload[12:16], 2) & 0x8:
+        raw_temperature -= 0x800
+    temperature = raw_temperature / 10
+    if not -30 <= temperature <= 60:
+        return None
+
+    trend_code = int(payload[28:32], 2) & 0x3
+    trend = {1: "falling", 2: "rising"}.get(trend_code, "steady")
+    return Weather0_4Reading(
+        sensor_id=sensor_id,
+        temperature=temperature,
+        battery_ok=bool(status & 0x8),
+        manual_mode=bool(status & 0x4),
+        trend=trend,
+    )

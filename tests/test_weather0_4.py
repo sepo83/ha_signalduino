@@ -2,7 +2,7 @@
 
 import unittest
 
-from itv1 import decode_weather0_4_ms
+from itv1 import decode_weather0_4_ms, decode_weather0_4_payload
 
 
 class Weather0_4Tests(unittest.TestCase):
@@ -53,6 +53,33 @@ class Weather0_4Tests(unittest.TestCase):
                 frames = decode_weather0_4_ms(self._message(bit_count))
                 self.assertEqual(len(frames), 1)
                 self.assertEqual(len(frames[0].bits), bit_count)
+
+    def test_decodes_rffhem_reference_payload(self) -> None:
+        bits = "01011111100000000011110101110001"
+
+        reading = decode_weather0_4_payload(bits)
+
+        self.assertIsNotNone(reading)
+        assert reading is not None
+        self.assertEqual(reading.sensor_id, 0x5F)
+        self.assertEqual(reading.temperature, 6.1)
+        self.assertTrue(reading.battery_ok)
+        self.assertFalse(reading.manual_mode)
+        self.assertEqual(reading.trend, "falling")
+
+    def test_decodes_negative_auriol_temperature(self) -> None:
+        # 5F sensor, normal battery/manual bits, 11-bit -5.2 C, steady trend.
+        bits = f"{0x5F:08b}{0x8:04b}{(-52 & 0xFFF):012b}{0:08b}"
+
+        reading = decode_weather0_4_payload(bits)
+
+        self.assertIsNotNone(reading)
+        assert reading is not None
+        self.assertEqual(reading.temperature, -5.2)
+
+    def test_rejects_non_auriol_payload_lengths(self) -> None:
+        self.assertIsNone(decode_weather0_4_payload("0" * 33))
+        self.assertIsNone(decode_weather0_4_payload("x" * 32))
 
     def test_rejects_frames_outside_rffhem_length_range(self) -> None:
         self.assertEqual(decode_weather0_4_ms(self._message(31)), [])
