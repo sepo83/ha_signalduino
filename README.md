@@ -112,11 +112,12 @@ Konkrete Adressen, Klingelnamen oder Mitschnitte dürfen in der Dokumentation un
 
 1. Der Benutzer aktiviert den Umschalter **Learning mode** und wählt optional die gewünschte Laufzeit in den Integrationsoptionen.
 2. Während des aktiven Fensters wird jeder gültig dekodierte, neue Sender beim ersten Frame als Kandidat gesammelt. Es wird keine Wiederholungsanzahl oder ein festes Sendeintervall vorausgesetzt.
-3. Für einen neuen Kandidaten öffnet die Notification unter „Einstellungen → Geräte & Dienste → SignalDuino → Konfigurieren“ die Kandidatenprüfung. Die Aktivitäten `sender_detected`, `sender_approved` und `sender_rejected` enthalten jeweils `sensor_id`; Freigabe und Ablehnung ergänzen Anzeigename beziehungsweise Rolle.
+3. Für einen neuen Kandidaten öffnet die Notification unter „Einstellungen → Geräte & Dienste → SignalDuino → Konfigurieren“ die Kandidatenprüfung. Die Aktivitäten `sender_detected`, `sender_approved`, `sender_rejected` und `sender_removed` enthalten jeweils `sensor_id`; Freigabe, Ablehnung und Löschung ergänzen den Anzeigenamen beziehungsweise die Rolle.
 4. In den Integrationsoptionen kann der Benutzer den Kandidaten ablehnen oder ausdrücklich bestätigen.
-5. Vor der Freigabe wählt der Benutzer Anzeigename, Rolle (Klingel, Taster oder Remote) sowie optional einen Raum.
+5. Vor der Freigabe wählt der Benutzer Anzeigename, bei mehrdeutigen Protokollen die Rolle (Klingel, Taster oder Remote) sowie optional einen Raum. Eindeutige Protokolle wie Wettersensoren erhalten ihre Rolle automatisch, bleiben aber manuell freizugeben.
 6. Erst nach Bestätigung wird ein bestätigter Sender persistiert und als Home-Assistant-Gerät unter der Integration angelegt. Klingeln erzeugen `ring`-Events, Taster und Remotes `press`-Events.
-7. Die Rolle wird nie aus Adresse, Encoding oder anderem Vorwissen automatisch abgeleitet.
+7. Ein freigegebenes Gerät kann unter „Einstellungen → Geräte & Dienste → Geräte“, im Dreipunktmenü des Geräts, über **Löschen** wieder entfernt werden. Dadurch wird auch die gespeicherte Freigabe gelöscht; ein erneuter Empfang im Lernmodus kann es anschließend wieder als neuen Kandidaten erkennen.
+8. Mehrdeutige Rollen werden nicht aus Adresse, Encoding oder anderem Vorwissen abgeleitet.
 
 Nach Ablauf oder beim manuellen Ausschalten des Umschalters wird der Anlernmodus beendet. Ausstehende Kandidaten bleiben zur späteren Prüfung erhalten.
 

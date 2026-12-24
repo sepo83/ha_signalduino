@@ -1,6 +1,7 @@
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 
 from .const import (
     CONF_APPROVED_DEVICES,
@@ -10,6 +11,7 @@ from .const import (
     DOMAIN,
 )
 from .protocols import DEFAULT_PROTOCOL_IDS
+from .notifications import fire_activity
 
 PLATFORMS = [Platform.SWITCH, Platform.EVENT, Platform.SENSOR]
 
@@ -56,6 +58,40 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # Runtime remains available across platform reloads caused by config updates.
         pass
     return unloaded
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    device_entry: dr.DeviceEntry,
+) -> bool:
+    """Remove an approved RF device from the integration options."""
+    approved = dict(entry.options.get(CONF_APPROVED_DEVICES, {}))
+    device_keys = {
+        identifier
+        for domain, identifier in device_entry.identifiers
+        if domain == DOMAIN and identifier in approved
+    }
+    if not device_keys:
+        return False
+
+    removed_key = next(iter(device_keys))
+    removed_device = approved.pop(removed_key)
+    options = dict(entry.options)
+    options[CONF_APPROVED_DEVICES] = approved
+    hass.config_entries.async_update_entry(entry, options=options)
+
+    runtime = hass.data.get(DOMAIN, {}).get(entry.entry_id, {})
+    runtime.setdefault("weather_readings", {}).pop(removed_key, None)
+    fire_activity(
+        hass,
+        entry.entry_id,
+        "sender_removed",
+        sensor_id=removed_key,
+        name=removed_device.get("name"),
+    )
+    hass.async_create_task(hass.config_entries.async_reload(entry.entry_id))
+    return True
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:

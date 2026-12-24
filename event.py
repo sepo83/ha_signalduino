@@ -306,6 +306,7 @@ class GatewayActivityEvent(EventEntity):
         "sender_detected",
         "sender_approved",
         "sender_rejected",
+        "sender_removed",
         "learning_ended",
     ]
 
