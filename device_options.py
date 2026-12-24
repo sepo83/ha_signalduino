@@ -57,3 +57,24 @@ def removable_device_key(
         if identifier in approved:
             return identifier
     return None
+
+
+def matching_approved_device_key(
+    approved: dict[str, dict[str, Any]],
+    device_key: str,
+    encoding: str,
+    bits: str,
+) -> str | None:
+    """Return the matching key, including legacy weather sensor identities."""
+    if device_key in approved:
+        return device_key
+    if encoding != "weather0.4":
+        return None
+    sensor_bits = bits[:8]
+    for approved_key, device in approved.items():
+        if device.get("encoding") != "weather0.4":
+            continue
+        old_address = str(device.get("address") or "")
+        if old_address.startswith(f"P0.4#{sensor_bits}"):
+            return approved_key
+    return None

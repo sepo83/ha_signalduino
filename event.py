@@ -41,6 +41,7 @@ from .protocols import (
     learning_is_active,
     protocol_id_for_encoding,
 )
+from .device_options import matching_approved_device_key
 
 _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
@@ -54,18 +55,9 @@ def _matching_device_key(
     frame: IntertechnoFrame, devices: dict[str, dict]
 ) -> str | None:
     """Find a device by canonical key or legacy weather sensor identity."""
-    if frame.device_key in devices:
-        return frame.device_key
-    if frame.encoding != "weather0.4":
-        return None
-    sensor_bits = frame.bits[:8]
-    for device_key, device in devices.items():
-        if device.get("encoding") != "weather0.4":
-            continue
-        old_address = str(device.get("address") or "")
-        if old_address.startswith(f"P0.4#{sensor_bits}"):
-            return device_key
-    return None
+    return matching_approved_device_key(
+        devices, frame.device_key, frame.encoding, frame.bits
+    )
 
 
 def _record_rf_diagnostics(hass: HomeAssistant, entry: ConfigEntry, **changes) -> None:
@@ -160,7 +152,8 @@ async def async_setup_entry(
                 )
                 continue
 
-            device = approved.get(frame.device_key)
+            matched_device_key = _matching_device_key(frame, approved)
+            device = approved.get(matched_device_key) if matched_device_key else None
             if device is None:
                 if not learning_active:
                     continue
@@ -215,8 +208,7 @@ async def async_setup_entry(
                 },
             )
 
-            is_weather = frame.encoding in {"weather0.1", "weather0.4"}
-            if is_weather:
+            if frame.encoding in {"weather0.1", "weather0.4"}:
                 reading = (
                     decode_weather0_1_payload(frame.bits)
                     if frame.encoding == "weather0.1"
@@ -230,15 +222,14 @@ async def async_setup_entry(
                         listener(update_key, reading)
                 continue
 
-            matched_device_key = _matching_device_key(frame, approved)
-            device = approved.get(matched_device_key) if matched_device_key else None
-            if device is None:
-                entity = IntertechnoButtonEvent(entry, frame, device)
-                entities[frame.device_key] = entity
-                async_add_entities([entity])
-                entity.queue_frame(frame)
-            else:
-                entity.publish_frame(frame)
+            entity = entities.get(matched_device_key)
+            if entity is None:
+                _LOGGER.warning(
+                    "No event entity is available for approved sender %s",
+                    matched_device_key,
+                )
+                continue
+            entity.publish_frame(frame)
 
     unsubscribe: Callable[[], None] = hass.bus.async_listen(
         ESPHOME_MS_EVENT, handle_signal

@@ -2,7 +2,12 @@
 
 import unittest
 
-from device_options import approve_pending_device, remove_approved_device, removable_device_key
+from device_options import (
+    approve_pending_device,
+    matching_approved_device_key,
+    removable_device_key,
+    remove_approved_device,
+)
 from diagnostics import ms_diagnostics
 from protocols import (
     DEFAULT_PROTOCOL_IDS,
@@ -136,6 +141,58 @@ class LearningMetadataTests(unittest.TestCase):
                 "ha_signalduino",
             ),
             device_key,
+        )
+
+    def test_matching_approved_device_key(self) -> None:
+        device_key = "weather0.1_P0.1#10011001"
+        approved = {device_key: {"name": "Wetter"}}
+
+        self.assertEqual(
+            matching_approved_device_key(
+                approved,
+                device_key,
+                "weather0.1",
+                "1001100110110000001111010110",
+            ),
+            device_key,
+        )
+        self.assertIsNone(
+            matching_approved_device_key(
+                approved,
+                "weather0.1_unknown",
+                "weather0.1",
+                "1001100110110000001111010110",
+            )
+        )
+
+    def test_matching_approved_device_key_supports_legacy_weather(self) -> None:
+        legacy_key = "legacy_weather_0_4"
+        approved = {
+            legacy_key: {
+                "encoding": "weather0.4",
+                "address": "P0.4#01011111",
+            }
+        }
+
+        self.assertEqual(
+            matching_approved_device_key(
+                approved,
+                "weather0.4_P0.4#01011111",
+                "weather0.4",
+                "01011111000000000000000000000000",
+            ),
+            legacy_key,
+        )
+        self.assertEqual(
+            matching_approved_device_key(
+                {"direct": {}}, "direct", "ev1527", "0" * 24
+            ),
+            "direct",
+        )
+        self.assertIsNone(
+            matching_approved_device_key(
+                approved, "unknown", "weather0.4", "1" * 32
+            )
         )
 
 

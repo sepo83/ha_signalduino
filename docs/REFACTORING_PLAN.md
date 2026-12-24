@@ -222,16 +222,25 @@ Statuswerte: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `DONE`.
 
 ### Phase 0 — Baseline absichern
 
-Status: `NOT_STARTED`
+Status: `IN_PROGRESS`
 
-- [ ] Vorhandene Tests ausführen und Baseline dokumentieren.
-- [ ] Live-Captures und bekannte Decoderergebnisse als Regressionstests sichern.
-- [ ] Fehler bei `matched_device_key` im Wetterpfad beheben und testen.
-- [ ] Nutzen von `button.py` klären: registrieren oder entfernen.
+- [x] Vorhandene Tests ausführen und Baseline dokumentieren.
+  - Baseline-Testlauf 2026-12-24: `python -m unittest discover -s tests -p 'test_*.py'`
+  - Ergebnis vor Änderungen: 42 Tests erfolgreich.
+  - Ergebnis nach erstem sicheren Fix: 44 Tests erfolgreich.
+- [x] Live-Captures und bekannte Decoderergebnisse als Regressionstests sichern.
+  - Bestehende ITv1-, Overflow-, FreeTec- und Wetter-Captures sind durch die Testbasis abgedeckt.
+  - Zusätzliche Matcher-Regressions für kanonische und alte Wetter-0.4-Schlüssel ergänzt.
+- [x] Fehler bei `matched_device_key` im Wetterpfad beheben und testen.
+  - Approved-Key-Auflösung erfolgt jetzt vor Lern- und Wetterpfad.
+  - Die reine Hilfsfunktion liegt in `device_options.py` und ist unit-testbar.
+- [x] Nutzen von `button.py` klären: registrieren oder entfernen.
+  - `button.py` ist nicht in `PLATFORMS` registriert; die Lernfunktion wird über `switch.py` abgebildet.
+  - Geplante Entscheidung: `button.py` in Phase 6 entfernen, sofern bis dahin kein eigener Bedarf entsteht.
 - [ ] Aktuelle Options- und Geräteformate inventarisieren.
 - [ ] Nicht verwendete Konstanten und Helfer markieren.
 
-**Akzeptanz:** Alle vorhandenen Verhaltensweisen sind vor dem Umzug nachvollziehbar testbar.
+**Stand 2026-12-24:** Erster sicherer Refactoring-Schritt umgesetzt. Der bisherige Decoder- und Capture-Stand bleibt grün. Vor Phase 1 sind noch Optionsschema und tote Helfer vollständig zu inventarisieren.
 
 ### Phase 1 — Modelle, Runtime und Migration
 
