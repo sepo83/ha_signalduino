@@ -111,9 +111,8 @@ bool SignalDuinoMSComponent::format_message_(std::span<const int32_t> timings,
       break;
     }
   }
-  if (sync_index < 0)
-    return false;
-
+  // A stable clock is sufficient to forward an otherwise grouped burst. Generic
+  // decoders can still learn it; known protocols require a concrete sync index.
   char field[32];
   message = "MS;";
   for (size_t pattern_index = 0; pattern_index < pattern_count; pattern_index++) {
@@ -130,9 +129,9 @@ bool SignalDuinoMSComponent::format_message_(std::span<const int32_t> timings,
     message.push_back(value < 10 ? static_cast<char>('0' + value) : static_cast<char>('A' + value - 10));
   }
 
-  const int suffix_length = std::snprintf(field, sizeof(field), ";CP=%x;SP=%x;%s",
+  const int suffix_length = std::snprintf(field, sizeof(field), ";CP=%x;SP=%d;%s",
                                           static_cast<unsigned>(clock_index),
-                                          static_cast<unsigned>(sync_index), overflow ? "O;" : "");
+                                          static_cast<int>(sync_index), overflow ? "O;" : "");
   if (suffix_length <= 0 || static_cast<size_t>(suffix_length) >= sizeof(field))
     return false;
   message.append(field, static_cast<size_t>(suffix_length));

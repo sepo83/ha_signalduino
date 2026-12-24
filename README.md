@@ -8,12 +8,14 @@ Als Referenz dienen [Ralf9/SIGNALDuino](https://github.com/Ralf9/SIGNALDuino/tre
 
 Der generische Klingel-/Unbekannt-Fallback mit Protokoll-ID `0` ist standardmäßig deaktiviert. Er kann optional in der Protokoll-Whitelist aktiviert werden, erzeugt aber nur heuristische Kandidaten und kann bekannte Sender bei schlechter Erkennung falsch abbilden.
 
+Die lokale ESPHome-Komponente leitet auch Rohbursts ohne eindeutig erkanntes Sync-Paar als `SP=-1` weiter. Solche Aufnahmen werden nur bei aktiviertem generischem Protokoll `0` als Lernkandidaten verarbeitet; bloße `remote.raw`-Ausgaben sind dagegen noch keine Home-Assistant-Lernereignisse.
+
 ## Architektur
 
 1. Der CC1101 demoduliert das Funksignal; ESPHome `remote_receiver` erfasst die Roh-Timings.
 2. Die lokale ESPHome-Komponente `signalduino_ms` gruppiert die Pulse zu `P`-Mustern und serialisiert `MS;P...;D=...;CP=...;SP=...;`.
 3. ESPHome sendet die vollständige MS-Zeile als `esphome.signalduino_ms`-Event mit `source_id` über die Native API an Home Assistant. Die `radio_frequency`-Entities bleiben für RF-Fähigkeiten und den vorbereiteten Sendepfad vorhanden.
-4. Die Integration filtert nach `source_id` und dekodiert ITv1, FreeTec 32.1 und Protokoll 41 anhand ihrer jeweiligen Regeln. Der optional aktivierbare generische Fallback mit Protokoll-ID `0` erzeugt nur einen Kandidaten.
+4. Die Integration filtert nach `source_id` und dekodiert ITv1, Protokoll 0.1, Protokoll 0.4, FreeTec 32.1 und Protokoll 41 anhand ihrer jeweiligen Regeln. Der optional aktivierbare generische Fallback mit Protokoll-ID `0` erzeugt nur einen Kandidaten.
 5. Dekodierte Sender werden im Lernmodus nur gesammelt. Erst die ausdrückliche Benutzerfreigabe legt ein Home-Assistant-Gerät mit Klingel-, Taster- oder Remote-Rolle an.
 
 Die Roh-Timings bleiben innerhalb ESPHome. Die lokale Komponente gruppiert sie auf dem ESP und erzeugt den SignalDuino-MS-Text. `homeassistant.event` sendet diesen dann als Nutzdatenfeld im Native-API-Event `esphome.signalduino_ms`, ohne MQTT oder einen Textsensor-Zustand zu verwenden.

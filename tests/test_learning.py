@@ -17,6 +17,7 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertEqual(protocol_id_for_encoding("pt2262"), "3")
         self.assertEqual(protocol_id_for_encoding("doorbell32.1"), "32.1")
         self.assertEqual(protocol_id_for_encoding("doorbell41"), "41")
+        self.assertEqual(protocol_id_for_encoding("weather0.1"), "0.1")
         self.assertEqual(protocol_id_for_encoding("weather0.4"), "0.4")
         self.assertEqual(protocol_id_for_encoding("doorbell"), "0")
 

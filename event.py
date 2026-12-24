@@ -29,6 +29,8 @@ from .itv1 import (
     decode_itv1_ms,
     decode_doorbell41_ms,
     decode_freetec32_1_ms,
+    decode_weather0_1_ms,
+    decode_weather0_1_payload,
     decode_weather0_4_ms,
 )
 from .notifications import ACTIVITY_EVENT, notify_candidate
@@ -86,6 +88,8 @@ async def async_setup_entry(
         if not frames:
             frames = decode_weather0_4_ms(message)
         if not frames:
+            frames = decode_weather0_1_ms(message)
+        if not frames:
             frames = decode_doorbell_ms(message)
         if not frames:
             _LOGGER.warning("SignalDuino MS frame not decoded: %s", message)
@@ -103,6 +107,13 @@ async def async_setup_entry(
         for frame in frames:
             protocol_id = protocol_id_for_encoding(frame.encoding)
             if protocol_id not in whitelist:
+                log = _LOGGER.warning if learning_active else _LOGGER.debug
+                log(
+                    "Ignoring decoded protocol %s frame during %s: protocol is not enabled (%s)",
+                    protocol_id,
+                    "learning" if learning_active else "normal operation",
+                    frame.device_key,
+                )
                 continue
 
             device = approved.get(frame.device_key)
@@ -145,6 +156,13 @@ async def async_setup_entry(
                 entity.queue_frame(frame)
             else:
                 entity.publish_frame(frame)
+
+            if frame.encoding == "weather0.1":
+                reading = decode_weather0_1_payload(frame.bits)
+                if reading is not None:
+                    runtime = hass.data[DOMAIN][entry.entry_id]
+                    for listener in tuple(runtime.get("weather_listeners", set())):
+                        listener(frame.device_key, reading)
 
     unsubscribe: Callable[[], None] = hass.bus.async_listen(
         ESPHOME_MS_EVENT, handle_signal

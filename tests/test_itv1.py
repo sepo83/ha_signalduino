@@ -168,6 +168,19 @@ class DecodeITV1Tests(unittest.TestCase):
             "doorbell_1700_0_012341232541",
         )
 
+    def test_raw_burst_without_sync_is_forwarded_as_generic_frame(self) -> None:
+        timings = [650, -1050, 925, -1025] * 2
+        for _ in range(12):
+            timings.extend((425, -300, 175, -550))
+
+        message = timings_to_ms(timings)
+
+        self.assertIsNotNone(message)
+        self.assertIn(";SP=-1;", message)
+        frames = decode_doorbell_ms(message)
+        self.assertEqual(len(frames), 1)
+        self.assertEqual(frames[0].encoding, "doorbell")
+
     def test_decodes_rffhem_freetec_32_1_reference_frame(self) -> None:
         message = (
             "MS;P0=-266;P1=160;P3=-690;P4=580;P5=-6628;"

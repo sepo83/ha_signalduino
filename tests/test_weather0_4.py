@@ -2,7 +2,12 @@
 
 import unittest
 
-from itv1 import decode_weather0_4_ms, decode_weather0_4_payload
+from itv1 import (
+    decode_weather0_1_ms,
+    decode_weather0_1_payload,
+    decode_weather0_4_ms,
+    decode_weather0_4_payload,
+)
 
 
 class Weather0_4Tests(unittest.TestCase):
@@ -101,6 +106,63 @@ class Weather0_4Tests(unittest.TestCase):
 
         self.assertEqual(len(frames), 1)
 
+    def test_decodes_protocol_0_1_live_capture(self) -> None:
+        message = (
+            "MS;P0=425;P1=-9588;P2=-4578;P3=-2022;"
+            "D=0102030302020303020203020203030303030302020202030203020203"
+            "0102030302020303020203020203030303030302020202030203020203"
+            "0102030302020303020203020203030303030302020202030203020203"
+            "0102030302020303020203020203030303030302020202030203020203"
+            "01020303;CP=0;SP=1;O;"
+        )
 
-if __name__ == "__main__":
-    unittest.main()
+        frames = decode_weather0_1_ms(message)
+
+        self.assertEqual(len(frames), 1)
+        self.assertEqual(frames[0].encoding, "weather0.1")
+        self.assertEqual(frames[0].bits, "1001100110110000001111010110")
+        self.assertEqual(frames[0].address, "P0.1#10011001")
+
+    def test_protocol_0_1_accepts_rffhem_lengths(self) -> None:
+        for bit_count in range(24, 33):
+            bits = "01" * (bit_count // 2) + ("0" if bit_count % 2 else "")
+            data = "01" + "".join("03" if bit == "0" else "02" for bit in bits)
+            message = (
+                "MS;P0=400;P1=-10000;P2=-4800;P3=-2400;"
+                f"D={data};CP=0;SP=1;"
+            )
+            with self.subTest(bit_count=bit_count):
+                frames = decode_weather0_1_ms(message)
+                self.assertEqual(len(frames), 1)
+                self.assertEqual(frames[0].bits, bits)
+
+    def test_protocol_0_1_rejects_unknown_bit_pattern(self) -> None:
+        message = (
+            "MS;P0=400;P1=-10000;P2=-4800;P3=-2400;P4=-900;"
+            "D=01" + "04" * 24 + ";CP=0;SP=1;"
+        )
+        self.assertEqual(decode_weather0_1_ms(message), [])
+
+    def test_decodes_protocol_0_1_live_payload(self) -> None:
+        reading = decode_weather0_1_payload("1001100110110000001111010110")
+
+        self.assertIsNotNone(reading)
+        assert reading is not None
+        self.assertEqual(reading.sensor_id, 0x99)
+        self.assertEqual(reading.channel, 4)
+        self.assertEqual(reading.temperature, 6.1)
+        self.assertIsNone(reading.humidity)
+        self.assertTrue(reading.battery_ok)
+        self.assertFalse(reading.manual_mode)
+
+    def test_decodes_protocol_0_1_humidity_payload(self) -> None:
+        bits = f"{0x5A:08b}1011{(-52 & 0xFFF):012b}{57:08b}"
+        reading = decode_weather0_1_payload(bits)
+
+        self.assertIsNotNone(reading)
+        assert reading is not None
+        self.assertEqual(reading.sensor_id, 0x5A)
+        self.assertEqual(reading.channel, 4)
+        self.assertEqual(reading.temperature, -5.2)
+        self.assertEqual(reading.humidity, 57)
+        self.assertTrue(reading.battery_ok)
