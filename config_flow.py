@@ -48,7 +48,7 @@ from .device_options import approve_pending_device
 class SignalDuinoConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up SignalDuino from an ESPHome MS event source."""
 
-    VERSION = 1
+    VERSION = 2
 
     @staticmethod
     @callback

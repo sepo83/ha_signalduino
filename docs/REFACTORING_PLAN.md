@@ -263,13 +263,18 @@ Status: `IN_PROGRESS`
   - `__init__.py`, Events, Sensoren, Switch und Altpfad `button.py` verwenden typisierten Runtime-Status.
   - Keine aktiven `hass.data`-Zugriffe verbleiben; `learning_is_active` akzeptiert bis zur Migration weiterhin Test-Dictionaries.
   - Lern-, Wetter- und Diagnoselisten werden durch Runtime-Helfer beziehungsweise direkte typisierte Sets aktualisiert.
-- [ ] Persistenzschema versionieren.
-- [ ] Migration der bestehenden Geräte erstellen.
+- [x] Persistenzschema versionieren.
+  - Config-Entry-Version wurde auf 2 erhöht.
+  - `options_schema_version = 2` wird in vorhandenen und neuen Einträgen gespeichert.
+- [x] Migration der bestehenden Geräte erstellen.
+  - `migrations.py` normalisiert Whitelist, Lernzeit sowie Kandidaten- und Gerätemaps.
+  - Bestehende Benutzerwerte bleiben erhalten; fehlende Gerätefelder werden ergänzt.
+  - Zwei Migrationstests decken Erhalt und Normalisierung ab.
 - [ ] Geräteidentität gateway-bezogen machen.
 
 **Akzeptanz:** Bestehende Einträge bleiben erhalten; identische RF-Adressen verschiedener Gateways kollidieren nicht.
 
-**Stand 2026-12-24:** Typisierte Basismodelle und atomare `ConfigEntry.runtime_data`-Migration sind umgesetzt; 50 Tests sind grün. Nächster Schritt ist die Versionierung des Persistenzschemas inklusive Migration, danach die Gateway-bezogene Geräteidentität. Zusätzlich wurde der bisher fehlende `protocol_name_for_id`-Import in `event.py` korrigiert.
+**Stand 2026-12-24:** Typisierte Basismodelle, atomare `ConfigEntry.runtime_data`-Migration und Optionsschema-Migration auf Config-Entry-Version 2 sind umgesetzt; 52 Tests sind grün. Nächster Schritt ist die Gateway-bezogene Geräteidentität inklusive kompatibler Registry-Migration. Phase 8 dokumentiert Englisch als verbindliche Quellsprache. Der fehlende `protocol_name_for_id`-Import in `event.py` wurde ebenfalls korrigiert.
 
 ### Phase 2 — Nachrichtenparser und ESPHome-Grenze
 
@@ -368,6 +373,10 @@ Status: `NOT_STARTED`
 
 Status: `NOT_STARTED`
 
+- [ ] Sämtliche neue Entwickler- und Anwenderdokumentation primär auf Englisch erstellen.
+  - `README.md` und alle Dateien unter `docs/` verwenden Englisch als verbindliche Quellsprache.
+  - Codebeispiele, Feldnamen und Architekturbegriffe bleiben konsistent mit dem englischen Quellcode.
+  - Übersetzungen sind optional und müssen aus der englischen Dokumentation abgeleitet werden; die englische Fassung ist maßgeblich.
 - [ ] `README.md` auf Anwenderdokumentation reduzieren.
 - [ ] `docs/DEVELOPMENT.md` als KI- und Entwickler-Einstieg anlegen.
 - [ ] `ARCHITECTURE.md` erstellen.

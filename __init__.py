@@ -6,10 +6,14 @@ from homeassistant.helpers import device_registry as dr
 from .const import (
     CONF_APPROVED_DEVICES,
     CONF_LEARNING_DURATION,
+    CONF_OPTIONS_SCHEMA_VERSION,
     CONF_PENDING_DEVICES,
     CONF_PROTOCOL_WHITELIST,
+    DEFAULT_LEARNING_DURATION,
     DOMAIN,
+    OPTIONS_SCHEMA_VERSION,
 )
+from .migrations import migrate_options_v1_to_v2
 from .protocols import DEFAULT_PROTOCOL_IDS
 from .notifications import fire_activity
 from .device_options import remove_approved_device, removable_device_key
@@ -32,10 +36,26 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     return True
 
 
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Migrate SignalDuino config entries to the current version."""
+    if entry.version > 2:
+        return False
+    if entry.version == 2:
+        options = migrate_options_v1_to_v2(dict(entry.options))
+        if options != dict(entry.options):
+            hass.config_entries.async_update_entry(entry, options=options)
+        return True
+
+    options = migrate_options_v1_to_v2(dict(entry.options))
+    hass.config_entries.async_update_entry(entry, options=options, version=2)
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     options = dict(entry.options)
+    options.setdefault(CONF_OPTIONS_SCHEMA_VERSION, OPTIONS_SCHEMA_VERSION)
     options.setdefault(CONF_PROTOCOL_WHITELIST, list(DEFAULT_PROTOCOL_IDS))
-    options.setdefault(CONF_LEARNING_DURATION, 120)
+    options.setdefault(CONF_LEARNING_DURATION, DEFAULT_LEARNING_DURATION)
     options.setdefault(CONF_PENDING_DEVICES, {})
     options.setdefault(CONF_APPROVED_DEVICES, {})
 
