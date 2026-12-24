@@ -43,3 +43,17 @@ def remove_approved_device(
     updated[APPROVED_DEVICES] = approved
     updated[PENDING_DEVICES] = pending
     return updated, removed
+
+
+def removable_device_key(
+    approved: dict[str, dict[str, Any]],
+    identifiers: set[tuple[str, str]],
+    domain: str,
+) -> str | None:
+    """Return the approved RF device key, excluding gateway/service devices."""
+    for identifier_domain, identifier in identifiers:
+        if identifier_domain != domain or identifier.startswith("gateway_"):
+            continue
+        if identifier in approved:
+            return identifier
+    return None

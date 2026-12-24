@@ -10,7 +10,7 @@ from homeassistant.components.event import EventDeviceClass, EventEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
@@ -379,6 +379,7 @@ class GatewayActivityEvent(EventEntity):
         self.hass_entry = entry
         self._attr_unique_id = f"{entry.entry_id}_gateway_activity"
         self._attr_device_info = DeviceInfo(
+            entry_type=DeviceEntryType.SERVICE,
             identifiers={(DOMAIN, f"gateway_{entry.data[CONF_SOURCE_ID]}")},
             name=f"SignalDuino {entry.data[CONF_SOURCE_ID]}",
             manufacturer="SignalDuino",

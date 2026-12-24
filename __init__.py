@@ -12,7 +12,7 @@ from .const import (
 )
 from .protocols import DEFAULT_PROTOCOL_IDS
 from .notifications import fire_activity
-from .device_options import remove_approved_device
+from .device_options import remove_approved_device, removable_device_key
 
 PLATFORMS = [Platform.SWITCH, Platform.EVENT, Platform.SENSOR]
 
@@ -59,9 +59,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "reload_signature": _reload_signature(entry),
         "rf_diagnostic_listeners": set(),
         "rf_diagnostics": (
-            existing_runtime.get("rf_diagnostics", {"quality": 0, "status": "idle"})
+            existing_runtime.get("rf_diagnostics", {"status": "idle"})
             if isinstance(existing_runtime, dict)
-            else {"quality": 0, "status": "idle"}
+            else {"status": "idle"}
         ),
     }
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = runtime
@@ -86,15 +86,10 @@ async def async_remove_config_entry_device(
 ) -> bool:
     """Remove an approved RF device from the integration options."""
     approved = dict(entry.options.get(CONF_APPROVED_DEVICES, {}))
-    device_keys = {
-        identifier
-        for domain, identifier in device_entry.identifiers
-        if domain == DOMAIN and identifier in approved
-    }
-    if not device_keys:
+    removed_key = removable_device_key(approved, device_entry.identifiers, DOMAIN)
+    if removed_key is None:
         return False
 
-    removed_key = next(iter(device_keys))
     removed_device = approved[removed_key]
     options, _ = remove_approved_device(dict(entry.options), removed_key)
     hass.config_entries.async_update_entry(entry, options=options)

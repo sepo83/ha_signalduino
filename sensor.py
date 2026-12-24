@@ -19,7 +19,7 @@ from homeassistant.const import (
     UnitOfTime,
 )
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
 
@@ -67,6 +67,7 @@ class LearningTimeRemainingSensor(SensorEntity):
         self._attr_translation_key = "learning_time_remaining"
         self._attr_icon = "mdi:timer-sand"
         self._attr_device_info = DeviceInfo(
+            entry_type=DeviceEntryType.SERVICE,
             identifiers={(DOMAIN, f"gateway_{entry.data[CONF_SOURCE_ID]}")},
             name=f"SignalDuino {entry.data[CONF_SOURCE_ID]}",
             manufacturer="SignalDuino",
@@ -134,6 +135,7 @@ class RfDiagnosticsSensor(SensorEntity):
         self._attr_unique_id = f"{entry.entry_id}_rf_{kind}"
         self._attr_translation_key = f"rf_{kind}"
         self._attr_device_info = DeviceInfo(
+            entry_type=DeviceEntryType.SERVICE,
             identifiers={(DOMAIN, f"gateway_{entry.data[CONF_SOURCE_ID]}")},
             name=f"SignalDuino {entry.data[CONF_SOURCE_ID]}",
             manufacturer="SignalDuino",
@@ -156,13 +158,24 @@ class RfDiagnosticsSensor(SensorEntity):
             self._attr_icon = "mdi:radio-tower"
 
     @property
-    def native_value(self) -> int | str:
+    def native_value(self) -> int | str | None:
         diagnostics = self.hass.data[DOMAIN][self._entry.entry_id].get(
             "rf_diagnostics", {}
         )
         if self._kind == "quality":
-            return int(diagnostics.get("quality", 0))
+            quality = diagnostics.get("quality")
+            return int(quality) if quality is not None else None
         return str(diagnostics.get("status", "idle"))
+
+    @property
+    def available(self) -> bool:
+        """Report RF quality as available only after a reception."""
+        if self._kind != "quality":
+            return True
+        diagnostics = self.hass.data[DOMAIN][self._entry.entry_id].get(
+            "rf_diagnostics", {}
+        )
+        return diagnostics.get("quality") is not None
 
     @property
     def extra_state_attributes(self) -> dict:

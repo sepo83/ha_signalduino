@@ -8,7 +8,7 @@ from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import CONF_LEARNING_DURATION, CONF_SOURCE_ID, DOMAIN
@@ -44,6 +44,7 @@ class LearningModeButton(ButtonEntity):
         self._attr_translation_key = f"learning_{action}"
         self._attr_icon = "mdi:account-search" if start else "mdi:account-cancel"
         self._attr_device_info = DeviceInfo(
+            entry_type=DeviceEntryType.SERVICE,
             identifiers={(DOMAIN, f"gateway_{entry.data[CONF_SOURCE_ID]}")},
             name=f"SignalDuino {entry.data[CONF_SOURCE_ID]}",
             manufacturer="SignalDuino",

@@ -2,7 +2,7 @@
 
 import unittest
 
-from device_options import approve_pending_device, remove_approved_device
+from device_options import approve_pending_device, remove_approved_device, removable_device_key
 from diagnostics import ms_diagnostics
 from protocols import (
     DEFAULT_PROTOCOL_IDS,
@@ -117,6 +117,26 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertFalse(no_sync["sync_found"])
         self.assertEqual(no_sync["status"], "decode_failed")
         self.assertTrue(no_sync["overflow"])
+
+    def test_gateway_cannot_be_removed_but_approved_sender_can(self) -> None:
+        device_key = "weather0.1_P0.1#10011001"
+        approved = {device_key: {"name": "Wetter"}}
+
+        self.assertIsNone(
+            removable_device_key(
+                approved,
+                {("ha_signalduino", "gateway_rf-gateway-433")},
+                "ha_signalduino",
+            )
+        )
+        self.assertEqual(
+            removable_device_key(
+                approved,
+                {("ha_signalduino", device_key)},
+                "ha_signalduino",
+            ),
+            device_key,
+        )
 
 
 if __name__ == "__main__":
