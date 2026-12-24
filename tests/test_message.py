@@ -2,6 +2,14 @@
 
 import unittest
 
+from itv1 import (
+    decode_doorbell41_ms,
+    decode_doorbell_ms,
+    decode_freetec32_1_ms,
+    decode_itv1_ms,
+    decode_weather0_1_ms,
+    decode_weather0_4_ms,
+)
 from message import parse_ms_message, parse_signalduino_message
 from models import MessageType
 
@@ -44,6 +52,23 @@ class MessageParserTests(unittest.TestCase):
     def test_rejects_unknown_type_and_invalid_indices(self) -> None:
         self.assertIsNone(parse_signalduino_message("not-a-message"))
         self.assertIsNone(parse_signalduino_message("MS;P0=400;CP=broken;"))
+
+    def test_all_legacy_decoders_reject_non_ms_and_malformed_indices(self) -> None:
+        decoders = (
+            decode_itv1_ms,
+            decode_doorbell_ms,
+            decode_doorbell41_ms,
+            decode_freetec32_1_ms,
+            decode_weather0_4_ms,
+            decode_weather0_1_ms,
+        )
+        valid_body = "P0=400;P1=-10000;D=0101;CP=0;SP=1;"
+
+        for decoder in decoders:
+            with self.subTest(decoder=decoder.__name__, message_type="MU"):
+                self.assertEqual(decoder(f"MU;{valid_body}"), [])
+            with self.subTest(decoder=decoder.__name__, invalid="CP"):
+                self.assertEqual(decoder("MS;P0=400;P1=-10000;D=01;CP=bad;"), [])
 
 
 if __name__ == "__main__":

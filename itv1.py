@@ -3,7 +3,6 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 import math
-import re
 from time import monotonic
 
 try:
@@ -18,7 +17,6 @@ WEATHER0_4_MAX_BITS = 36
 SIGNALDUINO_MAX_PATTERNS = 8
 SIGNALDUINO_MAX_PULSES = 254
 _TRISTATE = {"00": "0", "11": "1", "01": "F"}
-_PATTERN_FIELD = re.compile(r"P([0-9A-F])=(-?\d+)$")
 
 
 @dataclass(frozen=True)
@@ -266,33 +264,16 @@ def decode_itv1(timings: Sequence[int]) -> list[IntertechnoFrame]:
 
 def decode_doorbell_ms(message: str) -> list[IntertechnoFrame]:
     """Recognize a generic wireless-doorbell MS frame, with or without SP."""
-    if not message.startswith("MS;"):
+    parsed = parse_ms_message(message)
+    if parsed is None:
         return []
 
-    patterns: dict[int, int] = {}
-    data: str | None = None
-    clock_index: int | None = None
-    sync_index: int | None = None
+    patterns = dict(parsed.patterns)
+    data = parsed.data
+    clock_index = parsed.clock_pattern
+    sync_index = parsed.sync_pattern
 
-    for field in message.rstrip(";").split(";")[1:]:
-        if field == "O":
-            continue
-        if match := _PATTERN_FIELD.fullmatch(field):
-            patterns[int(match.group(1), 16)] = int(match.group(2))
-        elif field.startswith("D="):
-            data = field[2:]
-        elif field.startswith("CP="):
-            try:
-                clock_index = int(field[3:], 16)
-            except ValueError:
-                return []
-        elif field.startswith("SP="):
-            try:
-                sync_index = int(field[3:], 16)
-            except ValueError:
-                return []
-
-    if data is None or len(data) < 24:
+    if len(data) < 24:
         return []
 
     try:
@@ -343,33 +324,17 @@ def decode_doorbell_ms(message: str) -> list[IntertechnoFrame]:
 
 def decode_doorbell41_ms(message: str) -> list[IntertechnoFrame]:
     """Decode RFFHEM protocol ID 41: 500us clock, Elro/Unitec two-state doorbell."""
-    if not message.startswith("MS;"):
+    parsed = parse_ms_message(message)
+    if parsed is None:
         return []
 
-    patterns: dict[int, int] = {}
-    data: str | None = None
-    clock_index: int | None = None
-    sync_index: int | None = None
-
-    for field in message.rstrip(";").split(";")[1:]:
-        if field == "O":
-            return []
-        if match := _PATTERN_FIELD.fullmatch(field):
-            patterns[int(match.group(1), 16)] = int(match.group(2))
-        elif field.startswith("D="):
-            data = field[2:]
-        elif field.startswith("CP="):
-            try:
-                clock_index = int(field[3:], 16)
-            except ValueError:
-                return []
-        elif field.startswith("SP="):
-            try:
-                sync_index = int(field[3:], 16)
-            except ValueError:
-                return []
-
-    if data is None or clock_index not in patterns or sync_index not in patterns:
+    patterns = dict(parsed.patterns)
+    data = parsed.data
+    clock_index = parsed.clock_pattern
+    sync_index = parsed.sync_pattern
+    if parsed.overflow:
+        return []
+    if not data or clock_index not in patterns or sync_index not in patterns:
         return []
 
     clock = patterns[clock_index]
@@ -415,32 +380,16 @@ def decode_doorbell41_ms(message: str) -> list[IntertechnoFrame]:
 
 def decode_freetec32_1_ms(message: str) -> list[IntertechnoFrame]:
     """Decode RFFHEM protocol 32.1 using its documented 150us pulse tuples."""
-    if not message.startswith("MS;"):
+    parsed = parse_ms_message(message)
+    if parsed is None:
         return []
 
-    patterns: dict[int, int] = {}
-    data: str | None = None
-    clock_index: int | None = None
-    sync_index: int | None = None
-
-    for field in message.rstrip(";").split(";")[1:]:
-        if match := _PATTERN_FIELD.fullmatch(field):
-            patterns[int(match.group(1), 16)] = int(match.group(2))
-        elif field.startswith("D="):
-            data = field[2:]
-        elif field.startswith("CP="):
-            try:
-                clock_index = int(field[3:], 16)
-            except ValueError:
-                return []
-        elif field.startswith("SP="):
-            try:
-                sync_index = int(field[3:], 16)
-            except ValueError:
-                return []
-
+    patterns = dict(parsed.patterns)
+    data = parsed.data
+    clock_index = parsed.clock_pattern
+    sync_index = parsed.sync_pattern
     if (
-        data is None
+        not data
         or clock_index not in patterns
         or sync_index not in patterns
         or len(data) > SIGNALDUINO_MAX_PULSES
@@ -532,31 +481,15 @@ def decode_freetec32_1_ms(message: str) -> list[IntertechnoFrame]:
 
 def decode_weather0_4_ms(message: str) -> list[IntertechnoFrame]:
     """Decode RFFHEM protocol 0.4: Auriol Z31092 weather sensor v5."""
-    if not message.startswith("MS;"):
+    parsed = parse_ms_message(message)
+    if parsed is None:
         return []
 
-    patterns: dict[int, int] = {}
-    data: str | None = None
-    clock_index: int | None = None
-    sync_index: int | None = None
-
-    for field in message.rstrip(";").split(";")[1:]:
-        if match := _PATTERN_FIELD.fullmatch(field):
-            patterns[int(match.group(1), 16)] = int(match.group(2))
-        elif field.startswith("D="):
-            data = field[2:]
-        elif field.startswith("CP="):
-            try:
-                clock_index = int(field[3:], 16)
-            except ValueError:
-                return []
-        elif field.startswith("SP="):
-            try:
-                sync_index = int(field[3:], 16)
-            except ValueError:
-                return []
-
-    if data is None or clock_index not in patterns or sync_index not in patterns:
+    patterns = dict(parsed.patterns)
+    data = parsed.data
+    clock_index = parsed.clock_pattern
+    sync_index = parsed.sync_pattern
+    if not data or clock_index not in patterns or sync_index not in patterns:
         return []
 
     clock = patterns[clock_index]
@@ -642,31 +575,15 @@ def decode_weather0_4_ms(message: str) -> list[IntertechnoFrame]:
 
 def decode_weather0_1_ms(message: str) -> list[IntertechnoFrame]:
     """Decode RFFHEM protocol 0.1 weather/sensor frames."""
-    if not message.startswith("MS;"):
+    parsed = parse_ms_message(message)
+    if parsed is None:
         return []
 
-    patterns: dict[int, int] = {}
-    data: str | None = None
-    clock_index: int | None = None
-    sync_index: int | None = None
-
-    for field in message.rstrip(";").split(";")[1:]:
-        if match := _PATTERN_FIELD.fullmatch(field):
-            patterns[int(match.group(1), 16)] = int(match.group(2))
-        elif field.startswith("D="):
-            data = field[2:]
-        elif field.startswith("CP="):
-            try:
-                clock_index = int(field[3:], 16)
-            except ValueError:
-                return []
-        elif field.startswith("SP="):
-            try:
-                sync_index = int(field[3:], 16)
-            except ValueError:
-                return []
-
-    if data is None or clock_index not in patterns or sync_index not in patterns:
+    patterns = dict(parsed.patterns)
+    data = parsed.data
+    clock_index = parsed.clock_pattern
+    sync_index = parsed.sync_pattern
+    if not data or clock_index not in patterns or sync_index not in patterns:
         return []
 
     clock = patterns[clock_index]
