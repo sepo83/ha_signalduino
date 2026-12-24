@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 PROTOCOLS: dict[str, str] = {
-    "0": "Generischer Klingel-/Unbekannter Frame",
+    "0": "Generic doorbell / unknown frame",
     "0.1": "Auriol / Mebus weather sensor v2",
-    "0.4": "Auriol Z31092 / weather sensor v5",
+    "0.4": "Auriol Z31092 weather sensor v5",
     "3": "ITv1 / EV1527 / PT2262",
     "32.1": "FreeTec PE-6946 doorbell",
     "41": "Wireless doorbell (Elro / Kangtai / Unitec)",
@@ -24,6 +24,27 @@ DEVICE_ROLES: dict[str, str] = {
     "button": "Button",
     "remote": "Remote control",
     "weather": "Weather sensor",
+}
+
+_PROTOCOLS_DE = {
+    "0": "Generische Klingel / unbekannter Frame",
+    "0.1": "Auriol-/Mebus-Wettersensor v2",
+    "0.4": "Auriol Z31092 Wettersensor v5",
+    "3": "ITv1 / EV1527 / PT2262",
+    "32.1": "FreeTec PE-6946 Klingel",
+    "41": "Funkklingel (Elro / Kangtai / Unitec)",
+}
+_ROLES_DE = {
+    "bell": "Türklingel",
+    "button": "Taster",
+    "remote": "Fernbedienung",
+    "weather": "Wettersensor",
+}
+_DURATIONS_DE = {
+    30: "30 Sekunden",
+    60: "1 Minute",
+    120: "2 Minuten",
+    300: "5 Minuten",
 }
 
 
@@ -57,7 +78,7 @@ def learning_is_active(runtime: dict[str, object], now: float) -> bool:
 
 def protocol_name_for_id(protocol_id: str) -> str:
     """Return the user-facing name for a supported protocol ID."""
-    return PROTOCOLS.get(protocol_id, f"Unbekanntes Protokoll {protocol_id}")
+    return PROTOCOLS.get(protocol_id, f"Unknown protocol {protocol_id}")
 
 
 def roles_for_encoding(encoding: str) -> dict[str, str]:
@@ -67,3 +88,18 @@ def roles_for_encoding(encoding: str) -> dict[str, str]:
     return {
         role: label for role, label in DEVICE_ROLES.items() if role != "weather"
     }
+
+
+def localized_protocols(language: str) -> dict[str, str]:
+    """Return protocol labels for the active Home Assistant language."""
+    return _PROTOCOLS_DE if language.startswith("de") else PROTOCOLS
+
+
+def localized_duration_labels(language: str) -> dict[int, str]:
+    """Return learning duration labels for the active language."""
+    return _DURATIONS_DE if language.startswith("de") else LEARNING_DURATIONS
+
+
+def localized_device_roles(language: str) -> dict[str, str]:
+    """Return device role labels for the active language."""
+    return _ROLES_DE if language.startswith("de") else DEVICE_ROLES

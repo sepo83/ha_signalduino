@@ -57,6 +57,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             else {}
         ),
         "reload_signature": _reload_signature(entry),
+        "rf_diagnostic_listeners": set(),
+        "rf_diagnostics": (
+            existing_runtime.get("rf_diagnostics", {"quality": 0, "status": "idle"})
+            if isinstance(existing_runtime, dict)
+            else {"quality": 0, "status": "idle"}
+        ),
     }
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = runtime
 

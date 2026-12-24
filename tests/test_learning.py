@@ -3,6 +3,7 @@
 import unittest
 
 from device_options import approve_pending_device, remove_approved_device
+from diagnostics import ms_diagnostics
 from protocols import (
     DEFAULT_PROTOCOL_IDS,
     format_frame_address,
@@ -39,7 +40,7 @@ class LearningMetadataTests(unittest.TestCase):
     def test_protocol_names_are_user_facing(self) -> None:
         self.assertEqual(protocol_name_for_id("3"), "ITv1 / EV1527 / PT2262")
         self.assertEqual(protocol_name_for_id("32.1"), "FreeTec PE-6946 doorbell")
-        self.assertIn("Unbekannt", protocol_name_for_id("999"))
+        self.assertIn("Unknown", protocol_name_for_id("999"))
 
     def test_weather_protocols_only_offer_weather_sensor_role(self) -> None:
         self.assertEqual(
@@ -96,6 +97,26 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertEqual(
             reapproved["approved_devices"][device_key]["role"], "weather"
         )
+
+    def test_rf_diagnostics_expose_frame_quality_and_errors(self) -> None:
+        malformed = ms_diagnostics("not an ms frame")
+        self.assertEqual(malformed["status"], "malformed")
+        self.assertEqual(malformed["quality"], 0)
+
+        message = (
+            "MS;P0=425;P1=-9585;P2=-2023;P3=-4578;"
+            f"D={'01' * 24};CP=0;SP=1;"
+        )
+        decoded = ms_diagnostics(message)
+        self.assertTrue(decoded["sync_found"])
+        self.assertEqual(decoded["pulse_count"], 48)
+        self.assertEqual(decoded["quality"], 100)
+        self.assertEqual(decoded["quality_basis"], "frame_structure")
+
+        no_sync = ms_diagnostics(message.replace("SP=1", "SP=-1") + "O;")
+        self.assertFalse(no_sync["sync_found"])
+        self.assertEqual(no_sync["status"], "decode_failed")
+        self.assertTrue(no_sync["overflow"])
 
 
 if __name__ == "__main__":

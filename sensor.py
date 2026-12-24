@@ -34,7 +34,11 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up learning and decoded weather sensor entities."""
-    entities: list[SensorEntity] = [LearningTimeRemainingSensor(hass, entry)]
+    entities: list[SensorEntity] = [
+        LearningTimeRemainingSensor(hass, entry),
+        RfDiagnosticsSensor(hass, entry, "quality"),
+        RfDiagnosticsSensor(hass, entry, "status"),
+    ]
     for device_key, device in entry.options.get(CONF_APPROVED_DEVICES, {}).items():
         encoding = device.get("encoding")
         if encoding not in {"weather0.1", "weather0.4"}:
@@ -60,13 +64,13 @@ class LearningTimeRemainingSensor(SensorEntity):
         self.hass = hass
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_learning_time_remaining"
-        self._attr_name = "Learning time remaining"
+        self._attr_translation_key = "learning_time_remaining"
         self._attr_icon = "mdi:timer-sand"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"gateway_{entry.data[CONF_SOURCE_ID]}")},
             name=f"SignalDuino {entry.data[CONF_SOURCE_ID]}",
             manufacturer="SignalDuino",
-            model="ESPHome RF gateway",
+            model="SignalDuino Gateway",
         )
         self._unsub_timer = None
 
@@ -117,6 +121,74 @@ class LearningTimeRemainingSensor(SensorEntity):
         self.async_write_ha_state()
 
 
+class RfDiagnosticsSensor(SensorEntity):
+    """Expose estimated RF burst quality and the latest receive status."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_has_entity_name = True
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, kind: str) -> None:
+        self.hass = hass
+        self._entry = entry
+        self._kind = kind
+        self._attr_unique_id = f"{entry.entry_id}_rf_{kind}"
+        self._attr_translation_key = f"rf_{kind}"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, f"gateway_{entry.data[CONF_SOURCE_ID]}")},
+            name=f"SignalDuino {entry.data[CONF_SOURCE_ID]}",
+            manufacturer="SignalDuino",
+            model="SignalDuino Gateway",
+        )
+        if kind == "quality":
+            self._attr_native_unit_of_measurement = PERCENTAGE
+            self._attr_state_class = SensorStateClass.MEASUREMENT
+            self._attr_icon = "mdi:signal"
+        else:
+            self._attr_device_class = SensorDeviceClass.ENUM
+            self._attr_options = [
+                "idle",
+                "ok",
+                "malformed",
+                "decode_failed",
+                "protocol_disabled",
+                "candidate",
+            ]
+            self._attr_icon = "mdi:radio-tower"
+
+    @property
+    def native_value(self) -> int | str:
+        diagnostics = self.hass.data[DOMAIN][self._entry.entry_id].get(
+            "rf_diagnostics", {}
+        )
+        if self._kind == "quality":
+            return int(diagnostics.get("quality", 0))
+        return str(diagnostics.get("status", "idle"))
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        diagnostics = self.hass.data[DOMAIN][self._entry.entry_id].get(
+            "rf_diagnostics", {}
+        )
+        return dict(diagnostics)
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        listeners = self.hass.data[DOMAIN][self._entry.entry_id].setdefault(
+            "rf_diagnostic_listeners", set()
+        )
+        listeners.add(self._diagnostics_changed)
+
+    async def async_will_remove_from_hass(self) -> None:
+        self.hass.data[DOMAIN][self._entry.entry_id].setdefault(
+            "rf_diagnostic_listeners", set()
+        ).discard(self._diagnostics_changed)
+        await super().async_will_remove_from_hass()
+
+    @callback
+    def _diagnostics_changed(self) -> None:
+        self.async_write_ha_state()
+
+
 class Weather0_1Sensor(SensorEntity):
     """One decoded value from a protocol 0.1 or 0.4 weather sensor."""
 
@@ -136,14 +208,12 @@ class Weather0_1Sensor(SensorEntity):
                 else decode_weather0_4_payload(raw_bits)
             )
         self._attr_unique_id = f"{entry.entry_id}_{device_key}_{kind}"
-        self._attr_name = {
-            "temperature": "Temperature",
-            "humidity": "Humidity",
-            "battery": "Battery",
-        }[kind]
+        self._attr_translation_key = f"weather_{kind}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, device_key)},
             name=device.get("name") or device.get("address") or device_key,
+            manufacturer="SignalDuino",
+            model=f"Protocol {device.get('protocol_id', '0.1')} / {device.get('encoding', 'weather')}",
         )
         if kind == "temperature":
             self._attr_device_class = SensorDeviceClass.TEMPERATURE

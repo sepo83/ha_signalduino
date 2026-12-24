@@ -2,41 +2,66 @@
   "config": {
     "step": {
       "user": {
-        "title": "ESPHome-Quelle auswählen",
-        "description": "Dieselbe source_id wie in der ESPHome-YAML eingeben.",
-        "data": {
-          "source_id": "ESPHome-Quell-ID"
-        }
+        "title": "Select ESPHome source",
+        "description": "Enter the same source ID used in the ESPHome YAML.",
+        "data": {"source_id": "ESPHome source ID"}
       }
     },
-    "abort": {
-      "already_configured": "Diese Quelle ist bereits eingerichtet."
-    },
-    "error": {
-      "invalid_source_id": "Dieselbe source_id wie in der ESPHome-YAML eingeben."
-    }
+    "abort": {"already_configured": "This source is already configured."},
+    "error": {"invalid_source_id": "Enter the same source ID used in the ESPHome YAML."}
   },
   "options": {
     "step": {
       "init": {
-        "title": "SignalDuino-Einstellungen",
-        "description": "Protokolle auswählen und {pending_count} erkannte(n) Senderkandidat(en) prüfen.",
+        "title": "SignalDuino settings",
+        "description": "Select protocols and review {pending_count} detected sender candidate(s).",
         "data": {
-          "protocol_whitelist": "Zugelassene Protokolle",
-          "learning_duration": "Lernzeit",
-          "selected_candidate": "Kandidat prüfen"
+          "protocol_whitelist": "Allowed protocols",
+          "learning_duration": "Learning duration",
+          "selected_candidate": "Review candidate"
         }
       },
       "confirm_device": {
-        "title": "Erkannten Sender bestätigen",
-        "description": "Protokoll {protocol_id}, Adresse {address}, Beispiel-Tastencode {command}.",
+        "title": "Confirm detected sender",
+        "description": "Protocol {protocol_id}, address {address}, sample code {command}.",
         "data": {
-          "approve_candidate": "Sender freigeben",
-          "device_name": "Anzeigename",
-          "role": "Rolle",
-          "area_id": "Raum"
+          "approve_candidate": "Approve sender",
+          "device_name": "Display name",
+          "role": "Role",
+          "area_id": "Area"
         }
       }
+    }
+  },
+  "entity": {
+    "switch": {"learning_mode": {"name": "Learning mode"}},
+    "button": {
+      "learning_start": {"name": "Start learning"},
+      "learning_stop": {"name": "Stop learning"}
+    },
+    "sensor": {
+      "learning_time_remaining": {"name": "Learning time remaining"},
+      "weather_temperature": {"name": "Temperature"},
+      "weather_humidity": {"name": "Humidity"},
+      "weather_battery": {"name": "Battery", "state": {"ok": "OK", "low": "Low"}},
+      "rf_quality": {"name": "RF signal quality"},
+      "rf_status": {
+        "name": "RF receive status",
+        "state": {
+          "idle": "Idle",
+          "ok": "OK",
+          "malformed": "Malformed event",
+          "decode_failed": "Frame not decoded",
+          "protocol_disabled": "Protocol disabled",
+          "candidate": "Candidate detected"
+        }
+      }
+    },
+    "event": {
+      "button": {"name": "Button"},
+      "doorbell": {"name": "Doorbell"},
+      "remote": {"name": "Remote control"},
+      "gateway_activity": {"name": "Activity"}
     }
   }
 }

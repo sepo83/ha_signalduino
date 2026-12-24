@@ -1,0 +1,72 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ESPHome-Quelle auswählen",
+        "description": "Dieselbe Quell-ID wie in der ESPHome-YAML eingeben.",
+        "data": {"source_id": "ESPHome-Quell-ID"}
+      }
+    },
+    "abort": {"already_configured": "Diese Quelle ist bereits eingerichtet."},
+    "error": {"invalid_source_id": "Dieselbe Quell-ID wie in der ESPHome-YAML eingeben."}
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "SignalDuino-Einstellungen",
+        "description": "Protokolle auswählen und {pending_count} erkannte(n) Senderkandidat(en) prüfen.",
+        "data": {
+          "protocol_whitelist": "Zugelassene Protokolle",
+          "learning_duration": "Lernzeit",
+          "selected_candidate": "Kandidat prüfen"
+        }
+      },
+      "confirm_device": {
+        "title": "Erkannten Sender bestätigen",
+        "description": "Protokoll {protocol_id}, Adresse {address}, Beispielcode {command}.",
+        "data": {
+          "approve_candidate": "Sender freigeben",
+          "device_name": "Anzeigename",
+          "role": "Rolle",
+          "area_id": "Bereich"
+        }
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "learning_mode": {"name": "Lernmodus"}
+    },
+    "button": {
+      "learning_start": {"name": "Lernen starten"},
+      "learning_stop": {"name": "Lernen beenden"}
+    },
+    "sensor": {
+      "learning_time_remaining": {"name": "Verbleibende Lernzeit"},
+      "weather_temperature": {"name": "Temperatur"},
+      "weather_humidity": {"name": "Luftfeuchtigkeit"},
+      "weather_battery": {
+        "name": "Batterie",
+        "state": {"ok": "OK", "low": "Niedrig"}
+      },
+      "rf_quality": {"name": "Funk-Signalqualität"},
+      "rf_status": {
+        "name": "Funk-Empfangsstatus",
+        "state": {
+          "idle": "Bereit",
+          "ok": "OK",
+          "malformed": "Ungültiges Ereignis",
+          "decode_failed": "Telegramm nicht dekodiert",
+          "protocol_disabled": "Protokoll deaktiviert",
+          "candidate": "Kandidat erkannt"
+        }
+      }
+    },
+    "event": {
+      "button": {"name": "Taster"},
+      "doorbell": {"name": "Türklingel"},
+      "remote": {"name": "Fernbedienung"},
+      "gateway_activity": {"name": "Aktivität"}
+    }
+  }
+}

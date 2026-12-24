@@ -84,11 +84,10 @@ Die lokale ESPHome-Komponente bildet zentrale SIGNALduino-Muster-, Clock- und Sy
 
 - Implementiert: Konfigurationsfluss zur Auswahl der ESPHome-`source_id`.
 - Implementiert: ESPHome-`MS`-Formatter mit SIGNALduino-Clock-/Sync-Gates, Native-API-Eventtransport und Decoder für ITv1, FreeTec 32.1 und Protokoll 41.
-- Implementiert: Zeitbegrenzte Lernfenster über einen Umschalter **Learning mode** und einen Countdown-Sensor **Learning time remaining**; jeder gültig dekodierte, neue Sender wird beim ersten Frame gesammelt. Wiederholungsintervalle werden nicht vorausgesetzt, weil Temperatur- oder Wettersensoren sehr lange zwischen Telegrammen senden können. Rollen und Senderfreigaben werden ausschließlich manuell in den Optionen verwaltet.
-- Implementiert: Laufzeitfilterung auf bestätigte Sender und zugelassene Protokoll-IDs; unbekannte Sender erzeugen außerhalb des Lernmodus keine Ereignisse.
-- Implementiert: Persistenz bestätigter Sender ohne persönliche Initialadressen.
-- Implementiert: Burst-Deduplizierung sowie Diagnose-Entities im ESPHome-YAML.
-- Geprüft: 20 Python-Unit-Tests, einschließlich overflowiger Live-Klingel-, RFFHEM-32.1-, Standard-Whitelist- und Lernmetadatenfälle.
+- Implementiert: Zeitbegrenzte Lernfenster über einen Umschalter **Learning mode** und einen Countdown-Sensor **Learning time remaining**; jeder gültig dekodierte, neue Sender wird beim ersten Frame gesammelt. Wiederholungsintervalle werden nicht vorausgesetzt, weil Temperatur- oder Wettersensoren sehr lange zwischen Telegrammen senden können. Mehrdeutige Rollen werden manuell ausgewählt; eindeutige Wetterrollen werden automatisch zugeordnet, die Freigabe bleibt manuell.
+- Implementiert: Deutsche und englische UI-Texte sowie lokalisierte Entity-Namen. `strings.json` ist die englische Quellübersetzung, `translations/de.json` enthält die deutsche Fassung.
+- Implementiert: Diagnose-Entities für geschätzte Funk-Signalqualität und Empfangsstatus. Die Qualität basiert auf Sync-Erkennung, Muster-/Pulsanzahl und Burst-Überlauf, nicht auf echter RSSI. Status und Fehlerursache erscheinen zusätzlich als Attribute (`last_error`, `last_protocol`, `last_address`, `sync_found`, `overflow`, `quality_basis`).
+- Geprüft: 40 Python-Unit-Tests, einschließlich overflowiger Live-Klingel-, RFFHEM-32.1-, Wetter-, Funkdiagnose-, Wiederanlern- und Lernmetadatenfälle.
 - Im Livebetrieb bestätigt: Beide FHEM-Klingelknöpfe werden in Home Assistant erkannt und lösen Klingelereignisse aus.
 - Noch zu verifizieren: Ein reproduzierbarer ESPHome-Firmware-Build aus einer sauberen Build-Umgebung; der vorhandene Build-Cache dieses Entwicklungscontainers ist nicht mehr vollständig.
 - Später: Senden aus der Integration und 868 MHz als eigene CC1101-Konfiguration ergänzen.

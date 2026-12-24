@@ -36,8 +36,7 @@ from .const import (
 from .protocols import (
     DEFAULT_PROTOCOL_IDS,
     LEARNING_DURATIONS,
-    PROTOCOLS,
-    roles_for_encoding,
+    localized_device_roles,
 )
 from .notifications import candidate_notification_id, fire_activity
 from .device_options import approve_pending_device
@@ -113,6 +112,8 @@ class SignalDuinoOptionsFlow(OptionsFlow):
             return result
 
         pending_candidates = current_options.get(CONF_PENDING_DEVICES, {})
+        protocol_labels = localized_protocols(self.hass.config.language)
+        duration_labels = localized_duration_labels(self.hass.config.language)
         schema: dict[vol.Marker, Any] = {
             vol.Required(
                 CONF_PROTOCOL_WHITELIST,
@@ -123,7 +124,7 @@ class SignalDuinoOptionsFlow(OptionsFlow):
                 {
                     "options": [
                         {"value": protocol_id, "label": f"{protocol_id} - {name}"}
-                        for protocol_id, name in PROTOCOLS.items()
+                        for protocol_id, name in protocol_labels.items()
                     ],
                     "multiple": True,
                     "mode": SelectSelectorMode.LIST,
@@ -140,7 +141,7 @@ class SignalDuinoOptionsFlow(OptionsFlow):
                 {
                     "options": [
                         {"value": str(seconds), "label": label}
-                        for seconds, label in LEARNING_DURATIONS.items()
+                        for seconds, label in duration_labels.items()
                     ],
                     "mode": SelectSelectorMode.DROPDOWN,
                 }
@@ -220,6 +221,7 @@ class SignalDuinoOptionsFlow(OptionsFlow):
             f"{self._candidate['encoding']} {self._candidate['address']}"
         )
         available_roles = roles_for_encoding(str(self._candidate["encoding"]))
+        role_labels = localized_device_roles(self.hass.config.language)
         schema: dict[vol.Marker, Any] = {
             vol.Required(CONF_APPROVE_CANDIDATE, default=True): BooleanSelector(),
             vol.Required(CONF_DEVICE_NAME, default=default_name): TextSelector(),
@@ -228,8 +230,8 @@ class SignalDuinoOptionsFlow(OptionsFlow):
             schema[vol.Required(CONF_ROLE, default="button")] = SelectSelector(
                 {
                     "options": [
-                        {"value": role, "label": label}
-                        for role, label in available_roles.items()
+                        {"value": role, "label": role_labels[role]}
+                        for role in available_roles
                     ],
                     "mode": SelectSelectorMode.DROPDOWN,
                 }

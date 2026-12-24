@@ -41,13 +41,13 @@ class LearningModeButton(ButtonEntity):
         self._start = start
         action = "start" if start else "stop"
         self._attr_unique_id = f"{entry.entry_id}_learning_{action}"
-        self._attr_name = "Start learning" if start else "Stop learning"
+        self._attr_translation_key = f"learning_{action}"
         self._attr_icon = "mdi:account-search" if start else "mdi:account-cancel"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"gateway_{entry.data[CONF_SOURCE_ID]}")},
             name=f"SignalDuino {entry.data[CONF_SOURCE_ID]}",
             manufacturer="SignalDuino",
-            model="ESPHome RF gateway",
+            model="SignalDuino Gateway",
         )
 
     async def async_press(self) -> None:

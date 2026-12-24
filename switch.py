@@ -32,13 +32,13 @@ class LearningModeSwitch(SwitchEntity):
         self.hass = hass
         self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_learning_mode"
-        self._attr_name = "Learning mode"
+        self._attr_translation_key = "learning_mode"
         self._attr_icon = "mdi:account-search"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, f"gateway_{entry.data[CONF_SOURCE_ID]}")},
             name=f"SignalDuino {entry.data[CONF_SOURCE_ID]}",
             manufacturer="SignalDuino",
-            model="ESPHome RF gateway",
+            model="SignalDuino Gateway",
         )
 
     @property

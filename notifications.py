@@ -6,7 +6,7 @@ from homeassistant.components import persistent_notification
 from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
-from .protocols import protocol_name_for_id
+from .protocols import localized_protocols, protocol_name_for_id
 
 ACTIVITY_EVENT = f"{DOMAIN}_activity"
 
@@ -48,12 +48,28 @@ def notify_candidate(
         encoding=encoding,
         command=command,
     )
+    protocol_name = localized_protocols(hass.config.language).get(
+        protocol_id, protocol_name_for_id(protocol_id)
+    )
+    if hass.config.language.startswith("de"):
+        message = (
+            f"Sender erkannt — Protokoll {protocol_id}: {protocol_name} / {encoding}.\n"
+            f"Adresse: {address}\nCode: {command}\n\n"
+            "Einstellungen → Geräte & Dienste → SignalDuino → Konfigurieren öffnen. "
+            "Dort den Sender bestätigen oder ablehnen."
+        )
+        title = "SignalDuino: Neuer Sender erkannt"
+    else:
+        message = (
+            f"Sender detected — protocol {protocol_id}: {protocol_name} / {encoding}.\n"
+            f"Address: {address}\nCode: {command}\n\n"
+            "Open Settings → Devices & services → SignalDuino → Configure. "
+            "Then approve or reject the sender."
+        )
+        title = "SignalDuino: New sender detected"
     persistent_notification.async_create(
         hass,
-        f"Sensor erkannt — Protokoll {protocol_id}: {protocol_name_for_id(protocol_id)} / {encoding}.\n"
-        f"Adresse: {address}\nTaste: {command}\n\n"
-        "Kandidaten prüfen: Einstellungen → Geräte & Dienste → SignalDuino auswählen → Konfigurieren. "
-        "Dort den neuen Sender auswählen und bestätigen oder ablehnen.",
-        title="SignalDuino: Neuer Sender erkannt",
+        message,
+        title=title,
         notification_id=candidate_notification_id(entry_id, device_key),
     )

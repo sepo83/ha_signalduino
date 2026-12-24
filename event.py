@@ -35,11 +35,11 @@ from .itv1 import (
     decode_weather0_4_payload,
 )
 from .notifications import ACTIVITY_EVENT, notify_candidate
+from .diagnostics import ms_diagnostics
 from .protocols import (
     format_frame_address,
     learning_is_active,
     protocol_id_for_encoding,
-    protocol_name_for_id,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -48,6 +48,14 @@ PARALLEL_UPDATES = 0
 
 def _display_address(frame: IntertechnoFrame) -> str:
     return format_frame_address(frame.encoding, frame.address)
+
+
+def _record_rf_diagnostics(hass: HomeAssistant, entry: ConfigEntry, **changes) -> None:
+    """Store the latest RF burst metrics and notify diagnostic entities."""
+    runtime = hass.data[DOMAIN][entry.entry_id]
+    runtime.setdefault("rf_diagnostics", {}).update(changes)
+    for listener in tuple(runtime.get("rf_diagnostic_listeners", set())):
+        listener()
 
 
 async def async_setup_entry(
@@ -81,6 +89,7 @@ async def async_setup_entry(
         message = event_data.get("message")
         if not isinstance(message, str) or not message.startswith("MS;"):
             _LOGGER.debug("Ignoring malformed SignalDuino event payload: %s", event_data)
+            _record_rf_diagnostics(hass, entry, **ms_diagnostics(message))
             return
 
         frames = decode_itv1_ms(message)
@@ -96,6 +105,10 @@ async def async_setup_entry(
             frames = decode_doorbell_ms(message)
         if not frames:
             _LOGGER.warning("SignalDuino MS frame not decoded: %s", message)
+            diagnostics = ms_diagnostics(message)
+            diagnostics["status"] = "decode_failed"
+            diagnostics["last_error"] = "unsupported_frame"
+            _record_rf_diagnostics(hass, entry, **diagnostics)
             return
 
         options = entry.options
@@ -110,6 +123,16 @@ async def async_setup_entry(
         for frame in frames:
             protocol_id = protocol_id_for_encoding(frame.encoding)
             if protocol_id not in whitelist:
+                _record_rf_diagnostics(
+                    hass,
+                    entry,
+                    **{
+                        **ms_diagnostics(message),
+                        "status": "protocol_disabled",
+                        "last_error": f"protocol_{protocol_id}",
+                        "last_protocol": protocol_id,
+                    },
+                )
                 log = _LOGGER.warning if learning_active else _LOGGER.debug
                 log(
                     "Ignoring decoded protocol %s frame during %s: protocol is not enabled (%s)",
@@ -150,7 +173,29 @@ async def async_setup_entry(
                         frame.encoding,
                         frame.command,
                     )
+                _record_rf_diagnostics(
+                    hass,
+                    entry,
+                    **{
+                        **ms_diagnostics(message),
+                        "status": "candidate",
+                        "last_protocol": protocol_id,
+                        "last_address": _display_address(frame),
+                    },
+                )
                 continue
+
+            _record_rf_diagnostics(
+                hass,
+                entry,
+                **{
+                    **ms_diagnostics(message),
+                    "status": "ok",
+                    "last_error": None,
+                    "last_protocol": protocol_id,
+                    "last_address": _display_address(frame),
+                },
+            )
 
             is_weather = frame.encoding in {"weather0.1", "weather0.4"}
             if is_weather:
@@ -203,27 +248,27 @@ class IntertechnoButtonEvent(EventEntity):
 
         device_name = device.get("name")
 
-        protocol_name = protocol_name_for_id(self._protocol_id)
         if self._role == "bell":
-            self._attr_name = "Bell"
+            self._attr_translation_key = "doorbell"
             self._attr_device_class = EventDeviceClass.DOORBELL
             self._attr_event_types = ["ring"]
             self._attr_device_info = DeviceInfo(
                 identifiers={(DOMAIN, first_frame.device_key)},
-                name=device_name or f"SignalDuino doorbell {_display_address(first_frame)}",
-                model=f"{protocol_name} (protocol {self._protocol_id})",
+                name=device_name or f"SignalDuino {_display_address(first_frame)}",
+                manufacturer="SignalDuino",
+                model=f"Protocol {self._protocol_id} / {first_frame.encoding}",
             )
         elif self._role == "remote":
-            self._attr_name = "Remote"
+            self._attr_translation_key = "remote"
             self._attr_device_class = None
             self._attr_event_types = [EVENT_TYPE_BUTTON_PRESSED]
             self._attr_device_info = DeviceInfo(
                 identifiers={(DOMAIN, first_frame.device_key)},
                 name=device_name or f"SignalDuino remote {_display_address(first_frame)}",
-                model=f"{protocol_name} / {first_frame.encoding} (protocol {self._protocol_id})",
+                model=f"{protocol_name_for_id(self._protocol_id)} / {first_frame.encoding} (protocol {self._protocol_id})",
             )
         else:
-            self._attr_name = "Button"
+            self._attr_translation_key = "button"
             self._attr_device_class = EventDeviceClass.BUTTON
             self._attr_event_types = [EVENT_TYPE_BUTTON_PRESSED]
             self._attr_device_info = DeviceInfo(
@@ -300,7 +345,7 @@ class GatewayActivityEvent(EventEntity):
     """Expose RF gateway learning activities in the Home Assistant log."""
 
     _attr_has_entity_name = True
-    _attr_name = "Activity"
+    _attr_translation_key = "gateway_activity"
     _attr_event_types = [
         "learning_started",
         "sender_detected",
@@ -317,7 +362,7 @@ class GatewayActivityEvent(EventEntity):
             identifiers={(DOMAIN, f"gateway_{entry.data[CONF_SOURCE_ID]}")},
             name=f"SignalDuino {entry.data[CONF_SOURCE_ID]}",
             manufacturer="SignalDuino",
-            model="ESPHome RF gateway",
+            model="SignalDuino Gateway",
         )
 
     async def async_added_to_hass(self) -> None:
