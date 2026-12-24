@@ -2,6 +2,7 @@
 
 import unittest
 
+from device_options import approve_pending_device, remove_approved_device
 from protocols import (
     DEFAULT_PROTOCOL_IDS,
     format_frame_address,
@@ -48,6 +49,53 @@ class LearningMetadataTests(unittest.TestCase):
             roles_for_encoding("weather0.4"), {"weather": "Weather sensor"}
         )
         self.assertNotIn("weather", roles_for_encoding("ev1527"))
+
+    def test_deleted_weather_sensor_can_be_relearned_and_reapproved(self) -> None:
+        device_key = "weather0.1_P0.1#10011001"
+        candidate = {
+            "protocol_id": "0.1",
+            "encoding": "weather0.1",
+            "address": "P0.1#10011001",
+            "command": "1001100110110000001111010110",
+            "raw_bits": "1001100110110000001111010110",
+            "name": None,
+            "role": None,
+            "area_id": None,
+        }
+        approved = approve_pending_device(
+            {"pending_devices": {device_key: candidate}},
+            device_key,
+            candidate,
+            "Wetter",
+            "weather",
+            None,
+        )
+
+        removed, old_device = remove_approved_device(approved, device_key)
+        self.assertIsNotNone(old_device)
+        self.assertNotIn(device_key, removed["approved_devices"])
+        self.assertNotIn(device_key, removed["pending_devices"])
+
+        relearned = {
+            **removed,
+            "pending_devices": {device_key: candidate},
+        }
+        reapproved = approve_pending_device(
+            relearned,
+            device_key,
+            candidate,
+            "Wetter neu",
+            "weather",
+            "outside",
+        )
+        self.assertNotIn(device_key, reapproved["pending_devices"])
+        self.assertEqual(
+            reapproved["approved_devices"][device_key]["raw_bits"],
+            candidate["raw_bits"],
+        )
+        self.assertEqual(
+            reapproved["approved_devices"][device_key]["role"], "weather"
+        )
 
 
 if __name__ == "__main__":

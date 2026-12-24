@@ -40,6 +40,7 @@ from .protocols import (
     roles_for_encoding,
 )
 from .notifications import candidate_notification_id, fire_activity
+from .device_options import approve_pending_device
 
 
 class SignalDuinoConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -109,9 +110,6 @@ class SignalDuinoOptionsFlow(OptionsFlow):
                 return await self.async_step_confirm_device()
 
             result = self.async_create_entry(title="", data=self._draft_options)
-            self.hass.async_create_task(
-                self.hass.config_entries.async_reload(self.config_entry.entry_id)
-            )
             return result
 
         pending_candidates = current_options.get(CONF_PENDING_DEVICES, {})
@@ -191,7 +189,6 @@ class SignalDuinoOptionsFlow(OptionsFlow):
             )
 
             if user_input[CONF_APPROVE_CANDIDATE]:
-                approved = dict(updated_options.get(CONF_APPROVED_DEVICES, {}))
                 device_name = user_input[CONF_DEVICE_NAME].strip()
                 available_roles = roles_for_encoding(str(self._candidate["encoding"]))
                 device_role = (
@@ -201,20 +198,13 @@ class SignalDuinoOptionsFlow(OptionsFlow):
                 )
                 if device_role not in available_roles:
                     device_role = "button"
-                approved[self._selected_candidate] = {
-                    **self._candidate,
-                    "name": device_name,
-                    "role": device_role,
-                    "area_id": user_input.get(CONF_AREA_ID),
-                }
-                updated_options[CONF_APPROVED_DEVICES] = approved
-                fire_activity(
-                    self.hass,
-                    self.config_entry.entry_id,
-                    "sender_approved",
-                    sensor_id=self._selected_candidate,
-                    name=device_name,
-                    role=device_role,
+                updated_options = approve_pending_device(
+                    updated_options,
+                    self._selected_candidate,
+                    self._candidate,
+                    device_name,
+                    device_role,
+                    user_input.get(CONF_AREA_ID),
                 )
             else:
                 fire_activity(
@@ -224,9 +214,6 @@ class SignalDuinoOptionsFlow(OptionsFlow):
                     sensor_id=self._selected_candidate,
                 )
             result = self.async_create_entry(title="", data=updated_options)
-            self.hass.async_create_task(
-                self.hass.config_entries.async_reload(self.config_entry.entry_id)
-            )
             return result
 
         default_name = (

@@ -1,0 +1,45 @@
+"""Pure helpers for approved and pending SignalDuino devices."""
+
+from typing import Any
+
+
+APPROVED_DEVICES = "approved_devices"
+PENDING_DEVICES = "pending_devices"
+
+
+def approve_pending_device(
+    options: dict[str, Any],
+    device_key: str,
+    candidate: dict[str, Any],
+    name: str,
+    role: str,
+    area_id: str | None,
+) -> dict[str, Any]:
+    """Move a pending sender into the approved device map."""
+    updated = dict(options)
+    pending = dict(updated.get(PENDING_DEVICES, {}))
+    pending.pop(device_key, None)
+    approved = dict(updated.get(APPROVED_DEVICES, {}))
+    approved[device_key] = {
+        **candidate,
+        "name": name,
+        "role": role,
+        "area_id": area_id,
+    }
+    updated[PENDING_DEVICES] = pending
+    updated[APPROVED_DEVICES] = approved
+    return updated
+
+
+def remove_approved_device(
+    options: dict[str, Any], device_key: str
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """Remove a sender from approved and pending state for clean relearning."""
+    updated = dict(options)
+    approved = dict(updated.get(APPROVED_DEVICES, {}))
+    removed = approved.pop(device_key, None)
+    pending = dict(updated.get(PENDING_DEVICES, {}))
+    pending.pop(device_key, None)
+    updated[APPROVED_DEVICES] = approved
+    updated[PENDING_DEVICES] = pending
+    return updated, removed

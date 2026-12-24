@@ -12,8 +12,19 @@ from .const import (
 )
 from .protocols import DEFAULT_PROTOCOL_IDS
 from .notifications import fire_activity
+from .device_options import remove_approved_device
 
 PLATFORMS = [Platform.SWITCH, Platform.EVENT, Platform.SENSOR]
+
+
+def _reload_signature(entry: ConfigEntry) -> tuple:
+    """Return the persisted options that require platform recreation."""
+    approved = entry.options.get(CONF_APPROVED_DEVICES, {})
+    return (
+        tuple(entry.options.get(CONF_PROTOCOL_WHITELIST, [])),
+        entry.options.get(CONF_LEARNING_DURATION),
+        tuple(sorted((key, repr(value)) for key, value in approved.items())),
+    )
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
@@ -45,10 +56,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             if isinstance(existing_runtime, dict)
             else {}
         ),
+        "reload_signature": _reload_signature(entry),
     }
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = runtime
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     return True
 
 
@@ -76,9 +89,8 @@ async def async_remove_config_entry_device(
         return False
 
     removed_key = next(iter(device_keys))
-    removed_device = approved.pop(removed_key)
-    options = dict(entry.options)
-    options[CONF_APPROVED_DEVICES] = approved
+    removed_device = approved[removed_key]
+    options, _ = remove_approved_device(dict(entry.options), removed_key)
     hass.config_entries.async_update_entry(entry, options=options)
 
     runtime = hass.data.get(DOMAIN, {}).get(entry.entry_id, {})
@@ -90,13 +102,13 @@ async def async_remove_config_entry_device(
         sensor_id=removed_key,
         name=removed_device.get("name"),
     )
-    hass.async_create_task(hass.config_entries.async_reload(entry.entry_id))
     return True
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload platforms after approved devices or options change."""
+    """Reload platforms after persisted device or protocol changes."""
+    runtime = hass.data.get(DOMAIN, {}).get(entry.entry_id, {})
+    signature = _reload_signature(entry)
+    if runtime.get("reload_signature") == signature:
+        return
     await hass.config_entries.async_reload(entry.entry_id)
-    # Pending candidates and protocol options are handled without resetting the
-    # in-memory learning timer. Approval/rejection reloads explicitly in the
-    # options flow after the entry options have been persisted.
