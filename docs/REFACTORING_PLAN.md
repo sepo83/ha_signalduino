@@ -1,0 +1,458 @@
+# Refactoring- und Entwicklungsplan für ha_signalduino
+
+> **Source of truth für mehrstufige Implementierung**
+>
+> Diese Datei ist verbindlicher Umsetzungsplan. Neue Entwicklungs- oder Agent-Sessions müssen diese Datei zuerst lesen, den aktuellen Status aktualisieren und offene Schritte in der vorgegebenen Reihenfolge fortführen. Der Plan darf erweitert werden, aber Architekturschichten, Kompatibilitätsziele und Akzeptanzkriterien nicht ohne dokumentierten Grund verändert werden.
+
+## 1. Ziele
+
+1. Neue Protokolle aus RFFHEM/SIGNALduino möglichst deklarativ und mit geringem Sondercode übernehmen können.
+2. Protokollabhängige Nachbearbeitung und Payload-Auswertung sauber kapseln.
+3. Home-Assistant-Empfehlungen für Integrationen, Config Entries, Entities, Geräte und Diagnosen einhalten.
+4. Mehrere parallele 433-/868-MHz-ESPHome-Gateways mit unabhängigen Einstellungen unterstützen.
+5. Bestehende Config Entries, Geräte und Benutzerfreigaben migrieren können.
+6. Anwenderdokumentation und Entwicklerdokumentation trennen.
+
+## 2. Verbindliche Designgrundsätze
+
+- Der ESPHome-Teil bleibt protokollneutral. Er erkennt und serialisiert Funknachrichten, entscheidet aber nicht über Home-Assistant-Geräte oder Payloads.
+- Ein Home-Assistant-Config Entry repräsentiert genau ein Gateway.
+- Routing erfolgt primär über eine eindeutige `source_id`.
+- Frequenz ist eine Gateway-Fähigkeit, keine globale Integrationseinstellung und nicht zwingend Teil einer Protokollentscheidung.
+- Geräteidentitäten enthalten Gateway-Kontext plus Protokoll-ID und stabile Adresse. Veränderte Messwerte oder Tasten-Codes dürfen keinen Teil der Geräte-ID bilden.
+- Protokoll-ID, Encoding, Bit-/Payload-Daten und anzeigefähige Adresse werden explizit modelliert und nicht über indirekte Encoding-Mappings wiederhergestellt.
+- Einfache RFFHEM-Protokolle werden deklarativ verarbeitet. Sonderlogik wird nur über klar benannte Hooks ergänzt.
+- Generischer Protocol-0-Fallback bleibt nur optional und niemals standardmäßig aktiviert.
+- Unbekannte Sender werden nur im aktiven Lernmodus gesammelt und erst nach Benutzerfreigabe als Geräte verwendet.
+- Bestehende Live-Captures sind verbindliche Kompatibilitätsfixtures.
+- Änderungen erfolgen migrationsfähig und in kleinen, einzeln testbaren Schritten.
+
+## 3. Ziel-Datenfluss
+
+```text
+ESP32/CC1101
+  -> Rohpulse
+  -> ESPHome-Nachrichtenformat MS / MU / MC
+  -> Home-Assistant-Event mit source_id und Gateway-Metadaten
+  -> Routing zum passenden Config Entry
+  -> Parser
+  -> Protokollfilter und Registry
+  -> generische Pulsdemodulation
+  -> optionale Post-Demodulation
+  -> optionale Payload-Auswertung
+  -> stabile Geräteidentität
+  -> Lernen/Freigabe oder Geräteaktualisierung
+  -> Home-Assistant-Entities und Events
+```
+
+## 4. Zielstruktur
+
+```text
+custom_components/ha_signalduino/
+├── __init__.py
+├── const.py
+├── models.py
+├── runtime.py
+├── migrations.py
+├── gateway.py
+├── receiver.py
+├── message.py
+├── diagnostics.py
+├── learning.py
+├── device_options.py
+├── notifications.py
+├── protocols/
+│   ├── __init__.py
+│   ├── model.py
+│   ├── registry.py
+│   ├── engine.py
+│   ├── filters.py
+│   ├── post_demodulation.py
+│   └── definitions/
+│       ├── itv1.py
+│       ├── freetec_32_1.py
+│       ├── doorbell_41.py
+│       ├── weather_0_1.py
+│       └── weather_0_4.py
+├── entities/
+│   ├── __init__.py
+│   ├── device_info.py
+│   ├── events.py
+│   ├── weather.py
+│   ├── learning.py
+│   └── diagnostics.py
+├── config_flow.py
+├── event.py
+├── sensor.py
+└── switch.py
+
+esphome/
+├── signalduino_rx.yaml
+└── components/signalduino_ms/
+    ├── __init__.py
+    ├── signalduino_ms.h
+    ├── signalduino_ms.cpp
+    └── tests/                         # später einrichten
+
+docs/
+├── DEVELOPMENT.md
+├── ARCHITECTURE.md
+├── ESPHOME.md
+├── MESSAGE_FORMATS.md
+├── PROTOCOLS.md
+├── MULTI_GATEWAY.md
+├── TESTING.md
+├── ROADMAP.md
+└── REFACTORING_PLAN.md                # diese Datei
+```
+
+Die Zielstruktur ist nicht atomar einzuhalten: Jede Phase muss nach Abschluss weiterhin lauffähig sein.
+
+## 5. Protokollmodell
+
+### 5.1 Deklarative SIGNALduino-/RFFHEM-Felder
+
+Eine `ProtocolSpec` muss, soweit anwendbar, folgende Eigenschaften abbilden:
+
+- `id`, `name`, `comment`, `knownFreqs`
+- `clockabs`, `clockpos`
+- `one`, `zero`, `float`
+- `sync`, `start`, `start2`, `starti`, `preSync`, `end`, `pause`
+- `length_min`, `length_max`
+- `format`
+- `reconstructBit`
+- `paddingbits`
+- `remove_zero`
+- `preamble`, `postamble`
+- `modulematch`
+- Entwicklungsstatus und Standardaktivierung
+- empfohlene Home-Assistant-Rollen
+
+### 5.2 Optionale Hooks
+
+```python
+frame_filter: Callable | None
+post_demodulation: Callable | None
+payload_decoder: Callable | None
+device_identity: Callable | None
+```
+
+Diese Hooks sind getrennt verantwortlich für:
+
+1. **Frame-Filter:** Sonderfälle vor oder nach der generischen Demodulation.
+2. **Post-Demodulation:** Tristate, Rekonstruktion, Bitreihenfolge, Start-/Endbereinigung, Prüfsummen.
+3. **Payload-Auswertung:** Temperatur, Feuchte, Kanal, Batterie, Alarm, Taste usw.
+4. **Geräteidentität:** Auswahl stabiler Gerätefelder ohne veränderliche Mess- oder Tastenwerte.
+
+### 5.3 Generischer Kern versus Sondercode
+
+Der generische Engine-Code behandelt:
+
+- Clock- und Toleranzprüfung
+- Pattern-Matching
+- `one`, `zero`, `float`, `sync` und `start`
+- Bitlängen
+- Padding und Postamble
+- `reconstructBit`
+- einfache Framing-Ausgabe
+- Decoder-Priorität und Mehrdeutigkeit
+
+In Protokollcode bleibt nur das, was nicht sinnvoll deklarativ darstellbar ist, beispielsweise:
+
+- Sonderformen von Manchester
+- Tristate-Konvertierung
+- CRC oder Parity
+- variable oder verschachtelte Payloads
+- außergewöhnliches Framing
+- protokollspezifische Geräteidentität
+
+## 6. Nachrichtenformate
+
+Zunächst ist `MS` vollständig zu erhalten. Die Architektur muss aber bereits folgende Typen modellieren:
+
+- `MS`: synchronisiertes Pulsmuster
+- `MU`: unsynchronisiertes Pulsmuster
+- `MC`: Manchester-Nachricht
+
+Ein ESPHome-Event soll perspektivisch mindestens folgende Felder transportieren:
+
+```text
+source_id
+message_type
+message
+gateway_frequency_hz
+```
+
+Optionale Diagnosefelder dürfen RSSI oder Formatterstatus enthalten, sobald sie zuverlässig verfügbar sind.
+
+## 7. Mehrere Gateways und Frequenzen
+
+Jeder Config Entry steht für genau ein Gateway:
+
+```text
+rf-gateway-433-a   -> 433,920 MHz
+rf-gateway-868-a   -> 868,350 MHz
+rf-gateway-433-b   -> 433,920 MHz
+```
+
+Pro Gateway getrennt gespeichert werden:
+
+- `source_id`
+- Frequenz
+- RX/TX-Fähigkeiten
+- Protokoll-Whitelist
+- Lernmodus
+- Kandidaten
+- freigegebene Geräte
+- Diagnosedaten
+
+Geräteidentität ist gateway-bezogen, beispielsweise:
+
+```text
+(source_id oder entry_id, protocol_id, address)
+```
+
+Bekannte Protokollfrequenzen aus RFFHEM dienen für UI-Vorschläge und Plausibilitätsdiagnose, zunächst aber nicht als harte Sperre.
+
+Mehrfachempfang durch unterschiedliche Gateways wird in Phase 1 nicht automatisch zusammengeführt. Eine optionale Korrelations- und Deduplizierungsfunktion ist eine spätere Erweiterung.
+
+## 8. Phasen und Status
+
+Statuswerte: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `DONE`.
+
+### Phase 0 — Baseline absichern
+
+Status: `NOT_STARTED`
+
+- [ ] Vorhandene Tests ausführen und Baseline dokumentieren.
+- [ ] Live-Captures und bekannte Decoderergebnisse als Regressionstests sichern.
+- [ ] Fehler bei `matched_device_key` im Wetterpfad beheben und testen.
+- [ ] Nutzen von `button.py` klären: registrieren oder entfernen.
+- [ ] Aktuelle Options- und Geräteformate inventarisieren.
+- [ ] Nicht verwendete Konstanten und Helfer markieren.
+
+**Akzeptanz:** Alle vorhandenen Verhaltensweisen sind vor dem Umzug nachvollziehbar testbar.
+
+### Phase 1 — Modelle, Runtime und Migration
+
+Status: `NOT_STARTED`
+
+- [ ] `GatewayConfig`, `SignalDuinoMessage`, `DecodedFrame`, Candidate/Approved-Modelle erstellen.
+- [ ] `SignalDuinoRuntimeData` typisieren.
+- [ ] Runtime auf `ConfigEntry.runtime_data` umstellen.
+- [ ] Persistenzschema versionieren.
+- [ ] Migration der bestehenden Geräte erstellen.
+- [ ] Geräteidentität gateway-bezogen machen.
+
+**Akzeptanz:** Bestehende Einträge bleiben erhalten; identische RF-Adressen verschiedener Gateways kollidieren nicht.
+
+### Phase 2 — Nachrichtenparser und ESPHome-Grenze
+
+Status: `NOT_STARTED`
+
+- [ ] Gemeinsamen `MS`-Parser aus `itv1.py` extrahieren.
+- [ ] `MU` und `MC` als Nachrichtentypen modellieren, auch wenn Decoder noch nicht vollständig sind.
+- [ ] Referenz-Fixtures zwischen C++ und Python festlegen.
+- [ ] ESPHome-Formatter in fachlich benannte C++-Helfer aufteilen.
+- [ ] `message_type`, `source_id` und Gateway-Frequenzmetadaten vorsehen.
+- [ ] Fehler- und Diagnoseklassen definieren.
+
+**Akzeptanz:** Python-Parser und ESPHome-Formatter verwenden kompatible Nachrichtenregeln und gemeinsame Fixtures.
+
+### Phase 3 — Protokoll-Registry und generische Engine
+
+Status: `NOT_STARTED`
+
+- [ ] `ProtocolSpec` mit RFFHEM-relevanten Feldern erstellen.
+- [ ] Explizite Protokoll-Registry einführen.
+- [ ] Generische Pattern-, Clock-, Sync- und Längenauswertung implementieren.
+- [ ] Hook-Schnittstellen definieren.
+- [ ] Decoder-Priorität und Mehrdeutigkeiten modellieren.
+- [ ] UI-Listen aus der Registry erzeugen.
+
+**Akzeptanz:** Ein einfaches Protokoll benötigt primär eine Definition, Registry-Eintrag und Tests.
+
+### Phase 4 — Bestehende Protokolle migrieren
+
+Status: `NOT_STARTED`
+
+Migration in dieser Reihenfolge:
+
+1. [ ] Protokoll 3 / ITv1
+2. [ ] FreeTec 32.1
+3. [ ] Protokoll 41
+4. [ ] Wetter 0.1
+5. [ ] Wetter 0.4
+
+Je Protokoll:
+
+- [ ] RFFHEM-Definition dokumentiert übertragen.
+- [ ] Pulsdemodulation vom Sondercode trennen.
+- [ ] Notwendige Post-Demodulation isolieren.
+- [ ] Payload und Geräteidentität separat implementieren.
+- [ ] Alle vorhandenen Captures unverändert übernehmen.
+- [ ] Positiv- und Negativtests ergänzen.
+- [ ] Erst nach bestandenen Tests alten Code entfernen.
+
+**Akzeptanz:** Bestehende Ergebnisse bleiben kompatibel; `itv1.py` kann anschließend entfernt werden.
+
+### Phase 5 — Empfang, Lernen und Geräteverarbeitung entkoppeln
+
+Status: `NOT_STARTED`
+
+- [ ] `receiver.py` für Gateway-Routing und Pipeline einführen.
+- [ ] Konkrete Protokolllogik vollständig aus `event.py` entfernen.
+- [ ] `learning.py` für Lernfenster und Kandidaten einführen.
+- [ ] Deduplizierung pro Gateway und Nachrichtentyp definieren.
+- [ ] Payload-Auswertung von Entity-Aktualisierung trennen.
+- [ ] Geräte-, Sensor- und Event-Pfade unabhängig testen.
+
+**Akzeptanz:** `event.py` kennt keinen konkreten Protokollnamen oder Decoder.
+
+### Phase 6 — Home-Assistant-Anpassung
+
+Status: `NOT_STARTED`
+
+- [ ] Gemeinsame `DeviceInfo`-Erzeugung einführen.
+- [ ] Gateway als Service Device modellieren.
+- [ ] Sensor-, Event- und Lern-Entities aufteilen.
+- [ ] Platform-Dateien auf schlanke Setups reduzieren.
+- [ ] `button.py` gemäß Phase 0 entfernen oder registrieren.
+- [ ] Reload-Signatur und Optionen robust behandeln.
+- [ ] Gerätebereich weiterhin über Device Registry setzen.
+- [ ] Diagnoseplattform mit redigierten Werten ergänzen.
+- [ ] Übersetzungen über `strings.json`/`translations` konsistent halten.
+
+**Akzeptanz:** Setup, Reload, Unload, Löschung und Neustart funktionieren pro Gateway stabil.
+
+### Phase 7 — Multi-Gateway und 868 MHz
+
+Status: `NOT_STARTED`
+
+- [ ] Config Entry und Flow um Gateway-Frequenz/-Fähigkeiten erweitern.
+- [ ] Mehrere Gateways mit gleicher oder unterschiedlicher `source_id` sicher behandeln.
+- [ ] UI-Protokolle anhand bekannter Frequenzen priorisieren.
+- [ ] Lernmodus, Whitelist und Diagnose pro Gateway isolieren.
+- [ ] ESPHome-Beispiele für 433,92 und 868,35 MHz erstellen.
+- [ ] Tests für identische Adressen auf mehreren Gateways ergänzen.
+- [ ] Optionale spätere Cross-Gateway-Deduplizierung nur als separaten Meilenstein entwerfen.
+
+**Akzeptanz:** 433- und 868-MHz-Gateways können parallel ohne Kollision arbeiten.
+
+### Phase 8 — Dokumentation und Wartbarkeit
+
+Status: `NOT_STARTED`
+
+- [ ] `README.md` auf Anwenderdokumentation reduzieren.
+- [ ] `docs/DEVELOPMENT.md` als KI- und Entwickler-Einstieg anlegen.
+- [ ] `ARCHITECTURE.md` erstellen.
+- [ ] `ESPHOME.md` erstellen.
+- [ ] `MESSAGE_FORMATS.md` für `MS`/`MU`/`MC` erstellen.
+- [ ] `PROTOCOLS.md` mit Copy-and-Paste-Anleitung erstellen.
+- [ ] `MULTI_GATEWAY.md` erstellen.
+- [ ] `TESTING.md` erstellen.
+- [ ] `ROADMAP.md` erstellen und diese Datei synchron halten.
+
+**Akzeptanz:** Neue Sessions können ohne historische Chatkontexte Architektur, Status und nächste Arbeitsschritte erfassen.
+
+## 9. Vorgehen pro Protokoll
+
+Beim Hinzufügen eines Protokolls genau in dieser Reihenfolge:
+
+1. Quelle und Protokoll-ID dokumentieren.
+2. RFFHEM-Felder übertragen.
+3. Vorhandene Referenzaufnahmen als Fixtures speichern.
+4. Prüfen, ob der generische Engine-Code ausreicht.
+5. Nur erforderliche Hooks implementieren.
+6. Payload-Felder und stabile Geräteidentität festlegen.
+7. Protokoll im Registry-Katalog ergänzen.
+8. Positive und negative Tests ergänzen.
+9. Protokoll zunächst als nicht standardmäßig aktiv kennzeichnen.
+10. Mit realen Aufnahmen oder belegten Referenzen validieren.
+
+## 10. Teststrategie
+
+### Unit-Tests
+
+- Parser für `MS`, später `MU` und `MC`
+- Pattern-/Clock-/Sync-Matching
+- Decoder-Priorität und Mehrdeutigkeit
+- Post-Demodulation
+- Payloads
+- Geräteidentität
+- Migration
+- Lernlogik
+
+### Protokolltests
+
+- RFFHEM-Referenzframe
+- vorhandene Live-Captures
+- ungültige Bitlänge
+- fehlende Sync-/Startsignale
+- Overflow
+- Wiederholungen
+- stabile Geräte-ID
+- aktiviertes und deaktiviertes Protokoll
+
+### Home-Assistant-Tests
+
+- mehrere Config Entries
+- identische Adressen auf unterschiedlichen Gateways
+- Lernen, Freigeben, Löschen und Relearning
+- Optionen, Reload und Unload
+- Entity- und Device-Registry
+- Diagnose- und Zustandsaktualisierung
+
+### ESPHome-Tests
+
+Gemeinsame Fixtures für:
+
+- Pattern-Clustering
+- Clock-Erkennung
+- Sync-Erkennung beziehungsweise `SP=-1`
+- Overflow
+- 254-Pulse-Grenze
+- Nachrichtenserialisierung
+
+## 11. Session-Handoff-Regeln
+
+Jede Agent- oder Entwicklungssession muss:
+
+1. Diese Datei vollständig lesen.
+2. Den Status der Phasen prüfen.
+3. Genau eine überschaubare Arbeitseinheit auswählen.
+4. Vor dem Editieren relevante Quell- und Testdateien lesen.
+5. Tests vor und nach der Änderung ausführen, soweit möglich.
+6. Diese Datei aktualisieren:
+   - Status der bearbeiteten Phase
+   - erledigte Checkboxen
+   - gefundene Abweichungen
+   - offene Risiken
+   - klare nächste Schritte
+7. Keine abgeschlossene Checkbox ohne getestetes Ergebnis setzen.
+8. Keine parallele, nicht abgeschlossene Strukturmigration offen lassen, ohne einen expliziten Recovery-Hinweis zu dokumentieren.
+
+## 12. Aktueller Startpunkt
+
+- Workspace: bestehende Custom Integration unter `custom_components/ha_signalduino`.
+- Aktueller Protokollkern ist historisch gewachsen und befindet sich weitgehend in `itv1.py`.
+- `event.py` vermischt Decoderwahl, Lernen, Payloads und Entity-Verarbeitung.
+- Gateway-Routing erfolgt bereits über `source_id`, ist aber noch nicht als explizites Gateway-Modell umgesetzt.
+- ESPHome erzeugt derzeit den protokollneutralen `MS`-Text.
+- README enthält derzeit noch gemischte Anwender-, Architektur- und Planungsinhalte.
+
+**Nächster empfohlener Schritt:** Phase 0 vollständig abschließen, zunächst aktuelle Tests ausführen und anschließend die fehleranfälligen Pfade mit Regressionstests absichern.
+
+## 13. Definition of Done
+
+- Mehrere 433-/868-MHz-Gateways arbeiten parallel.
+- Pro Gateway sind Whitelist, Lernen, Kandidaten, Geräte und Diagnose isoliert.
+- Geräteidentitäten sind gateway-stabil.
+- `event.py` enthält keine konkrete Protokollimplementierung.
+- Einfache RFFHEM-Protokolle sind überwiegend deklarativ.
+- Komplexe Protokolle verwenden dokumentierte Hooks.
+- `MS` bleibt kompatibel; `MU` und `MC` sind architektonisch unterstützt.
+- ESPHome bleibt protokollneutral und ist über gemeinsame Fixtures mit dem Parser gekoppelt.
+- Bestehende Config Entries werden migriert.
+- Anwender- und Entwicklerdokumentation sind getrennt.
+- Alle vorhandenen Live-Captures bleiben regressionsfrei.
