@@ -160,3 +160,30 @@ class SignalDuinoRuntimeData:
         """Notify all RF diagnostic entities."""
         for listener in tuple(self.rf_diagnostic_listeners):
             listener()
+
+
+@dataclass(frozen=True, slots=True)
+class ReceptionDiagnostics:
+    """Typed diagnostics for one RF reception result."""
+
+    quality: int = 0
+    status: str = "idle"
+    last_error: str | None = None
+    pulse_count: int = 0
+    pattern_count: int = 0
+    sync_found: bool = False
+    overflow: bool = False
+    quality_basis: str = "frame_structure"
+
+    def as_dict(self) -> dict[str, int | bool | str | None]:
+        """Return the legacy diagnostic dictionary exposed by entities."""
+        return {
+            "quality": self.quality,
+            "status": self.status,
+            "last_error": self.last_error,
+            "pulse_count": self.pulse_count,
+            "pattern_count": self.pattern_count,
+            "sync_found": self.sync_found,
+            "overflow": self.overflow,
+            "quality_basis": self.quality_basis,
+        }

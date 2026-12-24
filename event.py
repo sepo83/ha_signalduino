@@ -34,7 +34,8 @@ from .itv1 import (
     decode_weather0_4_ms,
     decode_weather0_4_payload,
 )
-from .message import parse_signalduino_event
+from .errors import SignalDuinoError
+from .message import parse_signalduino_event_strict
 from .notifications import ACTIVITY_EVENT, notify_candidate
 from .diagnostics import ms_diagnostics
 from .protocols import (
@@ -101,10 +102,13 @@ async def async_setup_entry(
             return
 
         message = event_data.get("message")
-        parsed_message = parse_signalduino_event(event_data)
-        if parsed_message is None:
+        try:
+            parsed_message = parse_signalduino_event_strict(event_data)
+        except SignalDuinoError as err:
             _LOGGER.debug("Ignoring malformed SignalDuino event payload: %s", event_data)
-            _record_rf_diagnostics(hass, entry, **ms_diagnostics(message))
+            diagnostics = ms_diagnostics(message)
+            diagnostics["last_error"] = err.code
+            _record_rf_diagnostics(hass, entry, **diagnostics)
             return
         if parsed_message.message_type.value != "MS":
             _LOGGER.debug("Ignoring unsupported SignalDuino message type: %s", event_data)

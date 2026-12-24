@@ -3,37 +3,32 @@
 from typing import Any
 
 try:
+    from .models import ReceptionDiagnostics
     from .message import parse_ms_message
 except ImportError:  # pragma: no cover - direct unit-test imports
+    from models import ReceptionDiagnostics
     from message import parse_ms_message
 
 
 def ms_diagnostics(message: Any) -> dict[str, int | bool | str | None]:
     """Extract basic quality indicators from a SignalDuino MS message."""
+    return reception_diagnostics(message).as_dict()
+
+
+def reception_diagnostics(message: Any) -> ReceptionDiagnostics:
+    """Build typed basic quality indicators from an MS message."""
     if not isinstance(message, str) or not message.startswith("MS;"):
-        return {
-            "quality": 0,
-            "status": "malformed",
-            "last_error": "invalid_message",
-            "pulse_count": 0,
-            "pattern_count": 0,
-            "sync_found": False,
-            "overflow": False,
-            "quality_basis": "frame_structure",
-        }
+        return ReceptionDiagnostics(
+            status="malformed",
+            last_error="invalid_message",
+        )
 
     parsed = parse_ms_message(message)
     if parsed is None:
-        return {
-            "quality": 0,
-            "status": "malformed",
-            "last_error": "invalid_message",
-            "pulse_count": 0,
-            "pattern_count": 0,
-            "sync_found": False,
-            "overflow": False,
-            "quality_basis": "frame_structure",
-        }
+        return ReceptionDiagnostics(
+            status="malformed",
+            last_error="invalid_message",
+        )
 
     sync_found = parsed.sync_pattern is not None and parsed.sync_pattern >= 0
     overflow = parsed.overflow
@@ -49,13 +44,12 @@ def ms_diagnostics(message: Any) -> dict[str, int | bool | str | None]:
     if overflow:
         quality = max(0, quality - 15)
 
-    return {
-        "quality": quality,
-        "status": "ok" if sync_found else "decode_failed",
-        "last_error": None if sync_found else "sync_not_found",
-        "pulse_count": pulse_count,
-        "pattern_count": pattern_count,
-        "sync_found": sync_found,
-        "overflow": overflow,
-        "quality_basis": "frame_structure",
-    }
+    return ReceptionDiagnostics(
+        quality=quality,
+        status="ok" if sync_found else "decode_failed",
+        last_error=None if sync_found else "sync_not_found",
+        pulse_count=pulse_count,
+        pattern_count=pattern_count,
+        sync_found=sync_found,
+        overflow=overflow,
+    )

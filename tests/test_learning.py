@@ -9,7 +9,7 @@ from device_options import (
     removable_device_key,
     remove_approved_device,
 )
-from diagnostics import ms_diagnostics
+from diagnostics import ms_diagnostics, reception_diagnostics
 from models import SignalDuinoRuntimeData
 from protocols import (
     DEFAULT_PROTOCOL_IDS,
@@ -125,6 +125,9 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertFalse(no_sync["sync_found"])
         self.assertEqual(no_sync["status"], "decode_failed")
         self.assertTrue(no_sync["overflow"])
+
+        typed = reception_diagnostics(message)
+        self.assertEqual(typed.as_dict(), decoded)
 
     def test_gateway_cannot_be_removed_but_approved_sender_can(self) -> None:
         device_key = "weather0.1_P0.1#10011001"

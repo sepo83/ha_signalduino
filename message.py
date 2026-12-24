@@ -8,8 +8,10 @@ from dataclasses import replace
 from typing import Any
 
 try:
+    from .errors import GatewayMetadataError, MessageParseError
     from .models import MessageType, SignalDuinoMessage
 except ImportError:  # pragma: no cover - direct unit-test imports
+    from errors import GatewayMetadataError, MessageParseError
     from models import MessageType, SignalDuinoMessage
 
 _PATTERN_FIELD = re.compile(r"P([0-9A-Fa-f])=(-?\d+)$")
@@ -18,11 +20,19 @@ _SUPPORTED_TYPES = {message_type.value for message_type in MessageType}
 
 def parse_signalduino_message(raw: Any) -> SignalDuinoMessage | None:
     """Parse an MS, MU, or MC message while preserving unknown metadata."""
-    if not isinstance(raw, str):
+    try:
+        return parse_signalduino_message_strict(raw)
+    except MessageParseError:
         return None
+
+
+def parse_signalduino_message_strict(raw: Any) -> SignalDuinoMessage:
+    """Parse a message or raise a typed format error."""
+    if not isinstance(raw, str):
+        raise MessageParseError("SignalDuino message must be a string")
     fields = raw.rstrip(";").split(";")
     if not fields or fields[0] not in _SUPPORTED_TYPES:
-        return None
+        raise MessageParseError("Unknown SignalDuino message type")
 
     patterns: dict[int, int] = {}
     data = ""
@@ -43,7 +53,7 @@ def parse_signalduino_message(raw: Any) -> SignalDuinoMessage | None:
             elif field.startswith("R="):
                 rssi = int(field[2:], 10)
     except ValueError:
-        return None
+        raise MessageParseError("Invalid numeric SignalDuino field") from None
 
     return SignalDuinoMessage(
         message_type=MessageType(fields[0]),
@@ -65,33 +75,39 @@ def parse_ms_message(raw: Any) -> SignalDuinoMessage | None:
 
 def parse_signalduino_event(data: Any) -> SignalDuinoMessage | None:
     """Parse a SignalDuino ESPHome event and attach its gateway metadata."""
-    if not isinstance(data, Mapping):
+    try:
+        return parse_signalduino_event_strict(data)
+    except (MessageParseError, GatewayMetadataError):
         return None
 
-    parsed = parse_signalduino_message(data.get("message"))
-    if parsed is None:
-        return None
+
+def parse_signalduino_event_strict(data: Any) -> SignalDuinoMessage:
+    """Parse an ESPHome event or raise a typed message/metadata error."""
+    if not isinstance(data, Mapping):
+        raise GatewayMetadataError("SignalDuino event data must be a mapping")
+
+    parsed = parse_signalduino_message_strict(data.get("message"))
 
     declared_type = data.get("message_type")
     if declared_type is not None and declared_type != parsed.message_type.value:
-        return None
+        raise GatewayMetadataError("Declared message type does not match the payload")
 
     source_id = data.get("source_id")
     if source_id is not None and (not isinstance(source_id, str) or not source_id):
-        return None
+        raise GatewayMetadataError("Invalid source_id")
 
     frequency = data.get("gateway_frequency_hz")
     if frequency is None:
         gateway_frequency_hz = None
     elif isinstance(frequency, bool):
-        return None
+        raise GatewayMetadataError("Invalid gateway frequency")
     else:
         try:
             gateway_frequency_hz = int(frequency)
         except (TypeError, ValueError):
-            return None
+            raise GatewayMetadataError("Invalid gateway frequency") from None
         if gateway_frequency_hz <= 0:
-            return None
+            raise GatewayMetadataError("Gateway frequency must be positive")
 
     return replace(
         parsed,

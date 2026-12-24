@@ -15,9 +15,12 @@ from itv1 import (
 from message import (
     parse_ms_message,
     parse_signalduino_event,
+    parse_signalduino_event_strict,
     parse_signalduino_message,
+    parse_signalduino_message_strict,
 )
 from models import MessageType
+from errors import GatewayMetadataError, MessageParseError
 
 
 class MessageParserTests(unittest.TestCase):
@@ -85,6 +88,20 @@ class MessageParserTests(unittest.TestCase):
         self.assertIsNone(
             parse_signalduino_event({**base, "gateway_frequency_hz": "invalid"})
         )
+
+    def test_strict_parsers_expose_typed_error_codes(self) -> None:
+        with self.assertRaises(MessageParseError) as message_error:
+            parse_signalduino_message_strict("not-a-message")
+        self.assertEqual(message_error.exception.code, "invalid_message")
+
+        with self.assertRaises(GatewayMetadataError) as metadata_error:
+            parse_signalduino_event_strict(
+                {
+                    "message": "MS;P0=400;D=01;CP=0;SP=-1;",
+                    "source_id": "",
+                }
+            )
+        self.assertEqual(metadata_error.exception.code, "invalid_gateway_metadata")
 
     def test_rejects_unknown_type_and_invalid_indices(self) -> None:
         self.assertIsNone(parse_signalduino_message("not-a-message"))
