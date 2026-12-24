@@ -8,6 +8,8 @@ from time import monotonic
 
 ITV1_FRAME_BITS = 24
 DOORBELL32_1_FRAME_BITS = 24
+WEATHER0_4_MIN_BITS = 32
+WEATHER0_4_MAX_BITS = 36
 SIGNALDUINO_MAX_PATTERNS = 8
 SIGNALDUINO_MAX_PULSES = 254
 _TRISTATE = {"00": "0", "11": "1", "01": "F"}
@@ -506,6 +508,116 @@ def decode_freetec32_1_ms(message: str) -> list[IntertechnoFrame]:
                 encoding="doorbell32.1",
                 address=f"P32#{int(code, 2):06X}",
                 command=code,
+            )
+        )
+
+    return frames
+
+
+def decode_weather0_4_ms(message: str) -> list[IntertechnoFrame]:
+    """Decode RFFHEM protocol 0.4: Auriol Z31092 weather sensor v5."""
+    if not message.startswith("MS;"):
+        return []
+
+    patterns: dict[int, int] = {}
+    data: str | None = None
+    clock_index: int | None = None
+    sync_index: int | None = None
+
+    for field in message.rstrip(";").split(";")[1:]:
+        if match := _PATTERN_FIELD.fullmatch(field):
+            patterns[int(match.group(1), 16)] = int(match.group(2))
+        elif field.startswith("D="):
+            data = field[2:]
+        elif field.startswith("CP="):
+            try:
+                clock_index = int(field[3:], 16)
+            except ValueError:
+                return []
+        elif field.startswith("SP="):
+            try:
+                sync_index = int(field[3:], 16)
+            except ValueError:
+                return []
+
+    if data is None or clock_index not in patterns or sync_index not in patterns:
+        return []
+
+    clock = patterns[clock_index]
+    sync = patterns[sync_index]
+    if not 350 <= clock <= 550:
+        return []
+    if sync >= 0 or not _near_units(-sync, 20, clock):
+        return []
+
+    try:
+        sequence = [int(char, 16) for char in data]
+    except ValueError:
+        return []
+
+    positive_patterns = {i for i, pulse in patterns.items() if pulse > 0}
+    negative_patterns = {i for i, pulse in patterns.items() if pulse < 0}
+
+    zero_pairs = {
+        (mark, space)
+        for mark in positive_patterns
+        if _near_units(patterns[mark], 1, clock)
+        for space in negative_patterns
+        if _near_units(-patterns[space], 4, clock)
+    }
+    one_pairs = {
+        (mark, space)
+        for mark in positive_patterns
+        if _near_units(patterns[mark], 1, clock)
+        for space in negative_patterns
+        if _near_units(-patterns[space], 9, clock)
+    }
+
+    sync_pairs = {(clock_index, sync_index)}
+    if not zero_pairs or not one_pairs:
+        return []
+
+    starts = [
+        index
+        for index in range(len(sequence) - 1)
+        if (sequence[index], sequence[index + 1]) in sync_pairs
+    ]
+    frames: list[IntertechnoFrame] = []
+    seen_codes: set[str] = set()
+
+    for start, next_start in zip(starts, starts[1:] + [len(sequence)]):
+        frame_data = sequence[start + 2 : next_start]
+        bit_count, remainder = divmod(len(frame_data), 2)
+        if (
+            remainder
+            or not WEATHER0_4_MIN_BITS <= bit_count <= WEATHER0_4_MAX_BITS
+        ):
+            continue
+
+        bits: list[str] = []
+        for index in range(0, len(frame_data), 2):
+            pair = (frame_data[index], frame_data[index + 1])
+            if pair in zero_pairs:
+                bits.append("0")
+            elif pair in one_pairs:
+                bits.append("1")
+            else:
+                bits.clear()
+                break
+
+        if len(bits) != bit_count:
+            continue
+
+        code = "".join(bits)
+        if code in seen_codes:
+            continue
+        seen_codes.add(code)
+        frames.append(
+            IntertechnoFrame(
+                bits=code,
+                encoding="weather0.4",
+                address=f"P0.4#{code[:16]}",
+                command=code[16:],
             )
         )
 

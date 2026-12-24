@@ -4,6 +4,7 @@ from __future__ import annotations
 
 PROTOCOLS: dict[str, str] = {
     "0": "Generischer Klingel-/Unbekannter Frame",
+    "0.4": "Auriol Z31092 / weather sensor v5",
     "3": "ITv1 / EV1527 / PT2262",
     "32.1": "FreeTec PE-6946 doorbell",
     "41": "Wireless doorbell (Elro / Kangtai / Unitec)",
@@ -32,6 +33,8 @@ def protocol_id_for_encoding(encoding: str) -> str:
         return "32.1"
     if encoding == "doorbell41":
         return "41"
+    if encoding == "weather0.4":
+        return "0.4"
     return "0"
 
 

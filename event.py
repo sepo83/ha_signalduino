@@ -29,6 +29,7 @@ from .itv1 import (
     decode_itv1_ms,
     decode_doorbell41_ms,
     decode_freetec32_1_ms,
+    decode_weather0_4_ms,
 )
 from .notifications import ACTIVITY_EVENT, notify_candidate
 from .protocols import (
@@ -82,6 +83,8 @@ async def async_setup_entry(
             frames = decode_freetec32_1_ms(message)
         if not frames:
             frames = decode_doorbell41_ms(message)
+        if not frames:
+            frames = decode_weather0_4_ms(message)
         if not frames:
             frames = decode_doorbell_ms(message)
         if not frames:
