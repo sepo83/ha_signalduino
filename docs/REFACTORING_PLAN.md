@@ -311,16 +311,17 @@ Status: `IN_PROGRESS`
 
 ### Phase 3 — Protokoll-Registry und generische Engine
 
-Status: `NOT_STARTED`
+Status: `IN_PROGRESS`
 
-- [ ] `ProtocolSpec` mit RFFHEM-relevanten Feldern erstellen.
-- [ ] Explizite Protokoll-Registry einführen.
-- [ ] Generische Pattern-, Clock-, Sync- und Längenauswertung implementieren.
-- [ ] Hook-Schnittstellen definieren.
-- [ ] Decoder-Priorität und Mehrdeutigkeiten modellieren.
-- [ ] UI-Listen aus der Registry erzeugen.
+- [x] `ProtocolSpec` mit RFFHEM-relevanten Feldern erstellen.
+  - `protocol_model.py` modelliert RFFHEM-Muster, Timing-, Framing-, Status- und Hook-Felder.
+- [x] Explizite Protokoll-Registry einführen.
+  - `PROTOCOL_REGISTRY` ist die Quelle für IDs, Namen, Encodings, Frequenzen, Standardaktivierung und empfohlene Rollen.
+  - Die bisherigen `PROTOCOLS`-, `DEFAULT_PROTOCOL_IDS`-, Encoding- und Rollen-APIs bleiben kompatibel und werden aus der Registry abgeleitet.
 
 **Akzeptanz:** Ein einfaches Protokoll benötigt primär eine Definition, Registry-Eintrag und Tests.
+
+**Stand 2026-12-24:** `ProtocolSpec` und die explizite Registry sind umgesetzt. Bestehende UI-Labels, Standardprotokolle, Decoderzuordnung und Rollen bleiben kompatibel; 62 Tests sind grün. Nächster Schritt ist die generische Pattern-/Clock-/Sync-/Längenauswertung mit Hook-Schnittstellen.
 
 ### Phase 4 — Bestehende Protokolle migrieren
 
@@ -495,18 +496,4 @@ Jede Agent- oder Entwicklungssession muss:
 - ESPHome erzeugt derzeit den protokollneutralen `MS`-Text.
 - README enthält derzeit noch gemischte Anwender-, Architektur- und Planungsinhalte.
 
-**Nächster empfohlener Schritt:** In Phase 2 den blockierten direkt ausführbaren C++-Fixture-Testpfad einrichten, sobald ein Host-C++-Compiler verfügbar ist. Anschließend beginnt Phase 3 mit `ProtocolSpec` und der expliziten Registry.
-
-## 13. Definition of Done
-
-- Mehrere 433-/868-MHz-Gateways arbeiten parallel.
-- Pro Gateway sind Whitelist, Lernen, Kandidaten, Geräte und Diagnose isoliert.
-- Geräteidentitäten sind gateway-stabil.
-- `event.py` enthält keine konkrete Protokollimplementierung.
-- Einfache RFFHEM-Protokolle sind überwiegend deklarativ.
-- Komplexe Protokolle verwenden dokumentierte Hooks.
-- `MS` bleibt kompatibel; `MU` und `MC` sind architektonisch unterstützt.
-- ESPHome bleibt protokollneutral und ist über gemeinsame Fixtures mit dem Parser gekoppelt.
-- Bestehende Config Entries werden migriert.
-- Anwender- und Entwicklerdokumentation sind getrennt.
-- Alle vorhandenen Live-Captures bleiben regressionsfrei.
+**Nächster empfohlener Schritt:** In Phase 3 die generische Pattern-/Clock-/Sync-/Längenauswertung mit Hook-Schnittstellen implementieren. Der direkte C++-Fixture-Testpfad bleibt wegen des fehlenden Host-C++-Compilers ein dokumentierter offener Restpunkt von Phase 2.

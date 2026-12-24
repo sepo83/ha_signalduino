@@ -13,10 +13,13 @@ from diagnostics import ms_diagnostics, reception_diagnostics
 from models import SignalDuinoRuntimeData
 from protocols import (
     DEFAULT_PROTOCOL_IDS,
+    PROTOCOL_REGISTRY,
+    LEARNING_DURATIONS,
     format_frame_address,
     learning_is_active,
     protocol_id_for_encoding,
     protocol_name_for_id,
+    protocol_spec_for_id,
     roles_for_encoding,
 )
 
@@ -49,6 +52,20 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertEqual(protocol_name_for_id("3"), "ITv1 / EV1527 / PT2262")
         self.assertEqual(protocol_name_for_id("32.1"), "FreeTec PE-6946 doorbell")
         self.assertIn("Unknown", protocol_name_for_id("999"))
+
+    def test_protocol_registry_drives_defaults_and_decoder_metadata(self) -> None:
+        self.assertEqual(tuple(PROTOCOL_REGISTRY), ("0", "0.1", "0.4", "3", "32.1", "41"))
+        self.assertEqual(
+            tuple(spec.id for spec in PROTOCOL_REGISTRY.values() if spec.enabled_by_default),
+            DEFAULT_PROTOCOL_IDS,
+        )
+        spec = protocol_spec_for_id("0.4")
+        self.assertIsNotNone(spec)
+        assert spec is not None
+        self.assertIn(433_920_000, spec.known_freqs_hz)
+        self.assertIn("weather0.4", spec.encodings)
+        self.assertFalse(spec.enabled_by_default)
+        self.assertEqual(roles_for_encoding("weather0.4"), {"weather": "Weather sensor"})
 
     def test_weather_protocols_only_offer_weather_sensor_role(self) -> None:
         self.assertEqual(

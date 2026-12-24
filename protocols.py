@@ -2,15 +2,72 @@
 
 from __future__ import annotations
 
-PROTOCOLS: dict[str, str] = {
-    "0": "Generic doorbell / unknown frame",
-    "0.1": "Auriol / Mebus weather sensor v2",
-    "0.4": "Auriol Z31092 weather sensor v5",
-    "3": "ITv1 / EV1527 / PT2262",
-    "32.1": "FreeTec PE-6946 doorbell",
-    "41": "Wireless doorbell (Elro / Kangtai / Unitec)",
+try:
+    from .protocol_model import ProtocolSpec
+except ImportError:  # pragma: no cover - direct unit-test imports
+    from protocol_model import ProtocolSpec
+
+PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
+    "0": ProtocolSpec(
+        id="0",
+        name="Generic doorbell / unknown frame",
+        encodings=("doorbell",),
+        development_status="fallback",
+        recommended_roles=("bell", "button", "remote"),
+    ),
+    "0.1": ProtocolSpec(
+        id="0.1",
+        name="Auriol / Mebus weather sensor v2",
+        encodings=("weather0.1",),
+        known_freqs_hz=(433_920_000,),
+        development_status="experimental",
+        recommended_roles=("weather",),
+    ),
+    "0.4": ProtocolSpec(
+        id="0.4",
+        name="Auriol Z31092 weather sensor v5",
+        encodings=("weather0.4",),
+        known_freqs_hz=(433_920_000,),
+        development_status="experimental",
+        recommended_roles=("weather",),
+    ),
+    "3": ProtocolSpec(
+        id="3",
+        name="ITv1 / EV1527 / PT2262",
+        encodings=("ev1527", "pt2262"),
+        known_freqs_hz=(433_920_000,),
+        development_status="stable",
+        enabled_by_default=True,
+        recommended_roles=("bell", "button", "remote"),
+    ),
+    "32.1": ProtocolSpec(
+        id="32.1",
+        name="FreeTec PE-6946 doorbell",
+        encodings=("doorbell32.1",),
+        known_freqs_hz=(433_920_000,),
+        development_status="stable",
+        enabled_by_default=True,
+        recommended_roles=("bell",),
+    ),
+    "41": ProtocolSpec(
+        id="41",
+        name="Wireless doorbell (Elro / Kangtai / Unitec)",
+        encodings=("doorbell41",),
+        known_freqs_hz=(433_920_000,),
+        development_status="stable",
+        enabled_by_default=True,
+        recommended_roles=("bell",),
+    ),
 }
-DEFAULT_PROTOCOL_IDS = ("3", "32.1", "41")
+PROTOCOLS: dict[str, str] = {
+    protocol_id: spec.name for protocol_id, spec in PROTOCOL_REGISTRY.items()
+}
+DEFAULT_PROTOCOL_IDS = tuple(
+    protocol_id
+    for protocol_id, spec in PROTOCOL_REGISTRY.items()
+    if spec.enabled_by_default
+)
+
 
 LEARNING_DURATIONS: dict[int, str] = {
     30: "30 seconds",
@@ -50,17 +107,15 @@ _DURATIONS_DE = {
 
 def protocol_id_for_encoding(encoding: str) -> str:
     """Map a decoder's encoding label to its SIGNALduino protocol ID."""
-    if encoding in {"ev1527", "pt2262"}:
-        return "3"
-    if encoding == "doorbell32.1":
-        return "32.1"
-    if encoding == "doorbell41":
-        return "41"
-    if encoding == "weather0.1":
-        return "0.1"
-    if encoding == "weather0.4":
-        return "0.4"
+    for protocol_id, spec in PROTOCOL_REGISTRY.items():
+        if encoding in spec.encodings:
+            return protocol_id
     return "0"
+
+
+def protocol_spec_for_id(protocol_id: str) -> ProtocolSpec | None:
+    """Return a registered protocol definition by ID."""
+    return PROTOCOL_REGISTRY.get(protocol_id)
 
 
 def format_frame_address(encoding: str, address: str) -> str:
@@ -87,11 +142,9 @@ def protocol_name_for_id(protocol_id: str) -> str:
 
 def roles_for_encoding(encoding: str) -> dict[str, str]:
     """Return roles that make sense for a decoded frame encoding."""
-    if encoding in {"weather0.1", "weather0.4"}:
-        return {"weather": DEVICE_ROLES["weather"]}
-    return {
-        role: label for role, label in DEVICE_ROLES.items() if role != "weather"
-    }
+    spec = protocol_spec_for_id(protocol_id_for_encoding(encoding))
+    roles = spec.recommended_roles if spec is not None else ()
+    return {role: DEVICE_ROLES[role] for role in roles if role in DEVICE_ROLES}
 
 
 def localized_protocols(language: str) -> dict[str, str]:
