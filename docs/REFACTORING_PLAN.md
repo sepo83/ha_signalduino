@@ -292,14 +292,16 @@ Status: `IN_PROGRESS`
 - [x] Referenz-Fixtures zwischen C++ und Python festlegen.
   - `tests/fixtures/signalduino_messages.json` enthält serialisierte ESPHome-`MS`-Vertragsfälle für Sync, fehlenden Sync sowie Overflow/RSSI/Metadaten.
   - Der Python-Parser liest diese Fixtures direkt und prüft alle modellierten Kernfelder.
-  - Die direkte Ausführung derselben Fixture-Datei aus einem C++-Test wird beim Aufteilen der Formatter-Helfer ergänzt.
-- [ ] ESPHome-Formatter in fachlich benannte C++-Helfer aufteilen.
+  - Die direkte Ausführung derselben Fixture-Datei aus einem C++-Test folgt als eigener ESPHome-Testpfad.
+- [x] ESPHome-Formatter in fachlich benannte C++-Helfer aufteilen.
+  - `signalduino_ms.cpp` trennt jetzt `group_pulse_patterns`, `detect_clock_pattern`, `detect_sync_pattern` und `serialize_ms_message`.
+  - `esphome compile esphome/signalduino_rx.yaml` erzeugt die Firmware erfolgreich; die temporären Validierungs-Secrets wurden danach entfernt.
 - [ ] `message_type`, `source_id` und Gateway-Frequenzmetadaten vorsehen.
 - [ ] Fehler- und Diagnoseklassen definieren.
 
 **Akzeptanz:** Python-Parser und ESPHome-Formatter verwenden kompatible Nachrichtenregeln und gemeinsame Fixtures.
 
-**Stand 2026-12-24:** Zentraler Parser in `message.py` sowie sechs Parser-Regressionstests sind ergänzt; Event-Eingang, Diagnostik und alle bisherigen `MS`-Decoder verwenden ihn. Gemeinsame ESPHome-/Python-`MS`-Fixtures decken Sync, `SP=-1`, Overflow, RSSI und unbekannte Metadaten ab. 58 Tests sind grün. Nächster Schritt ist das Aufteilen des ESPHome-Formatters in fachliche C++-Helfer und die direkte Fixture-Anbindung im C++-Testpfad.
+**Stand 2026-12-24:** Zentraler Parser in `message.py` sowie sechs Parser-Regressionstests sind ergänzt; Event-Eingang, Diagnostik und alle bisherigen `MS`-Decoder verwenden ihn. Gemeinsame ESPHome-/Python-`MS`-Fixtures decken Sync, `SP=-1`, Overflow, RSSI und unbekannte Metadaten ab. Der ESPHome-Formatter ist in fachliche C++-Helfer aufgeteilt und kompiliert erfolgreich. 58 Python-Tests sind grün. Nächster Schritt ist die direkte Fixture-Anbindung im C++-Testpfad, danach die Gateway-Metadaten.
 
 ### Phase 3 — Protokoll-Registry und generische Engine
 
