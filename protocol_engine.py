@@ -27,6 +27,19 @@ class DemodulatedFrame:
     message: SignalDuinoMessage
 
 
+@dataclass(frozen=True, slots=True)
+class DecodeResult:
+    """Resolved decoder output plus any competing protocol matches."""
+
+    frames: tuple[DemodulatedFrame, ...] = ()
+    protocol_ids: tuple[str, ...] = ()
+
+    @property
+    def ambiguous(self) -> bool:
+        """Return whether more than one protocol produced candidates."""
+        return len(set(self.protocol_ids)) > 1
+
+
 def _sequence_for(message: SignalDuinoMessage) -> tuple[int, ...] | None:
     try:
         return tuple(int(char, 16) for char in message.data)
@@ -153,3 +166,27 @@ def demodulate_registered(
     for spec in specs:
         frames.extend(demodulate_protocol(spec, message))
     return frames
+
+
+def resolve_registered(
+    message: SignalDuinoMessage | str,
+    specs: tuple[ProtocolSpec, ...],
+) -> DecodeResult:
+    """Resolve overlapping matches according to explicit decoder priority."""
+    ordered_specs = sorted(specs, key=lambda spec: spec.decoder_priority)
+    matches = [
+        (spec, demodulated)
+        for spec in ordered_specs
+        if (demodulated := demodulate_protocol(spec, message))
+    ]
+    if not matches:
+        return DecodeResult()
+
+    selected_spec, selected_frames = matches[0]
+    competing_ids = tuple(spec.id for spec, _ in matches)
+    selected_frames = (
+        selected_frames
+        if selected_spec.exclusive
+        else [frame for _, frames in matches for frame in frames]
+    )
+    return DecodeResult(tuple(selected_frames), competing_ids)

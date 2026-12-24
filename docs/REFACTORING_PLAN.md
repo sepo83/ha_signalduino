@@ -321,7 +321,7 @@ Status: `IN_PROGRESS`
 
 **Akzeptanz:** Ein einfaches Protokoll benötigt primär eine Definition, Registry-Eintrag und Tests.
 
-**Stand 2026-12-24:** `ProtocolSpec`, explizite Registry und generische Pattern-/Clock-/Sync-/Längenauswertung sind umgesetzt. Die fünf bekannten Legacy-Protokolle besitzen deklarative Timingfelder; ITv1 und FreeTec werden bereits durch Engine-Regressionen geprüft. Bestehende Runtime-Decoder bleiben bis Phase 4 unverändert aktiv. 66 Tests sind grün. Nächster Schritt ist die Modellierung von Decoder-Priorität und Mehrdeutigkeit sowie die Ableitung der UI-Listen aus der Registry.
+**Stand 2026-12-24:** `ProtocolSpec`, explizite Registry, generische Demodulation sowie Priorität und Mehrdeutigkeitsauflösung sind umgesetzt. Protokoll-UI-Listen werden aus der Registry erzeugt. Die fünf bekannten Legacy-Protokolle besitzen deklarative Timingfelder; ITv1 und FreeTec werden bereits durch Engine-Regressionen geprüft. Bestehende Runtime-Decoder bleiben bis Phase 4 unverändert aktiv. 67 Tests sind grün. Nächster Schritt ist die Migration der Protokolle in der in Phase 4 festgelegten Reihenfolge.
 
 ### Phase 4 — Bestehende Protokolle migrieren
 
@@ -496,4 +496,4 @@ Jede Agent- oder Entwicklungssession muss:
 - ESPHome erzeugt derzeit den protokollneutralen `MS`-Text.
 - README enthält derzeit noch gemischte Anwender-, Architektur- und Planungsinhalte.
 
-**Nächster empfohlener Schritt:** In Phase 3 Decoder-Priorität und Mehrdeutigkeiten explizit modellieren und danach die UI-Listen direkt aus der Registry ableiten. Der direkte C++-Fixture-Testpfad bleibt wegen des fehlenden Host-C++-Compilers ein dokumentierter offener Restpunkt von Phase 2.
+**Nächster empfohlener Schritt:** Phase 3 abschließen und in Phase 4 mit Protokoll 3 / ITv1 beginnen: Live-Captures unverändert übernehmen, generische Demodulation gegen Legacy-Ergebnisse vergleichen und Payload-/Geräteidentität isolieren. Der direkte C++-Fixture-Testpfad bleibt ein dokumentierter Restpunkt von Phase 2.

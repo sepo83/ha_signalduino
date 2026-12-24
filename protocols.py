@@ -14,6 +14,7 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         encodings=("doorbell",),
         development_status="fallback",
         recommended_roles=("bell", "button", "remote"),
+        decoder_priority=1000,
     ),
     "0.1": ProtocolSpec(
         id="0.1",
@@ -29,6 +30,7 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         length_max=32,
         development_status="experimental",
         recommended_roles=("weather",),
+        decoder_priority=200,
     ),
     "0.4": ProtocolSpec(
         id="0.4",
@@ -44,6 +46,7 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         length_max=36,
         development_status="experimental",
         recommended_roles=("weather",),
+        decoder_priority=200,
     ),
     "3": ProtocolSpec(
         id="3",
@@ -60,6 +63,7 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         development_status="stable",
         enabled_by_default=True,
         recommended_roles=("bell", "button", "remote"),
+        decoder_priority=10,
     ),
     "32.1": ProtocolSpec(
         id="32.1",
@@ -76,6 +80,7 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         development_status="stable",
         enabled_by_default=True,
         recommended_roles=("bell",),
+        decoder_priority=20,
     ),
     "41": ProtocolSpec(
         id="41",
@@ -92,6 +97,7 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         development_status="stable",
         enabled_by_default=True,
         recommended_roles=("bell",),
+        decoder_priority=30,
     ),
 }
 PROTOCOLS: dict[str, str] = {
@@ -153,6 +159,16 @@ def protocol_spec_for_id(protocol_id: str) -> ProtocolSpec | None:
     return PROTOCOL_REGISTRY.get(protocol_id)
 
 
+def decoder_specs() -> tuple[ProtocolSpec, ...]:
+    """Return registry definitions in explicit decoder priority order."""
+    return tuple(sorted(PROTOCOL_REGISTRY.values(), key=lambda spec: spec.decoder_priority))
+
+
+def protocol_ui_ids() -> tuple[str, ...]:
+    """Return protocol IDs in stable registry/UI order."""
+    return tuple(PROTOCOL_REGISTRY)
+
+
 def format_frame_address(encoding: str, address: str) -> str:
     """Format EV1527 addresses as uppercase hexadecimal IDs."""
     if encoding == "ev1527":
@@ -184,7 +200,12 @@ def roles_for_encoding(encoding: str) -> dict[str, str]:
 
 def localized_protocols(language: str) -> dict[str, str]:
     """Return protocol labels for the active Home Assistant language."""
-    return _PROTOCOLS_DE if language.startswith("de") else PROTOCOLS
+    labels = _PROTOCOLS_DE if language.startswith("de") else PROTOCOLS
+    return {
+        protocol_id: labels.get(protocol_id, spec.name)
+        for protocol_id in protocol_ui_ids()
+        if (spec := PROTOCOL_REGISTRY[protocol_id])
+    }
 
 
 def localized_duration_labels(language: str) -> dict[int, str]:

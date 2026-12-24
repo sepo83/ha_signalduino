@@ -45,6 +45,8 @@ class ProtocolSpec:
 
     development_status: str = "experimental"
     enabled_by_default: bool = False
+    decoder_priority: int = 100
+    exclusive: bool = True
     recommended_roles: tuple[str, ...] = ()
     frame_filter: ProtocolHook | None = None
     post_demodulation: ProtocolHook | None = None

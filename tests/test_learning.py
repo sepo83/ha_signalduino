@@ -21,6 +21,7 @@ from protocols import (
     protocol_name_for_id,
     protocol_spec_for_id,
     roles_for_encoding,
+    localized_protocols,
 )
 
 
@@ -66,6 +67,9 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertIn("weather0.4", spec.encodings)
         self.assertFalse(spec.enabled_by_default)
         self.assertEqual(roles_for_encoding("weather0.4"), {"weather": "Weather sensor"})
+
+        self.assertEqual(tuple(localized_protocols("en")), tuple(PROTOCOL_REGISTRY))
+        self.assertEqual(localized_protocols("de")["41"], "Funkklingel (Elro / Kangtai / Unitec)")
 
     def test_weather_protocols_only_offer_weather_sensor_role(self) -> None:
         self.assertEqual(

@@ -1,8 +1,9 @@
 """Tests for the declarative SIGNALduino demodulation engine."""
 
 import unittest
+from dataclasses import replace
 
-from protocol_engine import demodulate_protocol, demodulate_registered
+from protocol_engine import demodulate_protocol, demodulate_registered, resolve_registered
 from protocols import PROTOCOL_REGISTRY
 
 
@@ -54,6 +55,23 @@ class ProtocolEngineTests(unittest.TestCase):
         frames = demodulate_registered(message, specs)
 
         self.assertEqual([frame.protocol_id for frame in frames], ["3"])
+
+    def test_resolution_uses_priority_and_exposes_ambiguity(self) -> None:
+        message = (
+            "MS;P0=300;P1=-9300;P2=900;P3=-300;"
+            "D=01" + "23" * 24 + ";CP=0;SP=1;"
+        )
+        alternate = replace(
+            PROTOCOL_REGISTRY["3"],
+            id="test-alternate",
+            decoder_priority=5,
+        )
+
+        result = resolve_registered(message, (PROTOCOL_REGISTRY["3"], alternate))
+
+        self.assertTrue(result.ambiguous)
+        self.assertEqual(result.protocol_ids, ("test-alternate", "3"))
+        self.assertEqual([frame.protocol_id for frame in result.frames], ["test-alternate"])
 
 
 if __name__ == "__main__":
