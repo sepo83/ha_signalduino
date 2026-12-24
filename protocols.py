@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 try:
-    from .itv1 import itv1_device_identity
+    from .itv1 import freetec32_1_device_identity, itv1_device_identity
     from .protocol_model import ProtocolSpec
 except ImportError:  # pragma: no cover - direct unit-test imports
-    from itv1 import itv1_device_identity
+    from itv1 import freetec32_1_device_identity, itv1_device_identity
     from protocol_model import ProtocolSpec
 
 PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
@@ -85,6 +85,7 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         enabled_by_default=True,
         recommended_roles=("bell",),
         decoder_priority=20,
+        device_identity=freetec32_1_device_identity,
     ),
     "41": ProtocolSpec(
         id="41",

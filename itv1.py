@@ -416,7 +416,44 @@ def decode_doorbell41_ms(message: str) -> list[IntertechnoFrame]:
 
 
 def decode_freetec32_1_ms(message: str) -> list[IntertechnoFrame]:
-    """Decode RFFHEM protocol 32.1 using its documented 150us pulse tuples."""
+    """Decode RFFHEM protocol 32.1 through the declarative engine."""
+    try:
+        from .protocol_engine import decode_protocol_frames
+        from .protocols import PROTOCOL_REGISTRY
+    except ImportError:  # pragma: no cover - direct unit-test imports
+        from protocol_engine import decode_protocol_frames
+        from protocols import PROTOCOL_REGISTRY
+
+    return [
+        IntertechnoFrame(
+            bits=frame.bits,
+            encoding=frame.encoding,
+            address=frame.address,
+            command=frame.command,
+        )
+        for frame in decode_protocol_frames(PROTOCOL_REGISTRY["32.1"], message)
+    ]
+
+
+def freetec32_1_device_identity(spec, message, bits: str):
+    """Build the stable P32 device address after generic demodulation."""
+    try:
+        from .models import DecodedFrame
+    except ImportError:  # pragma: no cover - direct unit-test imports
+        from models import DecodedFrame
+
+    code = int(bits, 2)
+    return DecodedFrame(
+        protocol_id=spec.id,
+        encoding="doorbell32.1",
+        bits=bits,
+        address=f"P32#{code:06X}",
+        command=bits,
+    )
+
+
+def _decode_freetec32_1_ms_legacy(message: str) -> list[IntertechnoFrame]:
+    """Legacy FreeTec decoder retained temporarily for parity tests."""
     parsed = parse_ms_message(message)
     if parsed is None:
         return []
@@ -436,7 +473,6 @@ def decode_freetec32_1_ms(message: str) -> list[IntertechnoFrame]:
     clock = patterns[clock_index]
     if clock <= 0 or abs(clock - 150) > clock * 0.30:
         return []
-
     if patterns[sync_index] >= 0:
         return []
 
@@ -499,7 +535,6 @@ def decode_freetec32_1_ms(message: str) -> list[IntertechnoFrame]:
             else:
                 bits.clear()
                 break
-
         if len(bits) != DOORBELL32_1_FRAME_BITS:
             continue
 

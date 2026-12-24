@@ -6,6 +6,7 @@ from itv1 import (
     FrameConfirmer,
     IntertechnoFrame,
     _decode_itv1_ms_legacy,
+    _decode_freetec32_1_ms_legacy,
     decode_doorbell_ms,
     decode_freetec32_1_ms,
     decode_itv1,
@@ -207,6 +208,7 @@ class DecodeITV1Tests(unittest.TestCase):
         self.assertEqual(frames[0].encoding, "doorbell32.1")
         self.assertEqual(frames[0].bits, "000101010100111111111111")
         self.assertEqual(frames[0].address, "P32#154FFF")
+        self.assertEqual(frames, _decode_freetec32_1_ms_legacy(message))
 
     def test_klingel_burst_variants_share_device_address(self) -> None:
         prefix = (
