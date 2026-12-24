@@ -63,10 +63,9 @@ def _matching_device_key(
 
 def _record_rf_diagnostics(hass: HomeAssistant, entry: ConfigEntry, **changes) -> None:
     """Store the latest RF burst metrics and notify diagnostic entities."""
-    runtime = hass.data[DOMAIN][entry.entry_id]
-    runtime.setdefault("rf_diagnostics", {}).update(changes)
-    for listener in tuple(runtime.get("rf_diagnostic_listeners", set())):
-        listener()
+    runtime = entry.runtime_data
+    runtime.rf_diagnostics.update(changes)
+    runtime.notify_diagnostic_listeners()
 
 
 async def async_setup_entry(
@@ -127,9 +126,7 @@ async def async_setup_entry(
         approved = dict(options.get(CONF_APPROVED_DEVICES, {}))
         pending = dict(options.get(CONF_PENDING_DEVICES, {}))
         now = monotonic()
-        learning_active = learning_is_active(
-            hass.data[DOMAIN][entry.entry_id], now
-        )
+        learning_active = learning_is_active(entry.runtime_data, now)
 
         for frame in frames:
             protocol_id = protocol_id_for_encoding(frame.encoding)
@@ -216,10 +213,9 @@ async def async_setup_entry(
                     else decode_weather0_4_payload(frame.bits)
                 )
                 if reading is not None:
-                    runtime = hass.data[DOMAIN][entry.entry_id]
                     update_key = matched_device_key or frame.device_key
-                    runtime.setdefault("weather_readings", {})[update_key] = reading
-                    for listener in tuple(runtime.get("weather_listeners", set())):
+                    entry.runtime_data.weather_readings[update_key] = reading
+                    for listener in tuple(entry.runtime_data.weather_listeners):
                         listener(update_key, reading)
                 continue
 

@@ -44,20 +44,17 @@ class LearningModeSwitch(SwitchEntity):
 
     @property
     def is_on(self) -> bool:
-        runtime = self.hass.data[DOMAIN][self._entry.entry_id]
-        learning_until = float(runtime.get("learning_until", 0.0))
+        learning_until = self._entry.runtime_data.learning_until
         if learning_until <= monotonic():
             return False
         return True
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
-        runtime = self.hass.data[DOMAIN][self._entry.entry_id]
-        runtime.setdefault("learning_listeners", set()).add(self._learning_changed)
+        self._entry.runtime_data.learning_listeners.add(self._learning_changed)
 
     async def async_will_remove_from_hass(self) -> None:
-        runtime = self.hass.data[DOMAIN][self._entry.entry_id]
-        runtime.setdefault("learning_listeners", set()).discard(
+        self._entry.runtime_data.learning_listeners.discard(
             self._learning_changed
         )
         await super().async_will_remove_from_hass()
@@ -67,12 +64,9 @@ class LearningModeSwitch(SwitchEntity):
         self.async_write_ha_state()
 
     async def async_turn_on(self, **kwargs) -> None:
-        runtime = self.hass.data[DOMAIN][self._entry.entry_id]
         duration = int(self._entry.options[CONF_LEARNING_DURATION])
-        runtime["learning_until"] = monotonic() + duration
-
-        for listener in tuple(runtime.setdefault("learning_listeners", set())):
-            listener()
+        self._entry.runtime_data.learning_until = monotonic() + duration
+        self._entry.runtime_data.notify_learning_listeners()
 
         fire_activity(
             self.hass,
@@ -82,14 +76,4 @@ class LearningModeSwitch(SwitchEntity):
         )
 
     async def async_turn_off(self, **kwargs) -> None:
-        runtime = self.hass.data[DOMAIN][self._entry.entry_id]
-        runtime["learning_until"] = 0.0
-
-        for listener in tuple(runtime.setdefault("learning_listeners", set())):
-            listener()
-
-        fire_activity(
-            self.hass,
-            self._entry.entry_id,
-            "learning_ended",
-        )
+        self._entry.runtime_data.learning_until = 0.0

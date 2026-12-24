@@ -76,6 +76,19 @@ class SignalDuinoModelTests(unittest.TestCase):
         self.assertEqual(approved.role, "weather")
         self.assertEqual(approved.as_dict()["raw_bits"], "0" * 32)
 
+    def test_runtime_notifies_registered_listeners(self) -> None:
+        runtime = SignalDuinoRuntimeData()
+        notifications: list[str] = []
+        runtime.learning_listeners.add(lambda: notifications.append("learning"))
+        runtime.rf_diagnostic_listeners.add(
+            lambda: notifications.append("diagnostics")
+        )
+
+        runtime.notify_learning_listeners()
+        runtime.notify_diagnostic_listeners()
+
+        self.assertCountEqual(notifications, ["learning", "diagnostics"])
+
     def test_runtime_defaults_are_independent_per_gateway(self) -> None:
         first = SignalDuinoRuntimeData()
         second = SignalDuinoRuntimeData()

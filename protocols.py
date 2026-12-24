@@ -70,9 +70,13 @@ def format_frame_address(encoding: str, address: str) -> str:
     return address
 
 
-def learning_is_active(runtime: dict[str, object], now: float) -> bool:
+def learning_is_active(runtime: object, now: float) -> bool:
     """Return whether the timed learning window is currently active."""
-    learning_until = runtime.get("learning_until", 0.0)
+    learning_until = (
+        runtime.get("learning_until", 0.0)
+        if isinstance(runtime, dict)
+        else getattr(runtime, "learning_until", 0.0)
+    )
     return isinstance(learning_until, (int, float)) and float(learning_until) > now
 
 

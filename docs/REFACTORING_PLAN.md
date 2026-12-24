@@ -259,14 +259,17 @@ Status: `IN_PROGRESS`
 - [x] `SignalDuinoRuntimeData` typisieren.
   - Listener- und Messwertcontainer verwenden unabhängige Default-Factories.
   - Noch nicht in die Laufzeit integriert; die Integration erfolgt im nächsten Schritt atomar.
-- [ ] Runtime auf `ConfigEntry.runtime_data` umstellen.
+- [x] Runtime auf `ConfigEntry.runtime_data` umstellen.
+  - `__init__.py`, Events, Sensoren, Switch und Altpfad `button.py` verwenden typisierten Runtime-Status.
+  - Keine aktiven `hass.data`-Zugriffe verbleiben; `learning_is_active` akzeptiert bis zur Migration weiterhin Test-Dictionaries.
+  - Lern-, Wetter- und Diagnoselisten werden durch Runtime-Helfer beziehungsweise direkte typisierte Sets aktualisiert.
 - [ ] Persistenzschema versionieren.
 - [ ] Migration der bestehenden Geräte erstellen.
 - [ ] Geräteidentität gateway-bezogen machen.
 
 **Akzeptanz:** Bestehende Einträge bleiben erhalten; identische RF-Adressen verschiedener Gateways kollidieren nicht.
 
-**Stand 2026-12-24:** Typisierte Basismodelle und fünf Modelltests sind ergänzt, 49 Tests sind grün. Nächster Schritt ist die atomare Umstellung der Runtime auf `ConfigEntry.runtime_data`, gefolgt von Persistenzschema und Gateway-bezogener Geräteidentität. Zusätzlich wurde ein bisher fehlender `protocol_name_for_id`-Import in `event.py` korrigiert.
+**Stand 2026-12-24:** Typisierte Basismodelle und atomare `ConfigEntry.runtime_data`-Migration sind umgesetzt; 50 Tests sind grün. Nächster Schritt ist die Versionierung des Persistenzschemas inklusive Migration, danach die Gateway-bezogene Geräteidentität. Zusätzlich wurde der bisher fehlende `protocol_name_for_id`-Import in `event.py` korrigiert.
 
 ### Phase 2 — Nachrichtenparser und ESPHome-Grenze
 

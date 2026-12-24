@@ -53,12 +53,11 @@ class LearningModeButton(ButtonEntity):
 
     async def async_press(self) -> None:
         """Toggle the bounded learning window and notify the user."""
-        runtime = self.hass.data[DOMAIN][self._entry.entry_id]
+        runtime = self._entry.runtime_data
         if self._start:
             duration = int(self._entry.options[CONF_LEARNING_DURATION])
-            runtime["learning_until"] = monotonic() + duration
-            for listener in tuple(runtime.setdefault("learning_listeners", set())):
-                listener()
+            runtime.learning_until = monotonic() + duration
+            runtime.notify_learning_listeners()
             fire_activity(
                 self.hass,
                 self._entry.entry_id,
@@ -67,9 +66,8 @@ class LearningModeButton(ButtonEntity):
             )
             return
 
-        runtime["learning_until"] = 0.0
-        for listener in tuple(runtime.setdefault("learning_listeners", set())):
-            listener()
+        runtime.learning_until = 0.0
+        runtime.notify_learning_listeners()
         fire_activity(
             self.hass,
             self._entry.entry_id,

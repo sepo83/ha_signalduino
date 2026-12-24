@@ -148,3 +148,13 @@ class SignalDuinoRuntimeData:
     rf_diagnostics: dict[str, Any] = field(
         default_factory=lambda: {"status": "idle"}
     )
+
+    def notify_learning_listeners(self) -> None:
+        """Notify all entities affected by a learning-state change."""
+        for listener in tuple(self.learning_listeners):
+            listener()
+
+    def notify_diagnostic_listeners(self) -> None:
+        """Notify all RF diagnostic entities."""
+        for listener in tuple(self.rf_diagnostic_listeners):
+            listener()

@@ -13,6 +13,7 @@ from .const import (
 from .protocols import DEFAULT_PROTOCOL_IDS
 from .notifications import fire_activity
 from .device_options import remove_approved_device, removable_device_key
+from .models import SignalDuinoRuntimeData
 
 PLATFORMS = [Platform.SWITCH, Platform.EVENT, Platform.SENSOR]
 
@@ -28,7 +29,6 @@ def _reload_signature(entry: ConfigEntry) -> tuple:
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
-    hass.data.setdefault(DOMAIN, {})
     return True
 
 
@@ -42,29 +42,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if options != dict(entry.options):
         hass.config_entries.async_update_entry(entry, options=options)
 
-    existing_runtime = hass.data.setdefault(DOMAIN, {}).get(entry.entry_id)
-    runtime = {
-        "learning_until": (
-            existing_runtime.get("learning_until", 0.0)
-            if isinstance(existing_runtime, dict)
-            else 0.0
-        ),
-        "learning_listeners": set(),
-        "weather_listeners": set(),
-        "weather_readings": (
-            existing_runtime.get("weather_readings", {})
-            if isinstance(existing_runtime, dict)
-            else {}
-        ),
-        "reload_signature": _reload_signature(entry),
-        "rf_diagnostic_listeners": set(),
-        "rf_diagnostics": (
-            existing_runtime.get("rf_diagnostics", {"status": "idle"})
-            if isinstance(existing_runtime, dict)
-            else {"status": "idle"}
-        ),
-    }
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = runtime
+    existing_runtime = getattr(entry, "runtime_data", None)
+    runtime = SignalDuinoRuntimeData()
+    if isinstance(existing_runtime, SignalDuinoRuntimeData):
+        runtime.learning_until = existing_runtime.learning_until
+        runtime.weather_readings = existing_runtime.weather_readings
+        runtime.rf_diagnostics = existing_runtime.rf_diagnostics
+    runtime.reload_signature = _reload_signature(entry)
+    entry.runtime_data = runtime
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
@@ -94,8 +79,7 @@ async def async_remove_config_entry_device(
     options, _ = remove_approved_device(dict(entry.options), removed_key)
     hass.config_entries.async_update_entry(entry, options=options)
 
-    runtime = hass.data.get(DOMAIN, {}).get(entry.entry_id, {})
-    runtime.setdefault("weather_readings", {}).pop(removed_key, None)
+    entry.runtime_data.weather_readings.pop(removed_key, None)
     fire_activity(
         hass,
         entry.entry_id,
@@ -108,8 +92,7 @@ async def async_remove_config_entry_device(
 
 async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Reload platforms after persisted device or protocol changes."""
-    runtime = hass.data.get(DOMAIN, {}).get(entry.entry_id, {})
     signature = _reload_signature(entry)
-    if runtime.get("reload_signature") == signature:
+    if entry.runtime_data.reload_signature == signature:
         return
     await hass.config_entries.async_reload(entry.entry_id)

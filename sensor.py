@@ -78,15 +78,11 @@ class LearningTimeRemainingSensor(SensorEntity):
     @property
     def native_value(self) -> int:
         """Return rounded-up remaining learning seconds."""
-        runtime = self.hass.data[DOMAIN][self._entry.entry_id]
-        learning_until = float(runtime.get("learning_until", 0.0))
-        return max(0, ceil(learning_until - monotonic()))
+        return max(0, ceil(self._entry.runtime_data.learning_until - monotonic()))
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
-        runtime = self.hass.data[DOMAIN][self._entry.entry_id]
-        listeners = runtime.setdefault("learning_listeners", set())
-        listeners.add(self._learning_changed)
+        self._entry.runtime_data.learning_listeners.add(self._learning_changed)
         self._unsub_timer = async_track_time_interval(
             self.hass,
             self._update_remaining_time,
@@ -94,10 +90,7 @@ class LearningTimeRemainingSensor(SensorEntity):
         )
 
     async def async_will_remove_from_hass(self) -> None:
-        runtime = self.hass.data[DOMAIN][self._entry.entry_id]
-        runtime.setdefault("learning_listeners", set()).discard(
-            self._learning_changed
-        )
+        self._entry.runtime_data.learning_listeners.discard(self._learning_changed)
         if self._unsub_timer is not None:
             self._unsub_timer()
             self._unsub_timer = None
@@ -109,10 +102,9 @@ class LearningTimeRemainingSensor(SensorEntity):
 
     @callback
     def _update_remaining_time(self, now=None) -> None:
-        runtime = self.hass.data[DOMAIN][self._entry.entry_id]
-        learning_until = float(runtime.get("learning_until", 0.0))
+        learning_until = self._entry.runtime_data.learning_until
         if learning_until > 0.0 and learning_until <= monotonic():
-            runtime["learning_until"] = 0.0
+            self._entry.runtime_data.learning_until = 0.0
             fire_activity(
                 self.hass,
                 self._entry.entry_id,
@@ -159,9 +151,7 @@ class RfDiagnosticsSensor(SensorEntity):
 
     @property
     def native_value(self) -> int | str | None:
-        diagnostics = self.hass.data[DOMAIN][self._entry.entry_id].get(
-            "rf_diagnostics", {}
-        )
+        diagnostics = self._entry.runtime_data.rf_diagnostics
         if self._kind == "quality":
             quality = diagnostics.get("quality")
             return int(quality) if quality is not None else None
@@ -172,29 +162,22 @@ class RfDiagnosticsSensor(SensorEntity):
         """Report RF quality as available only after a reception."""
         if self._kind != "quality":
             return True
-        diagnostics = self.hass.data[DOMAIN][self._entry.entry_id].get(
-            "rf_diagnostics", {}
-        )
-        return diagnostics.get("quality") is not None
+        return self._entry.runtime_data.rf_diagnostics.get("quality") is not None
 
     @property
     def extra_state_attributes(self) -> dict:
-        diagnostics = self.hass.data[DOMAIN][self._entry.entry_id].get(
-            "rf_diagnostics", {}
-        )
-        return dict(diagnostics)
+        return dict(self._entry.runtime_data.rf_diagnostics)
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
-        listeners = self.hass.data[DOMAIN][self._entry.entry_id].setdefault(
-            "rf_diagnostic_listeners", set()
+        self._entry.runtime_data.rf_diagnostic_listeners.add(
+            self._diagnostics_changed
         )
-        listeners.add(self._diagnostics_changed)
 
     async def async_will_remove_from_hass(self) -> None:
-        self.hass.data[DOMAIN][self._entry.entry_id].setdefault(
-            "rf_diagnostic_listeners", set()
-        ).discard(self._diagnostics_changed)
+        self._entry.runtime_data.rf_diagnostic_listeners.discard(
+            self._diagnostics_changed
+        )
         await super().async_will_remove_from_hass()
 
     @callback
@@ -209,6 +192,7 @@ class Weather0_1Sensor(SensorEntity):
     _attr_state_class = SensorStateClass.MEASUREMENT
 
     def __init__(self, entry: ConfigEntry, device_key: str, device: dict, kind: str) -> None:
+        self._entry = entry
         self._entry_id = entry.entry_id
         self._device_key = device_key
         self._kind = kind
@@ -241,16 +225,15 @@ class Weather0_1Sensor(SensorEntity):
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
-        runtime = self.hass.data[DOMAIN][self._entry_id]
-        runtime.setdefault("weather_listeners", set()).add(self._update_reading)
-        cached_reading = runtime.setdefault("weather_readings", {}).get(self._device_key)
+        runtime = self._entry.runtime_data
+        runtime.weather_listeners.add(self._update_reading)
+        cached_reading = runtime.weather_readings.get(self._device_key)
         if cached_reading is not None:
             self._reading = cached_reading
             self.async_write_ha_state()
 
     async def async_will_remove_from_hass(self) -> None:
-        runtime = self.hass.data[DOMAIN][self._entry_id]
-        runtime.setdefault("weather_listeners", set()).discard(self._update_reading)
+        self._entry.runtime_data.weather_listeners.discard(self._update_reading)
         await super().async_will_remove_from_hass()
 
     @callback

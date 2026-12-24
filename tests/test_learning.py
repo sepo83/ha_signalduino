@@ -9,6 +9,7 @@ from device_options import (
     remove_approved_device,
 )
 from diagnostics import ms_diagnostics
+from models import SignalDuinoRuntimeData
 from protocols import (
     DEFAULT_PROTOCOL_IDS,
     format_frame_address,
@@ -33,6 +34,7 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertTrue(learning_is_active({"learning_until": 11.0}, 10.0))
         self.assertFalse(learning_is_active({"learning_until": 10.0}, 10.0))
         self.assertFalse(learning_is_active({}, 10.0))
+        self.assertTrue(learning_is_active(SignalDuinoRuntimeData(learning_until=11.0), 10.0))
 
     def test_ev1527_address_is_formatted_as_fhem_hex(self) -> None:
         address_bits = f"{int('371BA', 16):020b}"
