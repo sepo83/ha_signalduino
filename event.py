@@ -40,6 +40,7 @@ from .protocols import (
     format_frame_address,
     learning_is_active,
     protocol_id_for_encoding,
+    protocol_name_for_id,
 )
 from .device_options import matching_approved_device_key
 

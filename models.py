@@ -1,0 +1,150 @@
+"""Typed data models for the SignalDuino integration."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from enum import StrEnum
+from typing import Any
+
+
+class MessageType(StrEnum):
+    """SignalDuino serial message categories."""
+
+    MS = "MS"
+    MU = "MU"
+    MC = "MC"
+
+
+@dataclass(frozen=True, slots=True)
+class GatewayConfig:
+    """Configuration and capabilities of one RF gateway."""
+
+    source_id: str
+    frequency_hz: int | None = None
+    can_receive: bool = True
+    can_transmit: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class SignalDuinoMessage:
+    """Parsed protocol-neutral SignalDuino message."""
+
+    message_type: MessageType
+    raw: str
+    patterns: Mapping[int, int] = field(default_factory=dict)
+    data: str = ""
+    clock_pattern: int | None = None
+    sync_pattern: int | None = None
+    overflow: bool = False
+    rssi: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class DecodedFrame:
+    """One protocol frame after decoding."""
+
+    protocol_id: str
+    encoding: str
+    bits: str
+    address: str
+    command: str
+    display_address: str | None = None
+
+    @property
+    def device_key(self) -> str:
+        """Return the current canonical key for a sender."""
+        return f"{self.encoding}_{self.address}"
+
+
+@dataclass(frozen=True, slots=True)
+class CandidateDevice:
+    """One sender awaiting user approval."""
+
+    protocol_id: str
+    encoding: str
+    address: str
+    command: str
+    raw_bits: str
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> CandidateDevice:
+        """Create a candidate from persisted options."""
+        return cls(
+            protocol_id=str(data.get("protocol_id", "0")),
+            encoding=str(data.get("encoding", "unknown")),
+            address=str(data.get("address", "")),
+            command=str(data.get("command", "")),
+            raw_bits=str(data.get("raw_bits", "")),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return the current v1-compatible persisted candidate shape."""
+        return {
+            "protocol_id": self.protocol_id,
+            "encoding": self.encoding,
+            "address": self.address,
+            "command": self.command,
+            "raw_bits": self.raw_bits,
+            "name": None,
+            "role": None,
+            "area_id": None,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class ApprovedDevice(CandidateDevice):
+    """One sender explicitly approved by the user."""
+
+    name: str | None = None
+    role: str | None = None
+    area_id: str | None = None
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> ApprovedDevice:
+        """Create an approved device from persisted options."""
+        return cls(
+            protocol_id=str(data.get("protocol_id", "0")),
+            encoding=str(data.get("encoding", "unknown")),
+            address=str(data.get("address", "")),
+            command=str(data.get("command", "")),
+            raw_bits=str(data.get("raw_bits", "")),
+            name=str(data["name"]) if data.get("name") is not None else None,
+            role=str(data["role"]) if data.get("role") is not None else None,
+            area_id=(
+                str(data["area_id"]) if data.get("area_id") is not None else None
+            ),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return the current v1-compatible persisted device shape."""
+        return {
+            "protocol_id": self.protocol_id,
+            "encoding": self.encoding,
+            "address": self.address,
+            "command": self.command,
+            "raw_bits": self.raw_bits,
+            "name": self.name,
+            "role": self.role,
+            "area_id": self.area_id,
+        }
+
+
+LearningListener = Callable[[], None]
+DiagnosticsListener = Callable[[], None]
+WeatherListener = Callable[[str, Any], None]
+
+
+@dataclass(slots=True)
+class SignalDuinoRuntimeData:
+    """Typed runtime state for one configured gateway."""
+
+    learning_until: float = 0.0
+    learning_listeners: set[LearningListener] = field(default_factory=set)
+    weather_listeners: set[WeatherListener] = field(default_factory=set)
+    weather_readings: dict[str, Any] = field(default_factory=dict)
+    reload_signature: tuple[Any, ...] = ()
+    rf_diagnostic_listeners: set[DiagnosticsListener] = field(default_factory=set)
+    rf_diagnostics: dict[str, Any] = field(
+        default_factory=lambda: {"status": "idle"}
+    )

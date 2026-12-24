@@ -222,14 +222,14 @@ Statuswerte: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `DONE`.
 
 ### Phase 0 — Baseline absichern
 
-Status: `IN_PROGRESS`
+Status: `DONE`
 
 - [x] Vorhandene Tests ausführen und Baseline dokumentieren.
   - Baseline-Testlauf 2026-12-24: `python -m unittest discover -s tests -p 'test_*.py'`
   - Ergebnis vor Änderungen: 42 Tests erfolgreich.
   - Ergebnis nach erstem sicheren Fix: 44 Tests erfolgreich.
 - [x] Live-Captures und bekannte Decoderergebnisse als Regressionstests sichern.
-  - Bestehende ITv1-, Overflow-, FreeTec- und Wetter-Captures sind durch die Testbasis abgedeckt.
+  - Bestehende ITv1-, Overflow-, FreeTec- und Wetter-0.4-Captures sind durch die Testbasis abgedeckt.
   - Zusätzliche Matcher-Regressions für kanonische und alte Wetter-0.4-Schlüssel ergänzt.
 - [x] Fehler bei `matched_device_key` im Wetterpfad beheben und testen.
   - Approved-Key-Auflösung erfolgt jetzt vor Lern- und Wetterpfad.
@@ -237,23 +237,36 @@ Status: `IN_PROGRESS`
 - [x] Nutzen von `button.py` klären: registrieren oder entfernen.
   - `button.py` ist nicht in `PLATFORMS` registriert; die Lernfunktion wird über `switch.py` abgebildet.
   - Geplante Entscheidung: `button.py` in Phase 6 entfernen, sofern bis dahin kein eigener Bedarf entsteht.
-- [ ] Aktuelle Options- und Geräteformate inventarisieren.
-- [ ] Nicht verwendete Konstanten und Helfer markieren.
+- [x] Aktuelle Options- und Geräteformate inventarisieren.
+  - Config-Entry-Daten: `source_id`.
+  - Optionen: `protocol_whitelist`, `learning_duration`, `pending_devices`, `approved_devices`.
+  - Kandidaten-/Gerätefelder: `protocol_id`, `encoding`, `address`, `command`, `raw_bits`, `name`, `role`, `area_id`.
+  - Runtime: `learning_until`, Listener-Sets, Wetterlesewerte/-Listener, Reload-Signatur sowie RF-Diagnose und Listener.
+- [x] Nicht verwendete Konstanten und Helfer markieren.
+  - `DATA_RUNTIME` ist unbenutzt und wird bei der Runtime-Typisierung entfernt.
+  - `LEARNING_WINDOW_SECONDS` und `REQUIRED_LEARNING_FRAMES` werden derzeit nicht verwendet; `FrameConfirmer` ist nur durch Unit-Tests belegt und wird erst bei einer bewussten Lernrichtlinie wieder aktiviert oder entfernt.
+  - `button.py` ist unregistrierter Altpfad und bleibt bis Phase 6 bestehen.
+  - `APPROVED_DEVICES` und `PENDING_DEVICES` in `device_options.py` duplizieren Konfigurationskonstanten; sie werden in Phase 1 vereinheitlicht.
 
-**Stand 2026-12-24:** Erster sicherer Refactoring-Schritt umgesetzt. Der bisherige Decoder- und Capture-Stand bleibt grün. Vor Phase 1 sind noch Optionsschema und tote Helfer vollständig zu inventarisieren.
+**Stand 2026-12-24:** Phase 0 abgeschlossen. 44 Tests sind grün, der Legacy-Wetterpfad ist abgesichert und Schema sowie tote Altpfade sind inventarisiert.
 
 ### Phase 1 — Modelle, Runtime und Migration
 
-Status: `NOT_STARTED`
+Status: `IN_PROGRESS`
 
-- [ ] `GatewayConfig`, `SignalDuinoMessage`, `DecodedFrame`, Candidate/Approved-Modelle erstellen.
-- [ ] `SignalDuinoRuntimeData` typisieren.
+- [x] `GatewayConfig`, `SignalDuinoMessage`, `DecodedFrame`, Candidate/Approved-Modelle erstellen.
+  - In `models.py`; inklusive `MS`/`MU`/`MC`-Typen und v1-kompatibler Optionskonvertierung.
+- [x] `SignalDuinoRuntimeData` typisieren.
+  - Listener- und Messwertcontainer verwenden unabhängige Default-Factories.
+  - Noch nicht in die Laufzeit integriert; die Integration erfolgt im nächsten Schritt atomar.
 - [ ] Runtime auf `ConfigEntry.runtime_data` umstellen.
 - [ ] Persistenzschema versionieren.
 - [ ] Migration der bestehenden Geräte erstellen.
 - [ ] Geräteidentität gateway-bezogen machen.
 
 **Akzeptanz:** Bestehende Einträge bleiben erhalten; identische RF-Adressen verschiedener Gateways kollidieren nicht.
+
+**Stand 2026-12-24:** Typisierte Basismodelle und fünf Modelltests sind ergänzt, 49 Tests sind grün. Nächster Schritt ist die atomare Umstellung der Runtime auf `ConfigEntry.runtime_data`, gefolgt von Persistenzschema und Gateway-bezogener Geräteidentität. Zusätzlich wurde ein bisher fehlender `protocol_name_for_id`-Import in `event.py` korrigiert.
 
 ### Phase 2 — Nachrichtenparser und ESPHome-Grenze
 
