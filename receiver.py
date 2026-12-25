@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from time import monotonic
-from typing import Any
+from typing import Any, Literal
 
 try:
     from .errors import UnsupportedMessageTypeError
@@ -30,6 +30,9 @@ class ReceptionResult:
     message: SignalDuinoMessage
     frames: tuple[DecodedFrame, ...]
     duplicate: bool = False
+
+
+FrameDestination = Literal["payload", "event"]
 
 
 def decode_registered_message(message: SignalDuinoMessage) -> tuple[DecodedFrame, ...]:
@@ -125,10 +128,24 @@ def frame_has_payload_decoder(frame: DecodedFrame) -> bool:
     return spec is not None and spec.payload_decoder is not None
 
 
-
 def decode_frame_payload(frame: DecodedFrame) -> Any | None:
     """Decode a frame through its registered protocol payload hook."""
     spec = PROTOCOL_REGISTRY.get(frame.protocol_id)
     if spec is None or spec.payload_decoder is None:
         return None
     return spec.payload_decoder(frame.bits)
+
+
+def dispatch_approved_frame(
+    frame: DecodedFrame,
+    device_key: str,
+    runtime: Any,
+) -> FrameDestination:
+    """Publish payload frames or route non-payload frames to event entities."""
+    if not frame_has_payload_decoder(frame):
+        return "event"
+
+    payload = decode_frame_payload(frame)
+    if payload is not None:
+        runtime.publish_payload(device_key, payload)
+    return "payload"

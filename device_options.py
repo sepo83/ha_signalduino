@@ -2,6 +2,11 @@
 
 from typing import Any
 
+try:
+    from .models import DecodedFrame
+except ImportError:  # pragma: no cover - direct unit-test imports
+    from models import DecodedFrame
+
 
 APPROVED_DEVICES = "approved_devices"
 PENDING_DEVICES = "pending_devices"
@@ -88,3 +93,22 @@ def matching_approved_device_key(
         if old_address.startswith(f"P0.4#{sensor_bits}"):
             return approved_key
     return None
+
+
+def approved_device_frame(device: dict[str, Any]) -> DecodedFrame:
+    """Reconstruct the stable frame identity from persisted approved options."""
+    encoding = str(device.get("encoding") or "unknown")
+    protocol_id = device.get("protocol_id")
+    if not protocol_id:
+        try:
+            from .protocols import protocol_id_for_encoding
+        except ImportError:  # pragma: no cover - direct unit-test imports
+            from protocols import protocol_id_for_encoding
+        protocol_id = protocol_id_for_encoding(encoding)
+    return DecodedFrame(
+        protocol_id=str(protocol_id),
+        bits=str(device.get("raw_bits") or ""),
+        encoding=encoding,
+        address=str(device.get("address") or ""),
+        command=str(device.get("command") or ""),
+    )

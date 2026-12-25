@@ -25,10 +25,9 @@ from homeassistant.helpers.event import async_track_time_interval
 
 from .const import CONF_APPROVED_DEVICES, CONF_SOURCE_ID, DOMAIN
 from .itv1 import Weather0_1Reading, Weather0_4Reading
-from .models import DecodedFrame
 from .receiver import decode_frame_payload
 from .notifications import fire_activity
-from .device_options import gateway_device_identifier
+from .device_options import approved_device_frame, gateway_device_identifier
 from .learning import expire_learning
 
 
@@ -201,13 +200,7 @@ class Weather0_1Sensor(SensorEntity):
         self._reading: Weather0_1Reading | Weather0_4Reading | None = None
         raw_bits = device.get("raw_bits")
         if isinstance(raw_bits, str):
-            frame = DecodedFrame(
-                protocol_id=str(device.get("protocol_id") or ""),
-                encoding=str(device.get("encoding") or ""),
-                bits=raw_bits,
-                address=str(device.get("address") or ""),
-                command=str(device.get("command") or ""),
-             )
+            frame = approved_device_frame(device)
             self._reading = decode_frame_payload(frame)
         self._attr_unique_id = f"{entry.entry_id}_{device_key}_{kind}"
         self._attr_translation_key = f"weather_{kind}"

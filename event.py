@@ -25,7 +25,7 @@ from .const import (
 from .models import DecodedFrame
 from .errors import SignalDuinoError, UnsupportedMessageTypeError
 from .receiver import (
-    decode_frame_payload,
+    dispatch_approved_frame,
     frame_has_payload_decoder,
     receive_signalduino_event,
 )
@@ -34,10 +34,10 @@ from .diagnostics import ms_diagnostics
 from .learning import learning_is_active, process_decoded_frame
 from .protocols import (
     format_frame_address,
-    protocol_id_for_encoding,
     protocol_name_for_id,
 )
 from .device_options import (
+    approved_device_frame,
     gateway_device_identifier,
 )
 
@@ -66,19 +66,7 @@ async def async_setup_entry(
     approved = dict(entry.options.get(CONF_APPROVED_DEVICES, {}))
     initial_entities: list[EventEntity] = [GatewayActivityEvent(entry)]
     for device_key, device in approved.items():
-        encoding = str(device.get("encoding") or "unknown")
-        address = str(device.get("address") or "")
-        command = str(device.get("command") or "")
-        protocol_id = str(
-            device.get("protocol_id") or protocol_id_for_encoding(encoding)
-        )
-        frame = DecodedFrame(
-            protocol_id=protocol_id,
-            bits="",
-            encoding=encoding,
-            address=address,
-            command=command,
-        )
+        frame = approved_device_frame(device)
         if frame_has_payload_decoder(frame):
             continue
 
@@ -197,11 +185,11 @@ async def async_setup_entry(
                 },
             )
 
-            if frame_has_payload_decoder(frame):
-                reading = decode_frame_payload(frame)
-                if reading is not None:
-                    update_key = matched_device_key or frame.device_key
-                    entry.runtime_data.publish_payload(update_key, reading)
+            update_key = matched_device_key or frame.device_key
+            if (
+                dispatch_approved_frame(frame, update_key, entry.runtime_data)
+                == "payload"
+            ):
                 continue
 
             entity = entities.get(matched_device_key)
@@ -236,7 +224,7 @@ class IntertechnoButtonEvent(EventEntity):
         )
         self._role = device.get("role") or "button"
         self._protocol_id = str(
-            device.get("protocol_id") or protocol_id_for_encoding(first_frame.encoding)
+            device.get("protocol_id") or first_frame.protocol_id
         )
 
         device_name = device.get("name")

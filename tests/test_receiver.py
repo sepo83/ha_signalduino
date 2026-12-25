@@ -3,8 +3,11 @@
 import unittest
 
 from errors import UnsupportedMessageTypeError
+from device_options import approved_device_frame
+from models import DecodedFrame, SignalDuinoRuntimeData
 from receiver import (
     decode_frame_payload,
+    dispatch_approved_frame,
     frame_has_payload_decoder,
     receive_signalduino_event,
     reception_is_duplicate,
@@ -116,6 +119,60 @@ class ReceiverTests(unittest.TestCase):
         self.assertFalse(reception_is_duplicate(first, recent, 10.0))
         self.assertFalse(reception_is_duplicate(other_gateway, recent, 10.1))
         self.assertFalse(reception_is_duplicate(other_type, recent, 10.2))
+
+    def test_device_path_reconstructs_approved_frame(self) -> None:
+        frame = approved_device_frame(
+            {
+                "encoding": "ev1527",
+                "address": "1" * 20,
+                "command": "0100",
+                "raw_bits": "1" * 20 + "0100",
+            }
+        )
+
+        self.assertEqual(frame.protocol_id, "3")
+        self.assertEqual(frame.device_key, "ev1527_" + "1" * 20)
+        self.assertEqual(frame.bits, "1" * 20 + "0100")
+
+    def test_sensor_path_redecodes_persisted_payload(self) -> None:
+        bits = f"{0x5A:08b}1011{(-52 & 0xFFF):012b}{57:08b}"
+        frame = approved_device_frame(
+            {
+                "protocol_id": "0.1",
+                "encoding": "weather0.1",
+                "address": f"P0.1#{bits[:8]}",
+                "command": bits,
+                "raw_bits": bits,
+            }
+        )
+
+        payload = decode_frame_payload(frame)
+
+        self.assertIsNotNone(payload)
+        assert payload is not None
+        self.assertEqual(payload.temperature, -5.2)
+        self.assertEqual(payload.humidity, 57)
+
+    def test_event_path_dispatches_non_payload_frame(self) -> None:
+        frame = DecodedFrame("3", "ev1527", "0" * 24, "0" * 20, "0000")
+        runtime = SignalDuinoRuntimeData()
+
+        destination = dispatch_approved_frame(frame, frame.device_key, runtime)
+
+        self.assertEqual(destination, "event")
+        self.assertEqual(runtime.payload_readings, {})
+
+    def test_payload_path_publishes_without_event_dispatch(self) -> None:
+        bits = "1001100110110000001111010110"
+        frame = DecodedFrame(
+            "0.1", "weather0.1", bits, f"P0.1#{bits[:8]}", bits
+        )
+        runtime = SignalDuinoRuntimeData()
+
+        destination = dispatch_approved_frame(frame, frame.device_key, runtime)
+
+        self.assertEqual(destination, "payload")
+        self.assertIsNotNone(runtime.payload_readings.get(frame.device_key))
 
 
 if __name__ == "__main__":
