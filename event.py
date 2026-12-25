@@ -201,9 +201,7 @@ async def async_setup_entry(
                 reading = decode_frame_payload(frame)
                 if reading is not None:
                     update_key = matched_device_key or frame.device_key
-                    entry.runtime_data.weather_readings[update_key] = reading
-                    for listener in tuple(entry.runtime_data.weather_listeners):
-                        listener(update_key, reading)
+                    entry.runtime_data.publish_payload(update_key, reading)
                 continue
 
             entity = entities.get(matched_device_key)

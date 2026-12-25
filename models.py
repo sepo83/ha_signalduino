@@ -135,6 +135,7 @@ class ApprovedDevice(CandidateDevice):
 LearningListener = Callable[[], None]
 DiagnosticsListener = Callable[[], None]
 WeatherListener = Callable[[str, Any], None]
+PayloadListener = WeatherListener
 
 
 @dataclass(slots=True)
@@ -143,8 +144,8 @@ class SignalDuinoRuntimeData:
 
     learning_until: float = 0.0
     learning_listeners: set[LearningListener] = field(default_factory=set)
-    weather_listeners: set[WeatherListener] = field(default_factory=set)
-    weather_readings: dict[str, Any] = field(default_factory=dict)
+    payload_listeners: set[PayloadListener] = field(default_factory=set)
+    payload_readings: dict[str, Any] = field(default_factory=dict)
     reload_signature: tuple[Any, ...] = ()
     rf_diagnostic_listeners: set[DiagnosticsListener] = field(default_factory=set)
     rf_diagnostics: dict[str, Any] = field(
@@ -163,6 +164,22 @@ class SignalDuinoRuntimeData:
         """Notify all RF diagnostic entities."""
         for listener in tuple(self.rf_diagnostic_listeners):
             listener()
+
+    def publish_payload(self, device_key: str, payload: Any) -> None:
+        """Store decoded payload data and notify subscribed entity consumers."""
+        self.payload_readings[device_key] = payload
+        for listener in tuple(self.payload_listeners):
+            listener(device_key, payload)
+
+    @property
+    def weather_listeners(self) -> set[PayloadListener]:
+        """Compatibility alias for payload listeners."""
+        return self.payload_listeners
+
+    @property
+    def weather_readings(self) -> dict[str, Any]:
+        """Compatibility alias for payload readings."""
+        return self.payload_readings
 
 
 @dataclass(frozen=True, slots=True)

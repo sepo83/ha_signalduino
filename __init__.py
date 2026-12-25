@@ -97,7 +97,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     runtime = SignalDuinoRuntimeData()
     if isinstance(existing_runtime, SignalDuinoRuntimeData):
         runtime.learning_until = existing_runtime.learning_until
-        runtime.weather_readings = existing_runtime.weather_readings
+        runtime.payload_readings = existing_runtime.weather_readings
         runtime.rf_diagnostics = existing_runtime.rf_diagnostics
     runtime.reload_signature = _reload_signature(entry)
     entry.runtime_data = runtime
@@ -137,7 +137,7 @@ async def async_remove_config_entry_device(
     options, _ = remove_approved_device(dict(entry.options), removed_key)
     hass.config_entries.async_update_entry(entry, options=options)
 
-    entry.runtime_data.weather_readings.pop(removed_key, None)
+    entry.runtime_data.payload_readings.pop(removed_key, None)
     fire_activity(
         hass,
         entry.entry_id,

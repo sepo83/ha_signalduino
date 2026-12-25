@@ -24,7 +24,9 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
 
 from .const import CONF_APPROVED_DEVICES, CONF_SOURCE_ID, DOMAIN
-from .itv1 import Weather0_1Reading, Weather0_4Reading, decode_weather0_1_payload, decode_weather0_4_payload
+from .itv1 import Weather0_1Reading, Weather0_4Reading
+from .models import DecodedFrame
+from .receiver import decode_frame_payload
 from .notifications import fire_activity
 from .device_options import gateway_device_identifier
 from .learning import expire_learning
@@ -199,11 +201,14 @@ class Weather0_1Sensor(SensorEntity):
         self._reading: Weather0_1Reading | Weather0_4Reading | None = None
         raw_bits = device.get("raw_bits")
         if isinstance(raw_bits, str):
-            self._reading = (
-                decode_weather0_1_payload(raw_bits)
-                if device.get("encoding") == "weather0.1"
-                else decode_weather0_4_payload(raw_bits)
-            )
+            frame = DecodedFrame(
+                protocol_id=str(device.get("protocol_id") or ""),
+                encoding=str(device.get("encoding") or ""),
+                bits=raw_bits,
+                address=str(device.get("address") or ""),
+                command=str(device.get("command") or ""),
+             )
+            self._reading = decode_frame_payload(frame)
         self._attr_unique_id = f"{entry.entry_id}_{device_key}_{kind}"
         self._attr_translation_key = f"weather_{kind}"
         self._attr_device_info = DeviceInfo(
@@ -233,14 +238,14 @@ class Weather0_1Sensor(SensorEntity):
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         runtime = self._entry.runtime_data
-        runtime.weather_listeners.add(self._update_reading)
-        cached_reading = runtime.weather_readings.get(self._device_key)
+        runtime.payload_listeners.add(self._update_reading)
+        cached_reading = runtime.payload_readings.get(self._device_key)
         if cached_reading is not None:
             self._reading = cached_reading
             self.async_write_ha_state()
 
     async def async_will_remove_from_hass(self) -> None:
-        self._entry.runtime_data.weather_listeners.discard(self._update_reading)
+        self._entry.runtime_data.payload_listeners.discard(self._update_reading)
         await super().async_will_remove_from_hass()
 
     @callback
