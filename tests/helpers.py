@@ -2,9 +2,9 @@
 
 from collections.abc import Sequence
 
-from models import DecodedFrame
-from protocol_engine import decode_protocol_frames
-from protocols import PROTOCOL_REGISTRY
+from ha_signalduino.models import DecodedFrame
+from ha_signalduino.protocol_engine import decode_protocol_frames
+from ha_signalduino.protocols import PROTOCOL_REGISTRY
 
 SIGNALDUINO_MAX_PATTERNS = 8
 SIGNALDUINO_MAX_PULSES = 254

@@ -7,12 +7,8 @@ from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any
 
-try:
-    from .errors import GatewayMetadataError, MessageParseError
-    from .models import MessageType, SignalDuinoMessage
-except ImportError:  # pragma: no cover - direct unit-test imports
-    from errors import GatewayMetadataError, MessageParseError
-    from models import MessageType, SignalDuinoMessage
+from .errors import GatewayMetadataError, MessageParseError
+from .models import MessageType, SignalDuinoMessage
 
 _PATTERN_FIELD = re.compile(r"P([0-9A-Fa-f])=(-?\d+)$")
 _SUPPORTED_TYPES = {message_type.value for message_type in MessageType}

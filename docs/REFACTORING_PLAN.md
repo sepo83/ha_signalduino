@@ -562,7 +562,7 @@ Mit der bestätigten Neuinstallation können Altformate und reine Kompatibilitä
    - `DATA_RUNTIME`, `LEARNING_WINDOW_SECONDS` und `REQUIRED_LEARNING_FRAMES` löschen.
    - Doppelte `APPROVED_DEVICES`- und `PENDING_DEVICES`-Konstanten aus `device_options.py` entfernen und ausschließlich die `CONF_*`-Konstanten aus `const.py` verwenden.
    - Vor der Entfernung Nutzungs- und Testsuchen wiederholen.
-2. [ ] Importstruktur vereinheitlichen.
+2. [x] Importstruktur vereinheitlichen.
    - Direkte Testimport-Fallbacks mit `try/except ImportError` aus Produktionsmodulen entfernen, sofern sie nur Top-Level-Testimports ermöglichen.
    - Tests über einen eindeutigen Paket- beziehungsweise Pfadkontext importieren, damit echte Importfehler nicht durch einen Fallback maskiert werden.
    - Relative Imports in Produktions- und Entity-Modulen als verbindlichen Standard dokumentieren.
@@ -610,7 +610,7 @@ Für Phase 12 wird bewusst ein **Delta-Review**, kein weiteres primäres Vollrev
    - aktuelle Options-, Runtime-, Lern-, Entity- und Device-Registry-Pfade
    - Unterschiede zwischen Dokumentation und tatsächlichem Modulbesitz
 3. [ ] Entfernte Kompatibilität gezielt kontrollieren.
-   - Keine versehentlichen Legacy-Shims oder parallel erhaltenen Datenmodelle.
+   - Keine versehentlichen Legacy-Shims oder parallel erhaltene Datenmodelle.
    - Keine Referenzen auf `itv1.py`, alte Wetter-Keys oder unscopte Sender-Identifier.
    - Bewusst entfernte Migrationspfade stimmen mit der dokumentierten Neuinstallationsgrenze überein.
    - Keine Sensitivitäts-, Diagnostik- oder Lifecycle-Regression durch die Bereinigung.
@@ -720,6 +720,4 @@ Jede Agent- oder Entwicklungssession muss:
 - Phase 9 ist abgeschlossen; FR-001 bis FR-011 sind verifiziert behoben, und die finale Freigabe ist in `docs/FINAL_REVIEW.md` dokumentiert.
 - Phase 10 ist abgeschlossen: Der historische `itv1.py`-Sammelpfad wurde fachlich aufgeteilt und entfernt.
 - Phase 11 ist in Bearbeitung: Tote Legacy-, Import-, Runtime- und Persistenzpfade werden mit bestätigter Neuinstallationsgrenze entfernt.
-- Phase 12 ist geplant: Ein reproduzierbares Delta-Review prüft ausschließlich den Änderungsbereich der Phasen 10 und 11 sowie dessen direkte Abhängigkeiten.
-
-**Stand 2026-12-25:** Die Phasen 0 bis 10 sind abgeschlossen. Phase 10 entfernte `itv1.py`; 118 aktuelle Python-Tests sind grün. Beide ESPHome-Konfigurationsvalidierungen sind aus der vorherigen Phase weiterhin erfolgreich. Phase 11 ist `IN_PROGRESS`; die Konstanten- und Bezeichnerbereinigung ist abgeschlossen, als Nächstes werden Import-Fallbacks vereinheitlicht. Phase 12 führt danach das dokumentierte Delta-Review gegen Baseline `2bb55c03e438021289037a62048ed96860945901` durch. Die Integration wird ab Phase 10 als bewusst frische Installation behandelt. Davon getrennt bleiben die ausdrücklich dokumentierten späteren beziehungsweise hardwareabhängigen Meilensteine offen.
+- Phase 12 führt danach das dokumentierte Delta-Review gegen Baseline `2bb55c03e438021289037a62048ed96860945901` durch. Die Integration wird ab Phase 10 als bewusst frische Installation behandelt. Davon getrennt bleiben die ausdrücklich dokumentierten späteren beziehungsweise hardwareabhängigen Meilensteine offen.

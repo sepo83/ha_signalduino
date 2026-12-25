@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-try:
-    from .models import DecodedFrame
-except ImportError:  # pragma: no cover - direct unit-test imports
-    from models import DecodedFrame
+from .models import DecodedFrame
 
 _TRISTATE = {"00": "0", "11": "1", "01": "F"}
 

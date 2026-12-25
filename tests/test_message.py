@@ -4,10 +4,10 @@ import json
 from pathlib import Path
 import unittest
 
-from protocol_fallback import decode_doorbell_ms
-from tests.helpers import decode_protocol_ms
-from weather0_1 import decode_weather0_1_ms
-from weather0_4 import decode_weather0_4_ms
+from ha_signalduino.protocol_fallback import decode_doorbell_ms
+from ha_signalduino.weather0_1 import decode_weather0_1_ms
+from ha_signalduino.weather0_4 import decode_weather0_4_ms
+from .helpers import decode_protocol_ms
 
 
 def decode_itv1_ms(message: str):
@@ -22,15 +22,15 @@ def decode_freetec32_1_ms(message: str):
     return decode_protocol_ms("32.1", message)
 
 
-from message import (
+from ha_signalduino.message import (
     parse_ms_message,
     parse_signalduino_event,
     parse_signalduino_event_strict,
     parse_signalduino_message,
     parse_signalduino_message_strict,
 )
-from models import MessageType
-from errors import GatewayMetadataError, MessageParseError
+from ha_signalduino.models import MessageType
+from ha_signalduino.errors import GatewayMetadataError, MessageParseError
 
 
 class MessageParserTests(unittest.TestCase):

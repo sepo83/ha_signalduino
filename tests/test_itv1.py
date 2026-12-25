@@ -2,7 +2,7 @@
 
 import unittest
 
-from protocol_fallback import decode_doorbell_ms
+from ha_signalduino.protocol_fallback import decode_doorbell_ms
 from tests.helpers import decode_protocol_ms, encode_itv1_bits, timings_to_ms
 
 

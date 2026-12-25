@@ -3,8 +3,8 @@
 import unittest
 from dataclasses import replace
 
-from protocol_engine import demodulate_protocol, demodulate_registered, resolve_registered
-from protocols import PROTOCOL_REGISTRY
+from ha_signalduino.protocol_engine import demodulate_protocol, demodulate_registered, resolve_registered
+from ha_signalduino.protocols import PROTOCOL_REGISTRY
 
 
 class ProtocolEngineTests(unittest.TestCase):

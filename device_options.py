@@ -3,12 +3,8 @@
 from typing import Any
 import json
 
-try:
-    from .const import CONF_APPROVED_DEVICES, CONF_PENDING_DEVICES
-    from .models import DecodedFrame
-except ImportError:  # pragma: no cover - direct unit-test imports
-    from const import CONF_APPROVED_DEVICES, CONF_PENDING_DEVICES
-    from models import DecodedFrame
+from .const import CONF_APPROVED_DEVICES, CONF_PENDING_DEVICES
+from .models import DecodedFrame
 
 
 def gateway_device_identifier(source_id: str, device_key: str) -> str:
@@ -104,10 +100,8 @@ def approved_device_frame(device: dict[str, Any]) -> DecodedFrame:
     encoding = str(device.get("encoding") or "unknown")
     protocol_id = device.get("protocol_id")
     if not protocol_id:
-        try:
-            from .protocols import protocol_id_for_encoding
-        except ImportError:  # pragma: no cover - direct unit-test imports
-            from protocols import protocol_id_for_encoding
+        from .protocols import protocol_id_for_encoding
+
         protocol_id = protocol_id_for_encoding(encoding)
     return DecodedFrame(
         protocol_id=str(protocol_id),

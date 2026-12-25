@@ -2,18 +2,18 @@
 
 import unittest
 
-from errors import UnsupportedMessageTypeError
-from device_options import approved_device_frame
-from models import DecodedFrame, SignalDuinoRuntimeData
-from receiver import (
+from ha_signalduino.errors import UnsupportedMessageTypeError
+from ha_signalduino.device_options import approved_device_frame
+from ha_signalduino.models import DecodedFrame, SignalDuinoRuntimeData
+from ha_signalduino.receiver import (
     decode_frame_payload,
     dispatch_approved_frame,
     frame_has_payload_decoder,
     receive_signalduino_event,
     reception_is_duplicate,
 )
-from message import parse_signalduino_event_strict
-from protocols import protocols_for_frequency
+from ha_signalduino.message import parse_signalduino_event_strict
+from ha_signalduino.protocols import protocols_for_frequency
 
 
 class ReceiverTests(unittest.TestCase):

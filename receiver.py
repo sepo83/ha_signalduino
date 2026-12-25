@@ -7,20 +7,12 @@ from dataclasses import dataclass, replace
 from time import monotonic
 from typing import Any, Literal
 
-try:
-    from .errors import UnsupportedMessageTypeError
-    from .protocol_fallback import decode_doorbell_ms
-    from .message import parse_signalduino_event_strict
-    from .models import DecodedFrame, MessageType, SignalDuinoMessage
-    from .protocol_engine import decode_protocol_frames
-    from .protocols import PROTOCOL_REGISTRY, decoder_specs
-except ImportError:  # pragma: no cover - direct unit-test imports
-    from errors import UnsupportedMessageTypeError
-    from protocol_fallback import decode_doorbell_ms
-    from message import parse_signalduino_event_strict
-    from models import DecodedFrame, MessageType, SignalDuinoMessage
-    from protocol_engine import decode_protocol_frames
-    from protocols import PROTOCOL_REGISTRY, decoder_specs
+from .errors import UnsupportedMessageTypeError
+from .message import parse_signalduino_event_strict
+from .models import DecodedFrame, MessageType, SignalDuinoMessage
+from .protocol_engine import decode_protocol_frames
+from .protocol_fallback import decode_doorbell_ms
+from .protocols import PROTOCOL_REGISTRY, decoder_specs
 
 
 @dataclass(frozen=True, slots=True)

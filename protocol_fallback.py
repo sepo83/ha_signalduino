@@ -2,12 +2,8 @@
 
 from __future__ import annotations
 
-try:
-    from .message import parse_ms_message
-    from .models import DecodedFrame
-except ImportError:  # pragma: no cover - direct unit-test imports
-    from message import parse_ms_message
-    from models import DecodedFrame
+from .message import parse_ms_message
+from .models import DecodedFrame
 
 
 def decode_doorbell_ms(message: str) -> list[DecodedFrame]:

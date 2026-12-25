@@ -27,6 +27,7 @@ Use the specialized documents when changing a specific area:
 - Keep ESPHome protocol-neutral; protocol selection, payload decoding, approval, and entities belong to Home Assistant.
 - Keep sender identity stable. Mutable commands and measurement values must not be device identity.
 - Preserve per-gateway isolation through `source_id`.
+- Use package-relative imports in production and entity modules; do not add top-level import fallbacks for tests.
 - Keep Protocol 0 opt-in and never use it as an implicit fallback for every decode failure.
 - Do not commit secrets, generated firmware, caches, personal sender addresses as defaults, or user approvals.
 

@@ -2,7 +2,7 @@
 
 import unittest
 
-from protocol_fallback import decode_doorbell_ms
+from ha_signalduino.protocol_fallback import decode_doorbell_ms
 
 
 class OverflowDoorbellTests(unittest.TestCase):

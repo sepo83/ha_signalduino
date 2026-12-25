@@ -1,8 +1,7 @@
 """Tests for typed integration data models."""
 
 import unittest
-
-from models import (
+from ha_signalduino.models import (
     ApprovedDevice,
     CandidateDevice,
     DecodedFrame,

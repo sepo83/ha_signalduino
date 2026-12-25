@@ -2,7 +2,7 @@
 
 import unittest
 
-from const import (
+from ha_signalduino.const import (
     CONF_APPROVED_DEVICES,
     CONF_LEARNING_DURATION,
     CONF_OPTIONS_SCHEMA_VERSION,
@@ -11,8 +11,8 @@ from const import (
     DEFAULT_LEARNING_DURATION,
     OPTIONS_SCHEMA_VERSION,
 )
-from migrations import migrate_options_v1_to_v2
-from protocols import DEFAULT_PROTOCOL_IDS
+from ha_signalduino.migrations import migrate_options_v1_to_v2
+from ha_signalduino.protocols import DEFAULT_PROTOCOL_IDS
 
 
 class OptionsMigrationTests(unittest.TestCase):

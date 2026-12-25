@@ -4,12 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-try:
-    from .models import ReceptionDiagnostics
-    from .message import parse_ms_message
-except ImportError:  # pragma: no cover - direct unit-test imports
-    from models import ReceptionDiagnostics
-    from message import parse_ms_message
+from .models import ReceptionDiagnostics
+from .message import parse_ms_message
 
 
 def ms_diagnostics(message: Any) -> dict[str, int | bool | str | None]:

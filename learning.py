@@ -6,14 +6,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Literal
 
-try:
-    from .const import CONF_APPROVED_DEVICES, CONF_PENDING_DEVICES
-    from .device_options import matching_approved_device_key
-    from .models import DecodedFrame
-except ImportError:  # pragma: no cover - direct unit-test imports
-    from const import CONF_APPROVED_DEVICES, CONF_PENDING_DEVICES
-    from device_options import matching_approved_device_key
-    from models import DecodedFrame
+from .const import CONF_APPROVED_DEVICES, CONF_PENDING_DEVICES
+from .device_options import matching_approved_device_key
+from .models import DecodedFrame
 
 LearningDisposition = Literal["approved", "candidate", "ignored"]
 

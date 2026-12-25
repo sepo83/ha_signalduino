@@ -2,8 +2,8 @@
 
 import unittest
 
-from weather0_1 import decode_weather0_1_ms, decode_weather0_1_payload
-from weather0_4 import decode_weather0_4_ms, decode_weather0_4_payload
+from ha_signalduino.weather0_1 import decode_weather0_1_ms, decode_weather0_1_payload
+from ha_signalduino.weather0_4 import decode_weather0_4_ms, decode_weather0_4_payload
 
 
 class Weather0_4Tests(unittest.TestCase):

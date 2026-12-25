@@ -23,7 +23,7 @@ A protocol must not be considered tested merely because the registry contains a 
 Run from the integration root:
 
 ```sh
-python -m unittest discover -s tests -p 'test_*.py'
+python -m unittest discover -s tests -t . -p 'test_*.py'
 ```
 
 Run one test module:
@@ -38,7 +38,7 @@ Run one specific test:
 python -m unittest tests.test_message.MessageParserTests.test_shared_esphome_message_fixtures
 ```
 
-The suite uses standard-library `unittest` and direct-import fallbacks in production modules. Run the command from the integration root so fixture and module resolution remain deterministic.
+The suite uses standard-library `unittest` and a small package bootstrap in `tests/__init__.py`. Production modules use package-relative imports only, so tests import integration modules through the same relative-import graph used at runtime without requiring a Home Assistant installation.
 
 ### Test coverage map
 

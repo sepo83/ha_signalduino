@@ -4,7 +4,7 @@ import ast
 from pathlib import Path
 import unittest
 
-from device_options import (
+from ha_signalduino.device_options import (
     approve_pending_device,
     gateway_device_identifier,
     gateway_service_device_identifier,
@@ -13,15 +13,15 @@ from device_options import (
     removable_device_key,
     remove_approved_device,
 )
-from diagnostics import config_entry_diagnostics, ms_diagnostics, reception_diagnostics
-from learning import (
+from ha_signalduino.diagnostics import config_entry_diagnostics, ms_diagnostics, reception_diagnostics
+from ha_signalduino.learning import (
     expire_learning,
     process_decoded_frame,
     start_learning,
     stop_learning,
 )
-from models import DecodedFrame, SignalDuinoRuntimeData
-from protocols import (
+from ha_signalduino.models import DecodedFrame, SignalDuinoRuntimeData
+from ha_signalduino.protocols import (
     DEFAULT_PROTOCOL_IDS,
     PROTOCOL_REGISTRY,
     LEARNING_DURATIONS,

@@ -4,28 +4,16 @@ from __future__ import annotations
 
 from typing import Any
 
-try:
-    from .const import (
-        CONF_APPROVED_DEVICES,
-        CONF_LEARNING_DURATION,
-        CONF_OPTIONS_SCHEMA_VERSION,
-        CONF_PENDING_DEVICES,
-        CONF_PROTOCOL_WHITELIST,
-        DEFAULT_LEARNING_DURATION,
-        OPTIONS_SCHEMA_VERSION,
-    )
-    from .protocols import DEFAULT_PROTOCOL_IDS
-except ImportError:  # pragma: no cover - direct unit-test imports
-    from const import (
-        CONF_APPROVED_DEVICES,
-        CONF_LEARNING_DURATION,
-        CONF_OPTIONS_SCHEMA_VERSION,
-        CONF_PENDING_DEVICES,
-        CONF_PROTOCOL_WHITELIST,
-        DEFAULT_LEARNING_DURATION,
-        OPTIONS_SCHEMA_VERSION,
-    )
-    from protocols import DEFAULT_PROTOCOL_IDS
+from .const import (
+    CONF_APPROVED_DEVICES,
+    CONF_LEARNING_DURATION,
+    CONF_OPTIONS_SCHEMA_VERSION,
+    CONF_PENDING_DEVICES,
+    CONF_PROTOCOL_WHITELIST,
+    DEFAULT_LEARNING_DURATION,
+    OPTIONS_SCHEMA_VERSION,
+)
+from .protocols import DEFAULT_PROTOCOL_IDS
 
 
 def migrate_options_v1_to_v2(options: dict[str, Any]) -> dict[str, Any]:

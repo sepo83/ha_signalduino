@@ -5,14 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-try:
-    from .message import parse_ms_message
-    from .models import DecodedFrame, SignalDuinoMessage
-    from .protocol_model import ProtocolSpec
-except ImportError:  # pragma: no cover - direct unit-test imports
-    from message import parse_ms_message
-    from models import DecodedFrame, SignalDuinoMessage
-    from protocol_model import ProtocolSpec
+from .message import parse_ms_message
+from .models import DecodedFrame, SignalDuinoMessage
+from .protocol_model import ProtocolSpec
 
 if TYPE_CHECKING:
     from .models import DecodedFrame

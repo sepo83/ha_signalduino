@@ -2,8 +2,8 @@
 
 import unittest
 
-from protocols import PROTOCOL_REGISTRY
-from weather0_4 import decode_weather0_4_ms
+from ha_signalduino.protocols import PROTOCOL_REGISTRY
+from ha_signalduino.weather0_4 import decode_weather0_4_ms
 
 
 RFFHEM_REFERENCE = (
