@@ -480,21 +480,23 @@ Status: `DONE`
 
 Status: `IN_PROGRESS`
 
-Diese Phase beginnt nach Abschluss der vorherigen Phasen und ist der verbindliche letzte Schritt des Refactorings. Die aktuelle Etappe ist ausschließlich die vollständige Finding-Erfassung; noch werden keine Findings behoben.
+Diese Phase beginnt nach Abschluss der vorherigen Phasen und ist der verbindliche letzte Schritt des Refactorings. Finding-Erfassung und Priorisierung sind abgeschlossen; die aktuelle Etappe ist die bestätigte, einzeln validierte Abarbeitung der dokumentierten Findings.
 
-1. [ ] Gesamtes Refactoring systematisch reviewen.
+1. [x] Gesamtes Refactoring systematisch reviewen.
    - Architektur, Datenfluss, Kompatibilität und Migrationen gegen die Ziele und Designgrundsätze dieses Plans prüfen.
    - Alle offenen Risiken, Abweichungen, unbeabsichtigten Altpfade, Dokumentationslücken und unerledigten `TODO`-Marker erfassen.
    - Tests, Runtime- und ESPHome-Pfade als Einheit betrachten, nicht nur einzelne Teilmodule prüfen.
-2. [ ] Findings vollständig sammeln und dokumentieren, bevor Korrekturen beginnen.
+2. [x] Findings vollständig sammeln und dokumentieren, bevor Korrekturen beginnen.
    - Befunde in `docs/FINAL_REVIEW.md` mit eindeutiger ID, Schweregrad, betroffener Komponente, Beobachtung, Reproduktion und Akzeptanzkriterium festhalten.
    - Keine Findings während der Sammelphase direkt beheben; größere Folgearbeiten werden als priorisierte Arbeitseinheiten dokumentiert.
-3. [ ] Findings priorisieren und einen bestätigten Abarbeitungsplan erstellen.
+3. [x] Findings priorisieren und einen bestätigten Abarbeitungsplan erstellen.
    - Kritische und migrationsrelevante Befunde zuerst behandeln.
    - Bewusst akzeptierte befunde oder spätere Erweiterungen getrennt als begründete Entscheidung dokumentieren.
 4. [ ] Bestätigte Findings einzeln und testgetrieben abarbeiten.
-   - Pro Finding Regressionstest, Korrektur, Validierung und aktualisierten Status dokumentieren.
-   - Keine neue Review-Runde mit ungeprüften Mischänderungen zusammenfassen.
+    - Pro Finding Regressionstest, Korrektur, Validierung und aktualisierten Status dokumentieren.
+    - Keine neue Review-Runde mit ungeprüften Mischänderungen zusammenfassen.
+   - FR-001 bis FR-004 sowie FR-006 sind korrigiert und in `docs/FINAL_REVIEW.md` validiert; 110 Python-Tests sind grün.
+   - Der nächste offene Punkt ist FR-005: persistierte Empfangsfähigkeit im Setup und Empfangspfad durchsetzen.
 5. [ ] Abschlussprüfung und Freigabe dokumentieren.
    - Vollständige Python-Testbasis und verfügbare ESPHome-Builds beziehungsweise -Tests ausführen.
    - Status aller Findings, verbleibende Risiken und die Freigabeentscheidung in `docs/FINAL_REVIEW.md` festhalten.

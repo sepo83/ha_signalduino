@@ -314,6 +314,53 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertEqual(repeated.disposition, "candidate")
         self.assertFalse(repeated.is_new_candidate)
 
+    def test_learning_burst_retains_multiple_new_candidates(self) -> None:
+        runtime = SignalDuinoRuntimeData(learning_until=20)
+        options = {"approved_devices": {}, "pending_devices": {}}
+        frames = (
+            DecodedFrame(
+                protocol_id="3",
+                encoding="ev1527",
+                bits="0" * 24,
+                address="0" * 20,
+                command="0000",
+            ),
+            DecodedFrame(
+                protocol_id="41",
+                encoding="doorbell41",
+                bits="1" * 32,
+                address="1" * 16,
+                command="1" * 16,
+            ),
+        )
+
+        for frame in frames:
+            decision = process_decoded_frame(frame, options, runtime, 10)
+            self.assertEqual(decision.disposition, "candidate")
+            self.assertTrue(decision.is_new_candidate)
+            assert decision.updated_options is not None
+            options = decision.updated_options
+
+        self.assertEqual(set(options["pending_devices"]), {
+            frame.device_key for frame in frames
+        })
+
+        source_path = Path(__file__).parents[1] / "event.py"
+        module = ast.parse(source_path.read_text(encoding="utf-8"))
+        option_advances = [
+            node
+            for node in ast.walk(module)
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "options"
+                    for target in node.targets)
+            and isinstance(node.value, ast.Attribute)
+            and node.value.attr == "updated_options"
+        ]
+        self.assertTrue(
+            option_advances,
+            "event handling must advance options after each candidate",
+        )
+
     def test_approved_frame_uses_legacy_compatible_match(self) -> None:
         frame = DecodedFrame(
             protocol_id="0.4",

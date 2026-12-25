@@ -157,6 +157,7 @@ async def async_setup_entry(
                 hass.config_entries.async_update_entry(
                     entry, options=decision.updated_options
                 )
+                options = decision.updated_options
                 if decision.is_new_candidate:
                     notify_candidate(
                         hass,
