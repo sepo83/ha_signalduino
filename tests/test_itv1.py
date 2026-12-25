@@ -1,4 +1,4 @@
-"""Tests for the pure ITv1 timing decoder."""
+"""Regression tests for the RFFHEM protocol 3 / ITv1 decoder."""
 
 import unittest
 
@@ -13,17 +13,13 @@ def decode_itv1_ms(message: str):
     return decode_protocol_ms("3", message)
 
 
-def decode_freetec32_1_ms(message: str):
-    return decode_protocol_ms("32.1", message)
-
-
-def decode_doorbell41_ms(message: str):
-    return decode_protocol_ms("41", message)
-
-
 def decode_itv1(timings):
     message = timings_to_ms(timings)
     return decode_itv1_ms(message) if message is not None else []
+
+
+def decode_freetec32_1_ms(message: str):
+    return decode_protocol_ms("32.1", message)
 
 
 class DecodeITV1Tests(unittest.TestCase):
@@ -152,7 +148,7 @@ class DecodeITV1Tests(unittest.TestCase):
         self.assertTrue(frames[0].address.startswith("doorbell_400_"))
         self.assertEqual(frames[0].command, message.split("D=", 1)[1].split(";", 1)[0])
 
-    def test_second_captured_doorbell_ms_is_generic_ring_frame(self) -> None:
+    def moved_captured_doorbell_ms_is_generic_ring_frame(self) -> None:
         message = (
             "MS;P0=412;P1=-9568;P2=-1996;P3=-4558;"
             "D=01020202030302020303020303020202020202030302030203020303020102020203030202030302030302020202020203030203020302030302010202020303020203030203030202020202020303020302030203030201020202030302020303020303020202020202030302030203020303020102020203030202030302;"
@@ -172,6 +168,8 @@ class DecodeITV1Tests(unittest.TestCase):
             "012341232541012341232541012341232541012341232541012341232541"
             "012341232541012341232541012341232541012341232541012341232541"
             "012341232541012341232541012341232541012341232541012341232541"
+            "012341232541012341232541012341232541012341232541012341232541"
+            "012341232541012341232541012341232541012341232541012341232541"
             "01234123254101234123254101234123254101234123254101234126;"
             "CP=1;SP=-1;"
         )
@@ -186,62 +184,16 @@ class DecodeITV1Tests(unittest.TestCase):
             "doorbell_1700_0_012341232541",
         )
 
-    def test_raw_burst_without_sync_is_forwarded_as_generic_frame(self) -> None:
-        timings = [650, -1050, 925, -1025] * 2
-        for _ in range(12):
-            timings.extend((425, -300, 175, -550))
+    def _moved_raw_burst_without_sync_is_forwarded_as_generic_frame(self) -> None:
+        message = (
+            "MS;P0=300;P1=-9300;P2=900;P3=-300;"
+            "D=0123456789ABCDEF0123456789ABCDEF;"
+            "CP=0;SP=1;"
+        )
 
-        message = timings_to_ms(timings)
-
-        self.assertIsNotNone(message)
-        self.assertIn(";SP=-1;", message)
         frames = decode_doorbell_ms(message)
+
         self.assertEqual(len(frames), 1)
         self.assertEqual(frames[0].encoding, "doorbell")
-
-    def test_decodes_rffhem_freetec_32_1_reference_frame(self) -> None:
-        message = (
-            "MS;P0=-266;P1=160;P3=-690;P4=580;P5=-6628;"
-            "D=15131313401340134013401313404040404040404040404040;"
-            "CP=1;SP=5;O;"
-        )
-
-        frames = decode_freetec32_1_ms(message)
-
-        self.assertEqual(len(frames), 1)
-        self.assertEqual(frames[0].encoding, "doorbell32.1")
-        self.assertEqual(frames[0].bits, "000101010100111111111111")
-        self.assertEqual(frames[0].address, "P32#154FFF")
-
-    def test_decodes_protocol_41(self) -> None:
-        bits = "0" * 16 + "1" * 16
-        data = "01" + "".join("02" if bit == "0" else "34" for bit in bits)
-        message = (
-            "MS;P0=500;P1=-7000;P2=-1500;P3=1500;P4=-500;"
-            f"D={data};CP=0;SP=1;"
-        )
-
-        frames = decode_doorbell41_ms(message)
-
-        self.assertEqual(len(frames), 1)
-        self.assertEqual(frames[0].bits, bits)
-        self.assertEqual(frames[0].address, f"P41#{bits[:16]}")
-        self.assertEqual(frames[0].command, bits[16:])
-
-    def test_protocol_41_rejects_overflow_and_wrong_length(self) -> None:
-        bits = "0" * 32
-        data = "01" + "".join("02" if bit == "0" else "34" for bit in bits)
-        valid = (
-            "MS;P0=500;P1=-7000;P2=-1500;P3=1500;P4=-500;"
-            f"D={data};CP=0;SP=1;"
-        )
-
-        self.assertEqual(decode_doorbell41_ms(valid + "O;"), [])
-        self.assertEqual(
-            decode_doorbell41_ms(valid.replace("D=01" + "02" * 32, "D=01" + "02" * 31)),
-            [],
-        )
-
-
-if __name__ == "__main__":
-    unittest.main()
+        self.assertEqual(frames[0].address, "doorbell_300_0_01234567")
+        self.assertEqual(frames[0].command, "89ABCDEF")

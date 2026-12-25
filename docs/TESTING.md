@@ -46,10 +46,14 @@ The suite uses standard-library `unittest` and a small package bootstrap in `tes
 | --- | --- |
 | `test_message.py` | `MS`/`MU`/`MC` parsing, strict errors, event metadata, and shared ESPHome fixtures. |
 | `test_protocol_engine.py` | Clock/tolerance matching, declarative demodulation, registry order, and ambiguity resolution. |
-| `test_itv1.py` | Registry-backed ITv1/PT2262/EV1527, overflow captures, repeated frames, FreeTec, Protocol 41, and protocol-0 fallback behavior. |
+| `test_itv1.py` | Registry-backed ITv1/PT2262/EV1527 decoding, overflow captures, repeated frames, and rejection cases. |
+| `test_protocol_fallback.py` | Optional protocol-0 generic fallback captures and sync-free fallback behavior. |
+| `test_protocol_32_1.py` | FreeTec protocol 32.1 reference decoding and generic-capture rejection. |
+| `test_protocol_41.py` | Protocol 41 decoding, overflow rejection, and length validation. |
 | `test_weather0_1_engine.py` | Weather 0.1 frame decoding, lengths, rejection, and stable identity hooks. |
+| `test_weather0_1.py` | Weather 0.1 live capture and payload interpretation. |
 | `test_weather0_4_engine.py` | Weather 0.4 frame decoding, lengths, deduplication, and stable identity hooks. |
-| `test_weather0_4.py` | Weather 0.1/0.4 payload decoding, reference captures, lengths, and negative values. |
+| `test_weather0_4.py` | Weather 0.4 payload decoding, reference behavior, lengths, and negative values. |
 | `test_receiver.py` | Gateway routing, frequency behavior, deduplication, registry decoding, and payload/event dispatch. |
 | `test_learning.py` | Learning windows, candidate handling, approvals, reload signatures, diagnostics, and scoped devices. |
 | `test_overflow_learning.py` | Generic fallback behavior for an overflowed live capture. |
