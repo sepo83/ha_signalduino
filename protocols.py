@@ -13,6 +13,7 @@ try:
     from .weather0_1 import weather0_1_device_identity
     from .weather0_4 import weather0_4_device_identity
     from .protocol_model import ProtocolSpec
+    from .learning import learning_is_active
 except ImportError:  # pragma: no cover - direct unit-test imports
     from itv1 import (
         doorbell41_device_identity,
@@ -24,6 +25,7 @@ except ImportError:  # pragma: no cover - direct unit-test imports
     from weather0_1 import weather0_1_device_identity
     from weather0_4 import weather0_4_device_identity
     from protocol_model import ProtocolSpec
+    from learning import learning_is_active
 
 PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
     "0": ProtocolSpec(
@@ -201,16 +203,6 @@ def format_frame_address(encoding: str, address: str) -> str:
     if encoding == "ev1527":
         return f"{int(address, 2):05X}"
     return address
-
-
-def learning_is_active(runtime: object, now: float) -> bool:
-    """Return whether the timed learning window is currently active."""
-    learning_until = (
-        runtime.get("learning_until", 0.0)
-        if isinstance(runtime, dict)
-        else getattr(runtime, "learning_until", 0.0)
-    )
-    return isinstance(learning_until, (int, float)) and float(learning_until) > now
 
 
 def protocol_name_for_id(protocol_id: str) -> str:

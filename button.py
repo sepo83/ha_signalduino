@@ -12,6 +12,7 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import CONF_LEARNING_DURATION, CONF_SOURCE_ID, DOMAIN
+from .learning import start_learning, stop_learning
 from .notifications import fire_activity
 
 
@@ -56,8 +57,7 @@ class LearningModeButton(ButtonEntity):
         runtime = self._entry.runtime_data
         if self._start:
             duration = int(self._entry.options[CONF_LEARNING_DURATION])
-            runtime.learning_until = monotonic() + duration
-            runtime.notify_learning_listeners()
+            start_learning(runtime, duration, monotonic())
             fire_activity(
                 self.hass,
                 self._entry.entry_id,
@@ -66,11 +66,4 @@ class LearningModeButton(ButtonEntity):
             )
             return
 
-        runtime.learning_until = 0.0
-        runtime.notify_learning_listeners()
-        fire_activity(
-            self.hass,
-            self._entry.entry_id,
-            "learning_ended",
-            reason="manual",
-        )
+        stop_learning(runtime)

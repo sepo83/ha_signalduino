@@ -10,7 +10,13 @@ from device_options import (
     remove_approved_device,
 )
 from diagnostics import ms_diagnostics, reception_diagnostics
-from models import SignalDuinoRuntimeData
+from learning import (
+    expire_learning,
+    process_decoded_frame,
+    start_learning,
+    stop_learning,
+)
+from models import DecodedFrame, SignalDuinoRuntimeData
 from protocols import (
     DEFAULT_PROTOCOL_IDS,
     PROTOCOL_REGISTRY,
@@ -233,6 +239,70 @@ class LearningMetadataTests(unittest.TestCase):
                 approved, "unknown", "weather0.4", "1" * 32
             )
         )
+
+    def test_learning_runtime_transitions_notify_listeners_once(self) -> None:
+        runtime = SignalDuinoRuntimeData()
+        notifications = []
+        runtime.learning_listeners.add(lambda: notifications.append("changed"))
+
+        self.assertEqual(start_learning(runtime, 30, 10), 40)
+        self.assertFalse(expire_learning(runtime, 39))
+        self.assertTrue(expire_learning(runtime, 40))
+        self.assertFalse(stop_learning(runtime))
+        self.assertEqual(notifications, ["changed", "changed"])
+
+    def test_unknown_frame_is_candidate_only_during_learning(self) -> None:
+        frame = DecodedFrame(
+            protocol_id="3",
+            encoding="ev1527",
+            bits="0" * 24,
+            address="0" * 20,
+            command="0000",
+        )
+        options = {"approved_devices": {}, "pending_devices": {}}
+
+        ignored = process_decoded_frame(
+            frame, options, SignalDuinoRuntimeData(), 10
+        )
+        self.assertEqual(ignored.disposition, "ignored")
+
+        runtime = SignalDuinoRuntimeData(learning_until=20)
+        candidate = process_decoded_frame(frame, options, runtime, 10)
+        self.assertEqual(candidate.disposition, "candidate")
+        self.assertTrue(candidate.is_new_candidate)
+        assert candidate.updated_options is not None
+        self.assertIn(frame.device_key, candidate.updated_options["pending_devices"])
+
+        repeated = process_decoded_frame(
+            frame, candidate.updated_options, runtime, 11
+        )
+        self.assertEqual(repeated.disposition, "candidate")
+        self.assertFalse(repeated.is_new_candidate)
+
+    def test_approved_frame_uses_legacy_compatible_match(self) -> None:
+        frame = DecodedFrame(
+            protocol_id="0.4",
+            encoding="weather0.4",
+            bits="01011111" + "0" * 24,
+            address="P0.4#01011111",
+            command="0" * 32,
+        )
+        options = {
+            "approved_devices": {
+                "legacy": {
+                    "encoding": "weather0.4",
+                    "address": "P0.4#01011111",
+                }
+            },
+            "pending_devices": {},
+        }
+
+        decision = process_decoded_frame(
+            frame, options, SignalDuinoRuntimeData(), 10
+        )
+
+        self.assertEqual(decision.disposition, "approved")
+        self.assertEqual(decision.matched_device_key, "legacy")
 
 
 if __name__ == "__main__":

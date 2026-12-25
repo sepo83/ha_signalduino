@@ -27,6 +27,7 @@ from .const import CONF_APPROVED_DEVICES, CONF_SOURCE_ID, DOMAIN
 from .itv1 import Weather0_1Reading, Weather0_4Reading, decode_weather0_1_payload, decode_weather0_4_payload
 from .notifications import fire_activity
 from .device_options import gateway_device_identifier
+from .learning import expire_learning
 
 
 async def async_setup_entry(
@@ -103,15 +104,13 @@ class LearningTimeRemainingSensor(SensorEntity):
 
     @callback
     def _update_remaining_time(self, now=None) -> None:
-        learning_until = self._entry.runtime_data.learning_until
-        if learning_until > 0.0 and learning_until <= monotonic():
-            self._entry.runtime_data.learning_until = 0.0
-            fire_activity(
-                self.hass,
-                self._entry.entry_id,
-                "learning_ended",
-                reason="timeout",
-            )
+        if expire_learning(self._entry.runtime_data, monotonic()):
+             fire_activity(
+                 self.hass,
+                 self._entry.entry_id,
+                 "learning_ended",
+                 reason="timeout",
+             )
         self.async_write_ha_state()
 
 

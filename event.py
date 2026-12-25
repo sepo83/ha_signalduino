@@ -15,7 +15,6 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
     CONF_APPROVED_DEVICES,
-    CONF_PENDING_DEVICES,
     CONF_PROTOCOL_WHITELIST,
     CONF_SOURCE_ID,
     DOMAIN,
@@ -32,15 +31,14 @@ from .receiver import (
 )
 from .notifications import ACTIVITY_EVENT, notify_candidate
 from .diagnostics import ms_diagnostics
+from .learning import learning_is_active, process_decoded_frame
 from .protocols import (
     format_frame_address,
-    learning_is_active,
     protocol_id_for_encoding,
     protocol_name_for_id,
 )
 from .device_options import (
     gateway_device_identifier,
-    matching_approved_device_key,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -49,15 +47,6 @@ PARALLEL_UPDATES = 0
 
 def _display_address(frame: DecodedFrame) -> str:
     return format_frame_address(frame.encoding, frame.address)
-
-
-def _matching_device_key(
-    frame: DecodedFrame, devices: dict[str, dict]
-) -> str | None:
-    """Find a device by canonical key or legacy weather sensor identity."""
-    return matching_approved_device_key(
-        devices, frame.device_key, frame.encoding, frame.bits
-    )
 
 
 def _record_rf_diagnostics(hass: HomeAssistant, entry: ConfigEntry, **changes) -> None:
@@ -131,8 +120,6 @@ async def async_setup_entry(
 
         options = entry.options
         whitelist = set(options.get(CONF_PROTOCOL_WHITELIST, []))
-        approved = dict(options.get(CONF_APPROVED_DEVICES, {}))
-        pending = dict(options.get(CONF_PENDING_DEVICES, {}))
         now = monotonic()
         learning_active = learning_is_active(entry.runtime_data, now)
 
@@ -158,29 +145,19 @@ async def async_setup_entry(
                 )
                 continue
 
-            matched_device_key = _matching_device_key(frame, approved)
-            device = approved.get(matched_device_key) if matched_device_key else None
-            if device is None:
-                if not learning_active:
-                    continue
+            decision = process_decoded_frame(
+                frame, options, entry.runtime_data, now
+            )
+            if decision.disposition == "ignored":
+                continue
 
-                is_new_candidate = frame.device_key not in pending
-                pending[frame.device_key] = {
-                    "protocol_id": protocol_id,
-                    "encoding": frame.encoding,
-                    "address": frame.address,
-                    "command": frame.command,
-                    "raw_bits": frame.bits,
-                    "name": None,
-                    "role": None,
-                    "area_id": None,
-                }
-                updated_options = dict(options)
-                updated_options[CONF_PENDING_DEVICES] = pending
+            matched_device_key = decision.matched_device_key
+            if decision.disposition == "candidate":
+                assert decision.updated_options is not None
                 hass.config_entries.async_update_entry(
-                    entry, options=updated_options
+                    entry, options=decision.updated_options
                 )
-                if is_new_candidate:
+                if decision.is_new_candidate:
                     notify_candidate(
                         hass,
                         entry.entry_id,

@@ -374,12 +374,12 @@ Status: `IN_PROGRESS`
 
 - [x] `receiver.py` für Gateway-Routing und Pipeline einführen.
 - [x] Konkrete Protokolllogik vollständig aus `event.py` entfernen.
-- [ ] `learning.py` für Lernfenster und Kandidaten einführen.
+- [x] `learning.py` für Lernfenster und Kandidaten einführen.
 - [ ] Deduplizierung pro Gateway und Nachrichtentyp definieren.
 - [ ] Payload-Auswertung von Entity-Aktualisierung trennen.
 - [ ] Geräte-, Sensor- und Event-Pfade unabhängig testen.
 
-**Stand 2026-12-25:** `receiver.py` routet Events anhand der `source_id`, parst und dekodiert sie über die Registry-Priorität. `event.py` enthält weder konkrete Decoder noch protokollspezifische Payload-Zweige; Payload-Hooks werden generisch über das Receiver-Modul ausgewertet. Der optionale Protokoll-0-Fallback bleibt in der Receiver-Schicht. Die bestehende Decoder-Priorität, insbesondere Wetter 0.4 vor 0.1, ist explizit festgelegt. 84 Python-Tests sind grün. Als Nächstes wird die Lernfenster- und Kandidatenlogik nach `learning.py` ausgelagert.
+**Stand 2026-12-25:** `receiver.py` routet Events anhand der `source_id`, parst und dekodiert sie über die Registry-Priorität. `event.py` enthält weder konkrete Decoder noch protokollspezifische Payload-Zweige; Payload-Hooks werden generisch über das Receiver-Modul ausgewertet. Der optionale Protokoll-0-Fallback bleibt in der Receiver-Schicht. Die bestehende Decoder-Priorität, insbesondere Wetter 0.4 vor 0.1, ist explizit festgelegt. 87 Python-Tests sind grün. `learning.py` kapselt Lernfensterzustände, Ablauf, Legacy-Geräteabgleich und Kandidatenpersistenz; `event.py`, `switch.py`, `sensor.py` und der Altpfad `button.py` verwenden diese gemeinsame Logik. `protocols.py` erhält die alte Lern-Hilfsfunktion nur als Kompatibilitätsimport. Als Nächstes wird die Deduplizierung pro Gateway und Nachrichtentyp definiert.
 
 **Akzeptanz:** `event.py` kennt keinen konkreten Protokollnamen oder Decoder.
 

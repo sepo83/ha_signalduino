@@ -10,6 +10,7 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import CONF_LEARNING_DURATION, CONF_SOURCE_ID, DOMAIN
+from .learning import start_learning, stop_learning
 from .notifications import fire_activity
 
 
@@ -65,8 +66,7 @@ class LearningModeSwitch(SwitchEntity):
 
     async def async_turn_on(self, **kwargs) -> None:
         duration = int(self._entry.options[CONF_LEARNING_DURATION])
-        self._entry.runtime_data.learning_until = monotonic() + duration
-        self._entry.runtime_data.notify_learning_listeners()
+        start_learning(self._entry.runtime_data, duration, monotonic())
 
         fire_activity(
             self.hass,
@@ -76,4 +76,9 @@ class LearningModeSwitch(SwitchEntity):
         )
 
     async def async_turn_off(self, **kwargs) -> None:
-        self._entry.runtime_data.learning_until = 0.0
+        stop_learning(self._entry.runtime_data)
+        fire_activity(
+            self.hass,
+            self._entry.entry_id,
+            "learning_stopped",
+        )
