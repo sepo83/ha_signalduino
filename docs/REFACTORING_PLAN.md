@@ -462,9 +462,10 @@ Status: `IN_PROGRESS`
   - Die englische Dokumentation beschreibt Datenfluss, ESPHome-Grenze, Gateway-Routing, Runtime, Registry/Engine, Lern- und Freigabepfade, Entities, Migrationen, Diagnose sowie aktuelle Grenzen und Erweiterungsregeln.
 - [x] `ESPHOME.md` erstellen.
   - Die englische Gateway-Anleitung beschreibt Hardware, Verdrahtung, gemeinsame und frequenzspezifische YAML-Konfigurationen, Secrets, Formatter, Eventvertrag, Tuning, Inbetriebnahme, Validierung, TX-Grenze und Fehlerbehebung.
-- [ ] `MESSAGE_FORMATS.md` für `MS`/`MU`/`MC` erstellen.
+- [x] `MESSAGE_FORMATS.md` für `MS`/`MU`/`MC` erstellen.
+  - Die englische Referenz trennt Event-Hülle und Serialformat, dokumentiert `MS` vollständig, grenzt den derzeit nur modellierten `MU`-/`MC`-Status ab und beschreibt Parserregeln, Fehlercodes sowie Kompatibilitätsfixtures.
 - [ ] `PROTOCOLS.md` mit Copy-and-Paste-Anleitung erstellen.
-- [x] `MULTI_GATEWAY.md` erstellen.
+- [ ] `MULTI_GATEWAY.md` erstellen.
   - Die Dokumentation ist auf Englisch verfasst und beschreibt Isolation, Routing, Frequenzpriorisierung sowie die bewusst deaktivierte zukünftige Cross-Gateway-Deduplizierung.
 - [ ] `TESTING.md` erstellen.
 - [ ] `ROADMAP.md` erstellen und diese Datei synchron halten.
