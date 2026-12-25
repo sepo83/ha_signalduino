@@ -113,7 +113,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     runtime = SignalDuinoRuntimeData()
     if isinstance(existing_runtime, SignalDuinoRuntimeData):
         runtime.learning_until = existing_runtime.learning_until
-        runtime.payload_readings = existing_runtime.weather_readings
+        runtime.payload_readings = existing_runtime.payload_readings
         runtime.rf_diagnostics = existing_runtime.rf_diagnostics
     runtime.reload_signature = _reload_signature(entry)
     entry.runtime_data = runtime

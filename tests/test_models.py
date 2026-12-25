@@ -121,10 +121,10 @@ class SignalDuinoModelTests(unittest.TestCase):
         first = SignalDuinoRuntimeData()
         second = SignalDuinoRuntimeData()
 
-        first.weather_readings["sender"] = object()
+        first.payload_readings["sender"] = object()
         first.learning_listeners.add(lambda: None)
 
-        self.assertNotIn("sender", second.weather_readings)
+        self.assertNotIn("sender", second.payload_readings)
         self.assertFalse(second.learning_listeners)
 
     def test_runtime_dispatches_decoded_payloads(self) -> None:
@@ -138,7 +138,6 @@ class SignalDuinoModelTests(unittest.TestCase):
         runtime.publish_payload("weather", payload)
 
         self.assertIs(runtime.payload_readings["weather"], payload)
-        self.assertIs(runtime.weather_readings["weather"], payload)
         self.assertEqual(observed, [("weather", payload)])
 
 

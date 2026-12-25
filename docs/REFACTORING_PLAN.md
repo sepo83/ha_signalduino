@@ -566,7 +566,7 @@ Mit der bestätigten Neuinstallation können Altformate und reine Kompatibilitä
    - Direkte Testimport-Fallbacks mit `try/except ImportError` aus Produktionsmodulen entfernen, sofern sie nur Top-Level-Testimports ermöglichen.
    - Tests über einen eindeutigen Paket- beziehungsweise Pfadkontext importieren, damit echte Importfehler nicht durch einen Fallback maskiert werden.
    - Relative Imports in Produktions- und Entity-Modulen als verbindlichen Standard dokumentieren.
-3. [ ] Bewusst veraltete Runtime-Kompatibilität entfernen.
+3. [x] Bewusst veraltete Runtime-Kompatibilität entfernen.
    - `weather_listeners` und `weather_readings` aus `SignalDuinoRuntimeData` entfernen.
    - Alle verbliebenen Aufrufer auf `payload_listeners` und `payload_readings` umstellen.
    - `__init__.py` nur noch über die aktuellen typisierten Runtime-Felder migrieren.
@@ -721,3 +721,5 @@ Jede Agent- oder Entwicklungssession muss:
 - Phase 10 ist abgeschlossen: Der historische `itv1.py`-Sammelpfad wurde fachlich aufgeteilt und entfernt.
 - Phase 11 ist in Bearbeitung: Tote Legacy-, Import-, Runtime- und Persistenzpfade werden mit bestätigter Neuinstallationsgrenze entfernt.
 - Phase 12 führt danach das dokumentierte Delta-Review gegen Baseline `2bb55c03e438021289037a62048ed96860945901` durch. Die Integration wird ab Phase 10 als bewusst frische Installation behandelt. Davon getrennt bleiben die ausdrücklich dokumentierten späteren beziehungsweise hardwareabhängigen Meilensteine offen.
+
+**Stand 2026-12-25:** Die Phasen 0 bis 10 sind abgeschlossen. Phase 10 entfernte `itv1.py`; 118 aktuelle Python-Tests sind grün. Beide ESPHome-Konfigurationsvalidierungen sind aus der vorherigen Phase weiterhin erfolgreich. Phase 11 ist `IN_PROGRESS`; Konstanten-, Bezeichner-, Import- und Runtime-Alias-Bereinigung sind abgeschlossen. Als Nächstes werden Persistenz- und Registry-Altpfade entfernt. Phase 12 (`NOT_STARTED`) führt danach das dokumentierte Delta-Review gegen Baseline `2bb55c03e438021289037a62048ed96860945901` durch. Die Integration wird ab Phase 10 als bewusst frische Installation behandelt. Davon getrennt bleiben die ausdrücklich dokumentierten späteren beziehungsweise hardwareabhängigen Meilensteine offen.

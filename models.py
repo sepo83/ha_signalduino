@@ -160,8 +160,7 @@ class ApprovedDevice(CandidateDevice):
 
 LearningListener = Callable[[], None]
 DiagnosticsListener = Callable[[], None]
-WeatherListener = Callable[[str, Any], None]
-PayloadListener = WeatherListener
+PayloadListener = Callable[[str, Any], None]
 
 
 @dataclass(slots=True)
@@ -196,17 +195,6 @@ class SignalDuinoRuntimeData:
         self.payload_readings[device_key] = payload
         for listener in tuple(self.payload_listeners):
             listener(device_key, payload)
-
-    @property
-    def weather_listeners(self) -> set[PayloadListener]:
-        """Compatibility alias for payload listeners."""
-        return self.payload_listeners
-
-    @property
-    def weather_readings(self) -> dict[str, Any]:
-        """Compatibility alias for payload readings."""
-        return self.payload_readings
-
 
 @dataclass(frozen=True, slots=True)
 class ReceptionDiagnostics:
