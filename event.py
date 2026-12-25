@@ -23,21 +23,13 @@ from .const import (
     EVENT_TYPE_BUTTON_PRESSED,
     REPEAT_WINDOW_SECONDS,
 )
-from .itv1 import (
-    IntertechnoFrame,
-    decode_doorbell_ms,
-    decode_itv1_ms,
-    decode_doorbell41_ms,
-    decode_freetec32_1_ms,
+from .models import DecodedFrame
+from .errors import SignalDuinoError, UnsupportedMessageTypeError
+from .receiver import (
+    decode_frame_payload,
+    frame_has_payload_decoder,
+    receive_signalduino_event,
 )
-from .weather0_1 import decode_weather0_1_ms
-from .weather0_4 import decode_weather0_4_ms
-from .itv1 import (
-    decode_weather0_1_payload,
-    decode_weather0_4_payload,
-)
-from .errors import SignalDuinoError
-from .message import parse_signalduino_event_strict
 from .notifications import ACTIVITY_EVENT, notify_candidate
 from .diagnostics import ms_diagnostics
 from .protocols import (
@@ -55,12 +47,12 @@ _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
 
 
-def _display_address(frame: IntertechnoFrame) -> str:
+def _display_address(frame: DecodedFrame) -> str:
     return format_frame_address(frame.encoding, frame.address)
 
 
 def _matching_device_key(
-    frame: IntertechnoFrame, devices: dict[str, dict]
+    frame: DecodedFrame, devices: dict[str, dict]
 ) -> str | None:
     """Find a device by canonical key or legacy weather sensor identity."""
     return matching_approved_device_key(
@@ -86,11 +78,21 @@ async def async_setup_entry(
     initial_entities: list[EventEntity] = [GatewayActivityEvent(entry)]
     for device_key, device in approved.items():
         encoding = str(device.get("encoding") or "unknown")
-        if encoding in {"weather0.1", "weather0.4"}:
-            continue
         address = str(device.get("address") or "")
         command = str(device.get("command") or "")
-        frame = IntertechnoFrame(bits="", encoding=encoding, address=address, command=command)
+        protocol_id = str(
+            device.get("protocol_id") or protocol_id_for_encoding(encoding)
+        )
+        frame = DecodedFrame(
+            protocol_id=protocol_id,
+            bits="",
+            encoding=encoding,
+            address=address,
+            command=command,
+        )
+        if frame_has_payload_decoder(frame):
+            continue
+
         entity = IntertechnoButtonEvent(entry, frame, device)
         entities[device_key] = entity
         initial_entities.append(entity)
@@ -100,34 +102,25 @@ async def async_setup_entry(
     @callback
     def handle_signal(event: Event) -> None:
         event_data = event.data
-        if event_data.get("source_id") != entry.data[CONF_SOURCE_ID]:
-            return
-
         message = event_data.get("message")
         try:
-            parsed_message = parse_signalduino_event_strict(event_data)
+            reception = receive_signalduino_event(
+                event_data, entry.data[CONF_SOURCE_ID]
+            )
+        except UnsupportedMessageTypeError as err:
+            _LOGGER.debug("Ignoring unsupported SignalDuino event: %s (%s)", event_data, err.code)
+            return
         except SignalDuinoError as err:
             _LOGGER.debug("Ignoring malformed SignalDuino event payload: %s", event_data)
             diagnostics = ms_diagnostics(message)
             diagnostics["last_error"] = err.code
             _record_rf_diagnostics(hass, entry, **diagnostics)
             return
-        if parsed_message.message_type.value != "MS":
-            _LOGGER.debug("Ignoring unsupported SignalDuino message type: %s", event_data)
+        if reception is None:
             return
-        message = parsed_message.raw
 
-        frames = decode_itv1_ms(message)
-        if not frames:
-            frames = decode_freetec32_1_ms(message)
-        if not frames:
-            frames = decode_doorbell41_ms(message)
-        if not frames:
-            frames = decode_weather0_4_ms(message)
-        if not frames:
-            frames = decode_weather0_1_ms(message)
-        if not frames:
-            frames = decode_doorbell_ms(message)
+        message = reception.message.raw
+        frames = reception.frames
         if not frames:
             _LOGGER.warning("SignalDuino MS frame not decoded: %s", message)
             diagnostics = ms_diagnostics(message)
@@ -144,7 +137,7 @@ async def async_setup_entry(
         learning_active = learning_is_active(entry.runtime_data, now)
 
         for frame in frames:
-            protocol_id = protocol_id_for_encoding(frame.encoding)
+            protocol_id = frame.protocol_id
             if protocol_id not in whitelist:
                 _record_rf_diagnostics(
                     hass,
@@ -221,12 +214,8 @@ async def async_setup_entry(
                 },
             )
 
-            if frame.encoding in {"weather0.1", "weather0.4"}:
-                reading = (
-                    decode_weather0_1_payload(frame.bits)
-                    if frame.encoding == "weather0.1"
-                    else decode_weather0_4_payload(frame.bits)
-                )
+            if frame_has_payload_decoder(frame):
+                reading = decode_frame_payload(frame)
                 if reading is not None:
                     update_key = matched_device_key or frame.device_key
                     entry.runtime_data.weather_readings[update_key] = reading
@@ -258,7 +247,7 @@ class IntertechnoButtonEvent(EventEntity):
     def __init__(
         self,
         entry: ConfigEntry,
-        first_frame: IntertechnoFrame,
+        first_frame: DecodedFrame,
         device: dict[str, str | None],
     ) -> None:
         self._attr_unique_id = (
@@ -307,7 +296,7 @@ class IntertechnoButtonEvent(EventEntity):
                     f"(protocol {self._protocol_id})"
                 ),
             )
-        self._pending_frames: list[IntertechnoFrame] = []
+        self._pending_frames: list[DecodedFrame] = []
         self._added = False
         self._last_frame_bits: str | None = None
         self._last_frame_time = 0.0
@@ -332,12 +321,12 @@ class IntertechnoButtonEvent(EventEntity):
                 )
 
     @callback
-    def queue_frame(self, frame: IntertechnoFrame) -> None:
+    def queue_frame(self, frame: DecodedFrame) -> None:
         """Hold the initial event until Home Assistant has added the entity."""
         self._pending_frames.append(frame)
 
     @callback
-    def publish_frame(self, frame: IntertechnoFrame) -> None:
+    def publish_frame(self, frame: DecodedFrame) -> None:
         """Fire a deduplicated button event with its decoded code."""
         if not self._added:
             self.queue_frame(frame)

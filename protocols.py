@@ -66,7 +66,7 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         length_max=36,
         development_status="experimental",
         recommended_roles=("weather",),
-        decoder_priority=200,
+        decoder_priority=190,
         payload_decoder=decode_weather0_4_payload,
         device_identity=weather0_4_device_identity,
     ),

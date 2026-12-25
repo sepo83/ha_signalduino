@@ -311,7 +311,7 @@ Status: `IN_PROGRESS`
 
 ### Phase 3 — Protokoll-Registry und generische Engine
 
-Status: `IN_PROGRESS`
+Status: `DONE`
 
 - [x] `ProtocolSpec` mit RFFHEM-relevanten Feldern erstellen.
   - `protocol_model.py` modelliert RFFHEM-Muster, Timing-, Framing-, Status- und Hook-Felder.
@@ -370,14 +370,16 @@ Je Protokoll:
 
 ### Phase 5 — Empfang, Lernen und Geräteverarbeitung entkoppeln
 
-Status: `NOT_STARTED`
+Status: `IN_PROGRESS`
 
-- [ ] `receiver.py` für Gateway-Routing und Pipeline einführen.
-- [ ] Konkrete Protokolllogik vollständig aus `event.py` entfernen.
+- [x] `receiver.py` für Gateway-Routing und Pipeline einführen.
+- [x] Konkrete Protokolllogik vollständig aus `event.py` entfernen.
 - [ ] `learning.py` für Lernfenster und Kandidaten einführen.
 - [ ] Deduplizierung pro Gateway und Nachrichtentyp definieren.
 - [ ] Payload-Auswertung von Entity-Aktualisierung trennen.
 - [ ] Geräte-, Sensor- und Event-Pfade unabhängig testen.
+
+**Stand 2026-12-25:** `receiver.py` routet Events anhand der `source_id`, parst und dekodiert sie über die Registry-Priorität. `event.py` enthält weder konkrete Decoder noch protokollspezifische Payload-Zweige; Payload-Hooks werden generisch über das Receiver-Modul ausgewertet. Der optionale Protokoll-0-Fallback bleibt in der Receiver-Schicht. Die bestehende Decoder-Priorität, insbesondere Wetter 0.4 vor 0.1, ist explizit festgelegt. 84 Python-Tests sind grün. Als Nächstes wird die Lernfenster- und Kandidatenlogik nach `learning.py` ausgelagert.
 
 **Akzeptanz:** `event.py` kennt keinen konkreten Protokollnamen oder Decoder.
 
