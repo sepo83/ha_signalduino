@@ -423,6 +423,34 @@ Status: `NOT_STARTED`
 
 **Akzeptanz:** Neue Sessions können ohne historische Chatkontexte Architektur, Status und nächste Arbeitsschritte erfassen.
 
+### Phase 9 — Finales Gesamt-Review
+
+Status: `NOT_STARTED`
+
+Diese Phase beginnt erst nach Abschluss aller vorherigen Phasen und ist der verbindliche letzte Schritt des Refactorings.
+
+1. [ ] Gesamtes Refactoring systematisch reviewen.
+   - Architektur, Datenfluss, Kompatibilität und Migrationen gegen die Ziele und Designgrundsätze dieses Plans prüfen.
+   - Alle offenen Risiken, Abweichungen, unbeabsichtigten Altpfade, Dokumentationslücken und unerledigten `TODO`-Marker erfassen.
+   - Tests, Runtime- und ESPHome-Pfade als Einheit betrachten, nicht nur einzelne Teilmodule prüfen.
+2. [ ] Findings vollständig sammeln und dokumentieren, bevor Korrekturen beginnen.
+   - Befunde in `docs/FINAL_REVIEW.md` mit eindeutiger ID, Schweregrad, betroffener Komponente, Beobachtung, Reproduktion und Akzeptanzkriterium festhalten.
+   - Keine Findings während der Sammelphase direkt beheben; größere Folgearbeiten werden als priorisierte Arbeitseinheiten dokumentiert.
+3. [ ] Findings priorisieren und einen bestätigten Abarbeitungsplan erstellen.
+   - Kritische und migrationsrelevante Befunde zuerst behandeln.
+   - Bewusst akzeptierte Befunde oder spätere Erweiterungen getrennt als begründete Entscheidung dokumentieren.
+4. [ ] Bestätigte Findings einzeln und testgetrieben abarbeiten.
+   - Pro Finding Regressionstest, Korrektur, Validierung und aktualisierten Status dokumentieren.
+   - Keine neue Review-Runde mit ungeprüften Mischänderungen zusammenfassen.
+5. [ ] Abschlussprüfung und Freigabe dokumentieren.
+   - Vollständige Python-Testbasis und verfügbare ESPHome-Builds beziehungsweise -Tests ausführen.
+   - Status aller Findings, verbleibende Risiken und die Freigabeentscheidung in `docs/FINAL_REVIEW.md` festhalten.
+   - Plan, Dokumentation und Implementierungsstand synchronisieren.
+
+**Akzeptanz:** Alle Findings sind zunächst vollständig dokumentiert. Danach ist jedes Finding entweder verifiziert behoben oder mit nachvollziehbarer Begründung akzeptiert oder verschoben. Kritische oder migrationsrelevante Findings bleiben vor Abschluss nicht offen. Der finale Dokumentations-, Test- und Implementierungsstand ist konsistent.
+
+**Wichtiger Ablauf:** Review und Finding-Erfassung sind von der Abarbeitung getrennt. Erst wenn die Findings dokumentiert und priorisiert sind, dürfen die zugehörigen Korrekturen umgesetzt werden.
+
 ## 9. Vorgehen pro Protokoll
 
 Beim Hinzufügen eines Protokolls genau in dieser Reihenfolge:
