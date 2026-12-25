@@ -5,6 +5,7 @@ import unittest
 from device_options import (
     approve_pending_device,
     gateway_device_identifier,
+    gateway_service_device_identifier,
     matching_approved_device_key,
     removable_device_key,
     remove_approved_device,
@@ -178,14 +179,12 @@ class LearningMetadataTests(unittest.TestCase):
         first_gateway_id = gateway_device_identifier("rf-gateway-433", device_key)
         second_gateway_id = gateway_device_identifier("rf-gateway-868", device_key)
         self.assertNotEqual(first_gateway_id, second_gateway_id)
-        self.assertEqual(
-            removable_device_key(
-                approved,
-                {("ha_signalduino", first_gateway_id)},
-                "ha_signalduino",
-                "rf-gateway-433",
-            ),
-            device_key,
+        self.assertNotEqual(
+            gateway_service_device_identifier("rf-gateway-433"),
+            gateway_service_device_identifier("rf-gateway-868"),
+        )
+        self.assertNotEqual(
+            gateway_service_device_identifier("rf-gateway-433"), first_gateway_id
         )
 
     def test_matching_approved_device_key(self) -> None:

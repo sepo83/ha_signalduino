@@ -1,0 +1,43 @@
+"""Shared Home Assistant device metadata for gateways and learned senders."""
+
+from __future__ import annotations
+
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+
+from ..const import DOMAIN
+from ..device_options import (
+    gateway_device_identifier,
+    gateway_service_device_identifier,
+)
+
+
+MANUFACTURER = "SignalDuino"
+GATEWAY_MODEL = "SignalDuino Gateway"
+
+
+def gateway_device_info(source_id: str) -> DeviceInfo:
+    """Build DeviceInfo for a gateway represented as a service device."""
+    return DeviceInfo(
+        entry_type=DeviceEntryType.SERVICE,
+        identifiers={(DOMAIN, gateway_service_device_identifier(source_id))},
+        name=f"SignalDuino {source_id}",
+        manufacturer=MANUFACTURER,
+        model=GATEWAY_MODEL,
+    )
+
+
+def sender_device_info(
+    source_id: str,
+    device_key: str,
+    *,
+    name: str,
+    model: str,
+) -> DeviceInfo:
+    """Build gateway-scoped DeviceInfo for an approved sender."""
+    return DeviceInfo(
+        identifiers={(DOMAIN, gateway_device_identifier(source_id, device_key))},
+        name=name,
+        manufacturer=MANUFACTURER,
+        model=model,
+        via_device=(DOMAIN, gateway_service_device_identifier(source_id)),
+    )

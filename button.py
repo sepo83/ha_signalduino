@@ -8,12 +8,12 @@ from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import CONF_LEARNING_DURATION, CONF_SOURCE_ID, DOMAIN
+from .const import CONF_LEARNING_DURATION, CONF_SOURCE_ID
 from .learning import start_learning, stop_learning
 from .notifications import fire_activity
+from .entities.device_info import gateway_device_info
 
 
 async def async_setup_entry(
@@ -44,13 +44,7 @@ class LearningModeButton(ButtonEntity):
         self._attr_unique_id = f"{entry.entry_id}_learning_{action}"
         self._attr_translation_key = f"learning_{action}"
         self._attr_icon = "mdi:account-search" if start else "mdi:account-cancel"
-        self._attr_device_info = DeviceInfo(
-            entry_type=DeviceEntryType.SERVICE,
-            identifiers={(DOMAIN, f"gateway_{entry.data[CONF_SOURCE_ID]}")},
-            name=f"SignalDuino {entry.data[CONF_SOURCE_ID]}",
-            manufacturer="SignalDuino",
-            model="SignalDuino Gateway",
-        )
+        self._attr_device_info = gateway_device_info(entry.data[CONF_SOURCE_ID])
 
     async def async_press(self) -> None:
         """Toggle the bounded learning window and notify the user."""

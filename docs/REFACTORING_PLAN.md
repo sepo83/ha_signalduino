@@ -392,10 +392,14 @@ Status: `IN_PROGRESS`
 
 ### Phase 6 — Home-Assistant-Anpassung
 
-Status: `NOT_STARTED`
+Status: `IN_PROGRESS`
 
-- [ ] Gemeinsame `DeviceInfo`-Erzeugung einführen.
-- [ ] Gateway als Service Device modellieren.
+- [x] Gemeinsame `DeviceInfo`-Erzeugung einführen.
+  - `entities/device_info.py` erzeugt Gateway- und Sender-`DeviceInfo` zentral.
+  - Sender-Devices verwenden konsistent den gateway-bezogenen Identifier und verknüpfen sich über `via_device` mit ihrem Gateway.
+  - Event-Devices nutzen jetzt ebenfalls den scoped Identifier statt des früheren ungescopten Legacy-Identifiers.
+- [x] Gateway als Service Device modellieren.
+  - Alle Gateway-Entities teilen dieselben `DeviceEntryType.SERVICE`-Metadaten.
 - [ ] Sensor-, Event- und Lern-Entities aufteilen.
 - [ ] Platform-Dateien auf schlanke Setups reduzieren.
 - [ ] `button.py` gemäß Phase 0 entfernen oder registrieren.
@@ -403,6 +407,8 @@ Status: `NOT_STARTED`
 - [ ] Gerätebereich weiterhin über Device Registry setzen.
 - [ ] Diagnoseplattform mit redigierten Werten ergänzen.
 - [ ] Übersetzungen über `strings.json`/`translations` konsistent halten.
+
+**Stand 2026-12-25:** Gemeinsame `DeviceInfo`-Erzeugung für Gateway- und Sender-Devices ist implementiert. Gateway-Controls, Diagnose, Aktivitätsereignisse und Learning-Switch verwenden ein gemeinsames Service Device. Sender-Event- und Wettersensor-Entities verwenden konsistente gateway-spezifische Identifier; Event-DeviceInfo wurde dabei von der früheren ungescopten Identität korrigiert. Der gespeicherte Gerätebereich wird beim Event-Setup weiter über die Device Registry angewendet. 95 Python-Tests sind grün. Als Nächstes werden Sensor-, Event- und Lern-Entities beziehungsweise schlanke Platform-Setups weiter aufgeteilt.
 
 **Akzeptanz:** Setup, Reload, Unload, Löschung und Neustart funktionieren pro Gateway stabil.
 

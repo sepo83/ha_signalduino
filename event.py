@@ -40,6 +40,7 @@ from .device_options import (
     approved_device_frame,
     gateway_device_identifier,
 )
+from .entities.device_info import gateway_device_info, sender_device_info
 
 _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
@@ -232,24 +233,25 @@ class IntertechnoButtonEvent(EventEntity):
         self._device_identifier = gateway_device_identifier(
             entry.data[CONF_SOURCE_ID], self._device_key
         )
-        device_identifiers = {(DOMAIN, self._device_identifier)}
+        self._area_id = device.get("area_id")
 
         if self._role == "bell":
             self._attr_translation_key = "doorbell"
             self._attr_device_class = EventDeviceClass.DOORBELL
             self._attr_event_types = ["ring"]
-            self._attr_device_info = DeviceInfo(
-                identifiers={(DOMAIN, first_frame.device_key)},
+            self._attr_device_info = sender_device_info(
+                entry.data[CONF_SOURCE_ID],
+                self._device_key,
                 name=device_name or f"SignalDuino {_display_address(first_frame)}",
-                manufacturer="SignalDuino",
                 model=f"Protocol {self._protocol_id} / {first_frame.encoding}",
             )
         elif self._role == "remote":
             self._attr_translation_key = "remote"
             self._attr_device_class = None
             self._attr_event_types = [EVENT_TYPE_BUTTON_PRESSED]
-            self._attr_device_info = DeviceInfo(
-                identifiers={(DOMAIN, first_frame.device_key)},
+            self._attr_device_info = sender_device_info(
+                entry.data[CONF_SOURCE_ID],
+                self._device_key,
                 name=device_name or f"SignalDuino remote {_display_address(first_frame)}",
                 model=f"{protocol_name_for_id(self._protocol_id)} / {first_frame.encoding} (protocol {self._protocol_id})",
             )
@@ -257,8 +259,9 @@ class IntertechnoButtonEvent(EventEntity):
             self._attr_translation_key = "button"
             self._attr_device_class = EventDeviceClass.BUTTON
             self._attr_event_types = [EVENT_TYPE_BUTTON_PRESSED]
-            self._attr_device_info = DeviceInfo(
-                identifiers={(DOMAIN, first_frame.device_key)},
+            self._attr_device_info = sender_device_info(
+                entry.data[CONF_SOURCE_ID],
+                self._device_key,
                 name=device_name or f"SignalDuino sender {_display_address(first_frame)}",
                 model=(
                     f"{first_frame.encoding.upper()} compatible "
@@ -342,13 +345,7 @@ class GatewayActivityEvent(EventEntity):
     def __init__(self, entry: ConfigEntry) -> None:
         self.hass_entry = entry
         self._attr_unique_id = f"{entry.entry_id}_gateway_activity"
-        self._attr_device_info = DeviceInfo(
-            entry_type=DeviceEntryType.SERVICE,
-            identifiers={(DOMAIN, f"gateway_{entry.data[CONF_SOURCE_ID]}")},
-            name=f"SignalDuino {entry.data[CONF_SOURCE_ID]}",
-            manufacturer="SignalDuino",
-            model="SignalDuino Gateway",
-        )
+        self._attr_device_info = gateway_device_info(entry.data[CONF_SOURCE_ID])
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()

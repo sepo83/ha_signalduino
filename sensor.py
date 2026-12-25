@@ -19,16 +19,16 @@ from homeassistant.const import (
     UnitOfTime,
 )
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
 
-from .const import CONF_APPROVED_DEVICES, CONF_SOURCE_ID, DOMAIN
+from .const import CONF_APPROVED_DEVICES, CONF_SOURCE_ID
 from .itv1 import Weather0_1Reading, Weather0_4Reading
 from .receiver import decode_frame_payload
 from .notifications import fire_activity
-from .device_options import approved_device_frame, gateway_device_identifier
+from .device_options import approved_device_frame
 from .learning import expire_learning
+from .entities.device_info import gateway_device_info, sender_device_info
 
 
 async def async_setup_entry(
@@ -69,13 +69,7 @@ class LearningTimeRemainingSensor(SensorEntity):
         self._attr_unique_id = f"{entry.entry_id}_learning_time_remaining"
         self._attr_translation_key = "learning_time_remaining"
         self._attr_icon = "mdi:timer-sand"
-        self._attr_device_info = DeviceInfo(
-            entry_type=DeviceEntryType.SERVICE,
-            identifiers={(DOMAIN, f"gateway_{entry.data[CONF_SOURCE_ID]}")},
-            name=f"SignalDuino {entry.data[CONF_SOURCE_ID]}",
-            manufacturer="SignalDuino",
-            model="SignalDuino Gateway",
-        )
+        self._attr_device_info = gateway_device_info(entry.data[CONF_SOURCE_ID])
         self._unsub_timer = None
 
     @property
@@ -127,13 +121,7 @@ class RfDiagnosticsSensor(SensorEntity):
         self._kind = kind
         self._attr_unique_id = f"{entry.entry_id}_rf_{kind}"
         self._attr_translation_key = f"rf_{kind}"
-        self._attr_device_info = DeviceInfo(
-            entry_type=DeviceEntryType.SERVICE,
-            identifiers={(DOMAIN, f"gateway_{entry.data[CONF_SOURCE_ID]}")},
-            name=f"SignalDuino {entry.data[CONF_SOURCE_ID]}",
-            manufacturer="SignalDuino",
-            model="SignalDuino Gateway",
-        )
+        self._attr_device_info = gateway_device_info(entry.data[CONF_SOURCE_ID])
         if kind == "quality":
             self._attr_native_unit_of_measurement = PERCENTAGE
             self._attr_state_class = SensorStateClass.MEASUREMENT
@@ -204,17 +192,10 @@ class Weather0_1Sensor(SensorEntity):
             self._reading = decode_frame_payload(frame)
         self._attr_unique_id = f"{entry.entry_id}_{device_key}_{kind}"
         self._attr_translation_key = f"weather_{kind}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={
-                (
-                    DOMAIN,
-                    gateway_device_identifier(
-                        entry.data[CONF_SOURCE_ID], device_key
-                    ),
-                )
-            },
-            name=device.get("name") or device.get("address") or device_key,
-            manufacturer="SignalDuino",
+        self._attr_device_info = sender_device_info(
+            entry.data[CONF_SOURCE_ID],
+            device_key,
+             name=device.get("name") or device.get("address") or device_key,
             model=f"Protocol {device.get('protocol_id', '0.1')} / {device.get('encoding', 'weather')}",
         )
         if kind == "temperature":

@@ -17,6 +17,11 @@ def gateway_device_identifier(source_id: str, device_key: str) -> str:
     return f"sender:{source_id}:{device_key}"
 
 
+def gateway_service_device_identifier(source_id: str) -> str:
+    """Return the registry identifier for a gateway service device."""
+    return f"gateway_{source_id}"
+
+
 def approve_pending_device(
     options: dict[str, Any],
     device_key: str,
