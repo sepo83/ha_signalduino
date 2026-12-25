@@ -573,3 +573,20 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(values["temperature"], 6.1)
         self.assertIsNone(values["humidity"])
         self.assertEqual(values["battery"], "ok")
+
+    async def test_gateway_service_device_cannot_be_removed(self):
+        entry = FakeEntry()
+        entry.runtime_data = self.integration.SignalDuinoRuntimeData()
+        hass = FakeHass()
+        device = SimpleNamespace(
+            identifiers={("ha_signalduino", "gateway_rf-gateway-433")},
+            id="gateway-device-id",
+        )
+        original_options = dict(entry.options)
+
+        self.assertFalse(await self.integration.async_remove_config_entry_device(
+            hass, entry, device
+        ))
+        self.assertEqual(entry.options, original_options)
+        self.assertFalse(hass.config_entries.updated)
+        self.assertFalse(hass.bus.events)

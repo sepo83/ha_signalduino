@@ -91,7 +91,15 @@ async def async_remove_config_entry_device(
     entry: ConfigEntry,
     device_entry: dr.DeviceEntry,
 ) -> bool:
-    """Remove an approved RF device from the integration options."""
+    """Remove only approved RF senders, never the gateway service device."""
+    gateway_identifiers = {
+        identifier
+        for identifier_domain, identifier in device_entry.identifiers
+        if identifier_domain == DOMAIN
+    }
+    if f"gateway_{entry.data[CONF_SOURCE_ID]}" in gateway_identifiers:
+        return False
+
     approved = dict(entry.options.get(CONF_APPROVED_DEVICES, {}))
     removed_key = removable_device_key(
         approved,
