@@ -8,8 +8,10 @@ try:
         freetec32_1_device_identity,
         itv1_device_identity,
         decode_weather0_1_payload,
+        decode_weather0_4_payload,
     )
     from .weather0_1 import weather0_1_device_identity
+    from .weather0_4 import weather0_4_device_identity
     from .protocol_model import ProtocolSpec
 except ImportError:  # pragma: no cover - direct unit-test imports
     from itv1 import (
@@ -17,8 +19,10 @@ except ImportError:  # pragma: no cover - direct unit-test imports
         freetec32_1_device_identity,
         itv1_device_identity,
         decode_weather0_1_payload,
+        decode_weather0_4_payload,
     )
     from weather0_1 import weather0_1_device_identity
+    from weather0_4 import weather0_4_device_identity
     from protocol_model import ProtocolSpec
 
 PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
@@ -63,6 +67,8 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         development_status="experimental",
         recommended_roles=("weather",),
         decoder_priority=200,
+        payload_decoder=decode_weather0_4_payload,
+        device_identity=weather0_4_device_identity,
     ),
     "3": ProtocolSpec(
         id="3",

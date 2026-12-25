@@ -348,21 +348,25 @@ Migration in dieser Reihenfolge:
    - Der Runtime-Empfang verwendet `decode_protocol_frames` mit der deklarativen Registry-Definition; der bisherige Decoder in `itv1.py` bleibt als temporäre Paritätsreferenz erhalten.
    - Payload-Auswertung und Geräteidentität sind als getrennte Registry-Hooks registriert.
    - Live-Capture, alle RFFHEM-Längen 24 bis 32 Bit, unbekannte Muster und stabile Geräteadressen sind gegen den Legacy-Decoder getestet.
-5. [ ] Wetter 0.4
+5. [x] Wetter 0.4
+   - `weather0_4.py` kapselt den Engine-Adapter und den stabilen Geräteidentitätshook.
+   - Der Runtime-Empfang verwendet `decode_protocol_frames` mit der deklarativen Registry-Definition; der bisherige Decoder in `itv1.py` bleibt als temporäre Paritätsreferenz erhalten.
+   - Payload-Auswertung und Geräteidentität sind als getrennte Registry-Hooks registriert.
+   - RFFHEM-Referenzframe, alle Längen 32 bis 36 Bit, unbekannte Muster, Deduplizierung, Overflow-Kompatibilität und stabile Geräteadressen sind gegen den Legacy-Decoder getestet.
 
 Je Protokoll:
 
-- [ ] RFFHEM-Definition dokumentiert übertragen.
-- [ ] Pulsdemodulation vom Sondercode trennen.
-- [ ] Notwendige Post-Demodulation isolieren.
-- [ ] Payload und Geräteidentität separat implementieren.
-- [ ] Alle vorhandenen Captures unverändert übernehmen.
-- [ ] Positiv- und Negativtests ergänzen.
+- [x] RFFHEM-Definition dokumentiert übertragen.
+- [x] Pulsdemodulation vom Sondercode trennen.
+- [x] Notwendige Post-Demodulation isolieren.
+- [x] Payload und Geräteidentität separat implementieren.
+- [x] Alle vorhandenen Captures unverändert übernehmen.
+- [x] Positiv- und Negativtests ergänzen.
 - [ ] Erst nach bestandenen Tests alten Code entfernen.
 
 **Akzeptanz:** Bestehende Ergebnisse bleiben kompatibel; `itv1.py` kann anschließend entfernt werden.
 
-**Stand 2026-12-25:** Protokoll 3 / ITv1, FreeTec 32.1, Protokoll 41 und Wetter 0.1 nutzen die generische Engine mit separaten Geräteidentitätshooks. ITv1-Captures, FreeTec-Referenz, Protokoll-41-Synthetik und Wetter-0.1-Captures sind bitgleich zu den temporär erhaltenen Legacy-Decodern; 74 Tests sind grün. Nächster Schritt ist die Migration von Wetter 0.4.
+**Stand 2026-12-25:** Protokoll 3 / ITv1, FreeTec 32.1, Protokoll 41, Wetter 0.1 und Wetter 0.4 nutzen die generische Engine mit separaten Geräteidentitätshooks. Referenzaufnahmen und Live-Captures sind bitgleich zu den temporär erhaltenen Legacy-Decodern; 80 Tests sind grün. Nächster Schritt innerhalb von Phase 4 ist das kontrollierte Entfernen der durch die Engine ersetzten Legacy-Implementierungen beziehungsweise deren finaler Kompatibilitätswrapping-Entscheidung. Danach beginnt Phase 5 mit `receiver.py` und Gateway-Routing.
 
 ### Phase 5 — Empfang, Lernen und Geräteverarbeitung entkoppeln
 

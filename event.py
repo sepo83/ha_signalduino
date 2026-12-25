@@ -31,9 +31,9 @@ from .itv1 import (
     decode_freetec32_1_ms,
 )
 from .weather0_1 import decode_weather0_1_ms
+from .weather0_4 import decode_weather0_4_ms
 from .itv1 import (
     decode_weather0_1_payload,
-    decode_weather0_4_ms,
     decode_weather0_4_payload,
 )
 from .errors import SignalDuinoError
