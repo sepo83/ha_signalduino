@@ -426,7 +426,7 @@ Status: `DONE`
 
 ### Phase 7 — Multi-Gateway und 868 MHz
 
-Status: `IN_PROGRESS`
+Status: `DONE`
 
 - [x] Config Entry und Flow um Gateway-Frequenz/-Fähigkeiten erweitern.
   - Gateway-`frequency_hz`, RX- und TX-Fähigkeiten sind in `GatewayConfig` und Config-Entry-Daten modelliert.
@@ -442,13 +442,15 @@ Status: `IN_PROGRESS`
   - `signalduino_rx_433.yaml` und `signalduino_rx_868.yaml` parametrisieren die gemeinsame Basis `signalduino_rx.yaml` mit separater `source_id`, Frequenz und Node-Name; `api_encryption_key` wird pro lokalem Gateway-`secrets.yaml` bereitgestellt.
 - [x] Tests für identische Adressen auf mehreren Gateways ergänzen.
   - Gleiche Sender-Keys erzeugen unterschiedliche scoped Device-Identifier und können nicht über den Identifier eines anderen Gateways entfernt werden.
-- [ ] Optionale spätere Cross-Gateway-Deduplizierung nur als separaten Meilenstein entwerfen.
+- [x] Optionale spätere Cross-Gateway-Deduplizierung nur als separaten Meilenstein entwerfen.
+  - `docs/MULTI_GATEWAY.md` hält die aktuelle per-Gateway-Isolation, Identitätsregeln, Frequenzdiagnose und die Voraussetzungen für eine spätere opt-in-Korrelation fest.
+  - Cross-Gateway-Deduplizierung bleibt bis zu diesem separat abzuschließenden Meilenstein deaktiviert.
 
-**Stand 2026-12-25:** Phase 7 ist mit persistierten Gateway-Frequenzen und RX/TX-Fähigkeiten gestartet. `GatewayConfig.from_dict` normalisiert vorhandene Daten, neue Gateways erfassen Frequenz und Fähigkeiten im Config Flow, bestehende Einträge werden bei Setup migrationskompatibel ergänzt. Routing und Deduplizierung bleiben `source_id`-bezogen, sodass gleiche RF-Adressen mehrerer Gateways nicht zusammenlaufen. Decoder- und UI-Protokollreihenfolge priorisieren bekannte Frequenzen, filtern aber weiterhin nicht hart. Frequenzabweichungen zwischen ESPHome-Event und Config Entry werden als Diagnose vermerkt und lokal mit der konfigurierten Frequenz weiterverarbeitet. Explizite Tests belegen, dass identische Senderadressen auf 433- und 868-MHz-Gateways unterschiedliche Registry-Identifier erhalten und getrennt verwaltbar sind. Getrennte, dünne ESPHome-Beispiele für 433,92 und 868,35 MHz teilen eine parametrisierte Basis. 105 Python-Tests sind grün. `esphome config` ist mit temporären, anschließend entfernten Test-Secrets für beide Dateien erfolgreich; ESPHome meldet beide Konfigurationen als gültig und behält lediglich die bekannte GPIO5-Strapping-Warnung bei. Als Nächstes wird Cross-Gateway-Deduplizierung ausdrücklich als bewusst nicht automatische spätere Erweiterung dokumentiert und danach Phase 7 abgeschlossen.
+**Stand 2026-12-25:** Phase 7 ist abgeschlossen. Gateway-Frequenzen und RX/TX-Fähigkeiten sind persistiert, routing- und laufzeitbezogener Zustand bleibt strikt `source_id`-gebunden, und identische RF-Adressen erzeugen auf unterschiedlichen Gateways getrennte Geräte. Frequenzmetadaten priorisieren passende Protokolle, ohne andere Definitionen auszuschließen. Frequenzabweichungen werden diagnostiziert und mit der konfigurierten Gateway-Frequenz verarbeitet. Die 433,92- und 868,35-MHz-ESPHome-Beispiele wurden erfolgreich konfigurationsvalidiert. Cross-Gateway-Deduplizierung ist in `docs/MULTI_GATEWAY.md` ausschließlich als bewusste, opt-in fähige spätere Erweiterung entworfen; im aktuellen Empfangspfad findet keine automatische Zusammenführung statt. 105 Python-Tests sind grün. Nächster Schritt ist Phase 8, beginnend mit dem konsistenten Abschluss der englischen Entwickler- und Anwenderdokumentation.
 
 ### Phase 8 — Dokumentation und Wartbarkeit
 
-Status: `NOT_STARTED`
+Status: `IN_PROGRESS`
 
 - [ ] Sämtliche neue Entwickler- und Anwenderdokumentation primär auf Englisch erstellen.
   - `README.md` und alle Dateien unter `docs/` verwenden Englisch als verbindliche Quellsprache.
@@ -460,7 +462,8 @@ Status: `NOT_STARTED`
 - [ ] `ESPHOME.md` erstellen.
 - [ ] `MESSAGE_FORMATS.md` für `MS`/`MU`/`MC` erstellen.
 - [ ] `PROTOCOLS.md` mit Copy-and-Paste-Anleitung erstellen.
-- [ ] `MULTI_GATEWAY.md` erstellen.
+- [x] `MULTI_GATEWAY.md` erstellen.
+  - Die Dokumentation ist auf Englisch verfasst und beschreibt Isolation, Routing, Frequenzpriorisierung sowie die bewusst deaktivierte zukünftige Cross-Gateway-Deduplizierung.
 - [ ] `TESTING.md` erstellen.
 - [ ] `ROADMAP.md` erstellen und diese Datei synchron halten.
 

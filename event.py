@@ -97,7 +97,6 @@ async def async_setup_entry(
                 frequency_mismatch=True,
                 last_error="gateway_frequency_mismatch",
             )
-            return
         if reception.duplicate:
             _LOGGER.debug("Ignoring duplicate SignalDuino reception: %s", message)
             return
