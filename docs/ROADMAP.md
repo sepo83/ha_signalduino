@@ -118,6 +118,18 @@ A future TX milestone requires:
 
 Payload interpretation is registry-driven, but Home Assistant entity setup is still explicit for current supported sensor categories. A future generic entity system needs a stable protocol payload schema, units, device classes, state classes, and migration strategy; it must not infer entity types from arbitrary decoder objects.
 
+### Single-source gateway frequency
+
+ESPHome wrappers currently require both `signalduino_frequency` (for example `433.92MHz`) for CC1101 configuration and `signalduino_frequency_hz` (for example `433920000`) for Home Assistant event metadata. This avoids relying on ESPHome substitution arithmetic, but duplicates the frequency and permits mismatched wrapper values.
+
+A future improvement should accept one canonical frequency value and derive both the ESPHome radio value and numeric Hertz metadata from it. Before implementing this:
+
+- verify which unit formats the CC1101 component accepts in YAML and substitutions;
+- prefer numeric Hertz or one documented canonical representation;
+- validate 433.92 MHz and 868.35 MHz wrappers against `esphome config`;
+- add checks proving the radio configuration and emitted `gateway_frequency_hz` remain identical;
+- retain an explicit schema/error path for unsupported frequencies.
+
 ## Quality targets for future work
 
 All new milestones should preserve these rules:

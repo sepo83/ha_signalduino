@@ -78,11 +78,25 @@ signalduino_frequency_hz: "433920000"
 
 Keep `signalduino_frequency` and `signalduino_frequency_hz` consistent. The human-readable ESPHome value configures the CC1101; the integer Hertz value is sent with each Home Assistant event.
 
-When using ESPHome Builder from `/config/esphome/`, the integration component may be stored outside the node directory. Adjust `external_components.path` to the location of the copied component. The shared YAML contains an example:
+### ESPHome Device Builder
 
-```text
-../custom_components/ha_signalduino/esphome/components
+If Home Assistant's ESPHome Device Builder stores node YAML files under `/config/esphome/`, copy only the frequency wrapper (`signalduino_rx_433.yaml` or `signalduino_rx_868.yaml`) into the builder. Keep `signalduino_rx.yaml` and `components/signalduino_ms/` in the installed integration directory.
+
+The wrappers refer to the shared package and component through these absolute Home Assistant paths:
+
+```yaml
+packages:
+  signalduino: !include /config/custom_components/ha_signalduino/esphome/signalduino_rx.yaml
 ```
+
+```yaml
+external_components:
+  - source:
+      type: local
+      path: /config/custom_components/ha_signalduino/esphome/components
+```
+
+This layout keeps the copied node file small and ensures component updates arrive with the integration. The copied wrapper must remain under `/config/` so the absolute integration path is available inside the ESPHome add-on/container. If the integration is installed at another custom-components path, adjust both paths in the wrapper and shared YAML.
 
 ## Required secrets
 

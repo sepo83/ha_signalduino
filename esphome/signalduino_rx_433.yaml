@@ -6,11 +6,4 @@ substitutions:
   signalduino_frequency_hz: "433920000"
 
 packages:
-  signalduino: !include
-    file: signalduino_rx.yaml
-    vars:
-      node_name: ${node_name}
-      friendly_name: ${friendly_name}
-      signalduino_source_id: ${signalduino_source_id}
-      signalduino_frequency: ${signalduino_frequency}
-      signalduino_frequency_hz: ${signalduino_frequency_hz}
+  signalduino: !include /config/custom_components/ha_signalduino/esphome/signalduino_rx.yaml

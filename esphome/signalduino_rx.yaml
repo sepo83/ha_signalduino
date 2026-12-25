@@ -8,9 +8,9 @@ substitutions:
 external_components:
   - source:
       type: local
-  # If copied to /config/esphome/ resp. used with ESPHome Builder use this path instead:
-  # path: ../custom_components/ha_signalduino/esphome/components
-      path: components
+      # Home Assistant ESPHome Device Builder: configuration is under /config/esphome,
+      # while the integration keeps the shared component in /config/custom_components.
+      path: /config/custom_components/ha_signalduino/esphome/components
 
 esphome:
   name: ${node_name}
