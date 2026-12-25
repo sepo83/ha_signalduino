@@ -79,6 +79,10 @@ signalduino_ms:
   receiver_id: rf_receiver
   on_message:
     then:
+      - logger.log:
+          level: DEBUG
+          format: "SignalDuino: %s"
+          args: [x.c_str()]
       - homeassistant.event:
           event: esphome.signalduino_ms
           data:

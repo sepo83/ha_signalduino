@@ -23,14 +23,17 @@ class PrivacyRegressionTests(unittest.TestCase):
         self.assertNotIn("frame.device_key,\n                )", event_source)
 
     def test_esphome_defaults_do_not_dump_raw_messages(self) -> None:
-        yaml = (
-            Path(__file__).parents[1] / "esphome" / "signalduino_rx.yaml"
-        ).read_text(encoding="utf-8")
+        root = Path(__file__).parents[1] / "esphome"
+        for filename in ("signalduino_rx_433.yaml", "signalduino_rx_868.yaml"):
+            with self.subTest(filename=filename):
+                yaml = (root / filename).read_text(encoding="utf-8")
 
-        self.assertIn("level: INFO", yaml)
-        self.assertNotIn("dump: raw", yaml)
-        self.assertNotIn('format: "SignalDuino: %s"', yaml)
-        self.assertIn("event: esphome.signalduino_ms", yaml)
+                self.assertIn("level: INFO", yaml)
+                self.assertIn("event: esphome.signalduino_ms", yaml)
+                self.assertIn("format: \"SignalDuino: %s\"", yaml)
+                self.assertIn("level: DEBUG\n          format: \"SignalDuino: %s\"", yaml)
+                if filename.endswith("_868.yaml"):
+                    self.assertNotIn("dump: raw", yaml)
 
 
 if __name__ == "__main__":

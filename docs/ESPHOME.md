@@ -160,6 +160,8 @@ idle: 10ms
 
 Raw receiver dumps are not enabled by default because they expose complete RF captures. Add `dump: raw` and lower log levels only temporarily during controlled local commissioning, then remove the diagnostic setting before normal operation.
 
+Formatted `SignalDuino: MS;...` messages are emitted by the `signalduino_ms.on_message` action at `DEBUG` level. Set the ESPHome logger to `DEBUG` to inspect the serialized parser input; restore `INFO` afterward because the full frame can contain stable sender addresses and command bits.
+
 These values are a starting point, not universal protocol guarantees:
 
 - `filter` must stay low enough to retain short valid pulses;
