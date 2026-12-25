@@ -468,7 +468,8 @@ Status: `IN_PROGRESS`
   - Die englische Anleitung dokumentiert Registry-Eintrag, Engine-Felder, Hooks, stabile Geräteidentität, Payload-/Entity-Pfade, Priorität, Frequenzen, Standardaktivierung, Tests und eine vollständige Copy-and-Paste-Checkliste.
 - [x] `MULTI_GATEWAY.md` erstellen.
   - Die Dokumentation ist auf Englisch verfasst und beschreibt Isolation, Routing, Frequenzpriorisierung sowie die bewusst deaktivierte zukünftige Cross-Gateway-Deduplizierung.
-- [ ] `TESTING.md` erstellen.
+- [x] `TESTING.md` erstellen.
+  - Die englische Testdokumentation ordnet alle Testmodule zu, definiert Live-Capture-, Protokoll-, Lern-, Multi-Gateway-, ESPHome-, Übersetzungs- und Redaktionsanforderungen und enthält eine Pre-Commit- sowie Änderungsmatrix.
 - [ ] `ROADMAP.md` erstellen und diese Datei synchron halten.
 
 **Akzeptanz:** Neue Sessions können ohne historische Chatkontexte Architektur, Status und nächste Arbeitsschritte erfassen.

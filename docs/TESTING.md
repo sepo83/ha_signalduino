@@ -1,0 +1,241 @@
+# Testing Guide
+
+This document describes the validation layers for `ha_signalduino`, how to run them, and what to test when changing each part of the integration.
+
+## Test philosophy
+
+Keep every refactoring step runnable and preserve known live captures. Changes should be covered by the narrowest useful test first and then validated with the complete suite.
+
+For protocol changes, test the data path separately:
+
+1. serial parsing;
+2. declarative demodulation;
+3. stable device identity;
+4. payload interpretation;
+5. learning and approval;
+6. event or sensor dispatch;
+7. persistence, migration, reload, and removal where affected.
+
+A protocol must not be considered tested merely because the registry contains a definition or the parser accepts a string.
+
+## Python test suite
+
+Run from the integration root:
+
+```sh
+python -m unittest discover -s tests -p 'test_*.py'
+```
+
+Run one test module:
+
+```sh
+python -m unittest tests.test_message
+```
+
+Run one specific test:
+
+```sh
+python -m unittest tests.test_message.MessageParserTests.test_shared_esphome_message_fixtures
+```
+
+The suite uses standard-library `unittest` and direct-import fallbacks in production modules. Run the command from the integration root so fixture and module resolution remain deterministic.
+
+### Test coverage map
+
+| Test module | Primary responsibility |
+| --- | --- |
+| `test_message.py` | `MS`/`MU`/`MC` parsing, strict errors, event metadata, and shared ESPHome fixtures. |
+| `test_protocol_engine.py` | Clock/tolerance matching, declarative demodulation, registry order, and ambiguity resolution. |
+| `test_itv1.py` | ITv1/PT2262/EV1527, overflow captures, repeated frames, FreeTec, Protocol 41, and frame confirmation. |
+| `test_weather0_1_engine.py` | Weather 0.1 frame decoding, lengths, rejection, and stable identity hooks. |
+| `test_weather0_4_engine.py` | Weather 0.4 frame decoding, lengths, deduplication, and stable identity hooks. |
+| `test_weather0_4.py` | Weather 0.1/0.4 payload decoding, reference captures, lengths, and negative values. |
+| `test_receiver.py` | Gateway routing, frequency behavior, deduplication, registry decoding, and payload/event dispatch. |
+| `test_learning.py` | Learning windows, candidate handling, approvals, reload signatures, diagnostics, and scoped devices. |
+| `test_overflow_learning.py` | Generic fallback behavior for an overflowed live capture. |
+| `test_models.py` | Gateway, message, frame, candidate, approved-device, and runtime models. |
+| `test_migrations.py` | Options migration, normalization, and preservation of user values. |
+| `test_translations.py` | Source/translation structure, placeholders, and entity translation keys. |
+
+## Shared message fixtures
+
+`tests/fixtures/signalduino_messages.json` is the serialized contract between the ESPHome `MS` formatter and the Python parser. Each fixture supplies a serialized message and expected typed fields.
+
+Current cases cover:
+
+- repeated ITv1 sync framing;
+- `SP=-1`;
+- overflow;
+- RSSI;
+- unknown metadata.
+
+When changing `signalduino_ms.cpp`, `message.py`, or the event envelope:
+
+1. update or add a fixture;
+2. verify exact pattern durations and indices;
+3. run `test_message.py`;
+4. run ESPHome config/build validation;
+5. compare C++ and Python results manually until a shared C++ host test runner exists.
+
+The current environment has no host-side C++ fixture runner, so fixture execution is performed directly only by Python tests.
+
+## Protocol test requirements
+
+Every new or migrated protocol must include positive and negative tests.
+
+### Required positive evidence
+
+- A captured or reference `MS` message decodes to the expected bits.
+- The registered protocol produces the expected `protocol_id` and encoding.
+- Stable address and changing command are separated correctly.
+- Supported frame lengths and repeated frames behave as documented.
+- Payload values are independently verified where applicable.
+- The same stable sender identity remains unchanged when measurements or commands change.
+
+### Required negative evidence
+
+- Incorrect clock is rejected.
+- Missing, invalid, or mismatched sync is rejected or handled as documented.
+- Unknown pattern pairs are rejected.
+- Frames below and above permitted lengths are rejected.
+- Overflow is rejected when the protocol declares it unacceptable.
+- Nearby definitions do not unexpectedly claim the same capture unless ambiguity is intentional and tested.
+
+### Test isolation
+
+Prefer pure unit tests around `demodulate_protocol`, `decode_protocol_frames`, identity hooks, and payload hooks. Use orchestration tests separately for whitelist, learning, approval, dispatch, and runtime listeners.
+
+Do not add protocol-specific checks to `event.py` merely to make a test pass. If production needs registry behavior, test the registry and generic engine instead.
+
+## Live capture policy
+
+Preserve original captures when possible. Do not normalize a live message silently before storing it in a regression test, because serialization order, repeated frames, overflow, and pattern indices can expose real compatibility issues.
+
+For each capture, document or assert:
+
+- source protocol;
+- original serialized message;
+- expected bits;
+- expected encoding and stable address;
+- expected command or payload;
+- whether overflow is expected;
+- why unknown or generic fallback behavior is valid.
+
+Avoid embedding personal sender addresses or user-specific approvals in production defaults. Example captures in tests and documentation are acceptable, but they must not become default allowlisted devices.
+
+## Learning and persistence tests
+
+Changes to options or device state should verify:
+
+- unknown frames are ignored outside learning;
+- valid frames become candidates only during an active learning window;
+- pending candidates do not create sender entities;
+- existing approvals are recognized through canonical and supported legacy keys;
+- approval, rejection, deletion, and re-learning preserve expected state;
+- migration retains existing user names, roles, areas, and addresses;
+- invalid legacy data is normalized or dropped deterministically;
+- candidate-only option updates do not reload platforms unnecessarily;
+- approval, whitelist, or learning-duration changes do affect reload behavior as designed.
+
+## Multi-gateway tests
+
+Every gateway-sensitive change should verify:
+
+- events are ignored before parsing when `source_id` differs;
+- runtime state is not shared between config entries;
+- the same sender address on different gateways has different device identifiers;
+- deduplication is gateway- and message-type-scoped;
+- frequency metadata prioritizes but does not remove protocols;
+- a frequency mismatch is diagnosed without silently accepting the wrong routing identity;
+- deletion by one gateway cannot remove a same-address sender owned by another gateway.
+
+Cross-gateway deduplication is intentionally not active. Do not add a test expecting automatic merging unless that future feature has its own explicit design and opt-in configuration.
+
+## ESPHome validation
+
+The ESPHome YAML uses local secrets. Before `config` or `compile`, create an ignored `esphome/secrets.yaml` with test-only values:
+
+```yaml
+wifi_ssid: "test-wifi"
+wifi_password: "test-password"
+api_encryption_key: "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+```
+
+Validate both gateway wrappers:
+
+```sh
+esphome config esphome/signalduino_rx_433.yaml
+esphome config esphome/signalduino_rx_868.yaml
+```
+
+Build both firmware variants when C++ or base YAML changed:
+
+```sh
+esphome compile esphome/signalduino_rx_433.yaml
+esphome compile esphome/signalduino_rx_868.yaml
+```
+
+Always remove temporary test secrets after validation:
+
+```sh
+rm esphome/secrets.yaml
+```
+
+Never commit credentials or generated secret files.
+
+## Translation validation
+
+Changes to `strings.json`, `translations/en.json`, `translations/de.json`, or entity translation keys must run `test_translations.py` and the full suite.
+
+The tests verify:
+
+- matching source and translation structure;
+- matching description placeholders;
+- entity translation keys used by runtime code;
+- consistency across English and German files.
+
+## Diagnostics and redaction tests
+
+Test parsed diagnostics as typed models and legacy dictionary output. Validate:
+
+- sync, overflow, patterns, pulse count, and quality basis;
+- protocol status and last error;
+- frequency mismatch behavior;
+- redaction of source ID, names, addresses, commands, and raw bits in exact dictionary fields.
+
+Treat `hass` diagnostics as potentially logged or exported. A new dynamic map key that contains a sensitive identifier should be reviewed carefully; exact-name recursive redaction does not necessarily redact arbitrary map keys.
+
+## Recommended change matrix
+
+| Change | Minimum validation |
+| --- | --- |
+| Parser or message field | `test_message.py`, shared fixtures, all Python tests, ESPHome config. |
+| `signalduino_ms.cpp` or shared YAML | shared fixture review, both ESPHome configs, compile if available, all Python tests. |
+| `ProtocolSpec` or protocol hook | protocol-specific tests, engine tests, receiver tests, full Python suite. |
+| Learning/approval options | learning, migrations, models, translations, full Python suite. |
+| Device identity or removal | learning, scoped identity, reload, migration, full Python suite. |
+| Diagnostics/redaction | learning/receiver tests and representative diagnostics review. |
+| Entity or translation key | translation tests, relevant setup/dispatch tests, full Python suite. |
+| Config entry or migration | migration, models, routing, full Python suite. |
+
+## Pre-commit checklist
+
+1. Read `docs/REFACTORING_PLAN.md` and identify the active phase.
+2. Keep the implementation and protocol ownership boundaries intact.
+3. Add a regression test before or with the fix.
+4. Run the narrow affected test module.
+5. Run the complete Python suite.
+6. Run both ESPHome config validations for ESPHome changes.
+7. Build firmware for C++ changes when the toolchain is available.
+8. Run `git diff --check`.
+9. Confirm no secrets or generated build files are present in the diff.
+10. Update the plan, architecture, protocol, or testing documentation when behavior or boundaries changed.
+
+## Known validation limits
+
+- No host-side C++ test executable directly consumes `signalduino_messages.json`.
+- The integration test suite is primarily pure Python and Home Assistant-independent; live ESPHome API delivery and real hardware timing still require manual commissioning.
+- Full Home Assistant runtime UI/entity behavior is not covered by an end-to-end browser or real-config-entry test suite.
+- ESPHome compile availability depends on the local toolchain and cached platform dependencies.
+
+A successful unit suite is necessary but is not a substitute for validating a changed radio formatter against real hardware captures.
