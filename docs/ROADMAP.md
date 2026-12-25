@@ -130,6 +130,22 @@ A future improvement should accept one canonical frequency value and derive both
 - add checks proving the radio configuration and emitted `gateway_frequency_hz` remain identical;
 - retain an explicit schema/error path for unsupported frequencies.
 
+### Gateway discovery from ESPHome events
+
+A future discovery flow can detect ESPHome gateways that are not yet represented by a config entry. The integration would listen globally for `esphome.signalduino_ms`, identify an unknown `source_id`, and use event metadata such as `gateway_frequency_hz` to prefill a Home Assistant config flow.
+
+Discovery should be user-confirmed rather than automatically creating entries because the RF event proves only that an event with a given source ID was received, not that the sender identity is authenticated. At least one received RF message is required; a silent gateway cannot be discovered from the current event-only contract.
+
+Before implementing this:
+
+- add a global listener that runs outside per-entry `source_id` routing;
+- ignore events belonging to existing entries and deduplicate repeated discovery notifications;
+- prefill `source_id`, frequency, and receive/transmit capability metadata when available;
+- require explicit user confirmation before creating the config entry;
+- extend ESPHome event metadata with `gateway_can_receive`, `gateway_can_transmit`, and optionally component/firmware version;
+- define behavior for changed frequency or capabilities on a later event;
+- add discovery, duplicate-notification, ignore, confirmation, and multi-gateway lifecycle tests.
+
 ## Quality targets for future work
 
 All new milestones should preserve these rules:
