@@ -5,12 +5,16 @@ from homeassistant.helpers import device_registry as dr
 
 from .const import (
     CONF_APPROVED_DEVICES,
+    CONF_GATEWAY_CAN_RECEIVE,
+    CONF_GATEWAY_CAN_TRANSMIT,
+    CONF_GATEWAY_FREQUENCY_HZ,
     CONF_LEARNING_DURATION,
     CONF_OPTIONS_SCHEMA_VERSION,
     CONF_PENDING_DEVICES,
     CONF_PROTOCOL_WHITELIST,
     CONF_SOURCE_ID,
     DEFAULT_LEARNING_DURATION,
+    DEFAULT_GATEWAY_FREQUENCY_HZ,
     DOMAIN,
     OPTIONS_SCHEMA_VERSION,
 )
@@ -81,6 +85,13 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    gateway_data = dict(entry.data)
+    gateway_data.setdefault(CONF_GATEWAY_FREQUENCY_HZ, DEFAULT_GATEWAY_FREQUENCY_HZ)
+    gateway_data.setdefault(CONF_GATEWAY_CAN_RECEIVE, True)
+    gateway_data.setdefault(CONF_GATEWAY_CAN_TRANSMIT, False)
+    if gateway_data != dict(entry.data):
+        hass.config_entries.async_update_entry(entry, data=gateway_data)
+
     options = dict(entry.options)
     options.setdefault(CONF_OPTIONS_SCHEMA_VERSION, OPTIONS_SCHEMA_VERSION)
     options.setdefault(CONF_PROTOCOL_WHITELIST, list(DEFAULT_PROTOCOL_IDS))

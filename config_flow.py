@@ -15,6 +15,9 @@ from homeassistant.core import callback
 from homeassistant.helpers.selector import (
     AreaSelector,
     BooleanSelector,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectSelector,
     SelectSelectorMode,
     TextSelector,
@@ -25,12 +28,16 @@ from .const import (
     CONF_APPROVED_DEVICES,
     CONF_AREA_ID,
     CONF_DEVICE_NAME,
+    CONF_GATEWAY_CAN_RECEIVE,
+    CONF_GATEWAY_CAN_TRANSMIT,
+    CONF_GATEWAY_FREQUENCY_HZ,
     CONF_LEARNING_DURATION,
     CONF_PENDING_DEVICES,
     CONF_PROTOCOL_WHITELIST,
     CONF_ROLE,
     CONF_SELECTED_CANDIDATE,
     CONF_SOURCE_ID,
+    DEFAULT_GATEWAY_FREQUENCY_HZ,
     DOMAIN,
 )
 from .protocols import (
@@ -73,7 +80,18 @@ class SignalDuinoConfigFlow(ConfigFlow, domain=DOMAIN):
             self._abort_if_unique_id_configured()
             return self.async_create_entry(
                 title=f"SignalDuino ({source_id})",
-                data={CONF_SOURCE_ID: source_id},
+                data={
+                    CONF_SOURCE_ID: source_id,
+                    CONF_GATEWAY_FREQUENCY_HZ: int(
+                        user_input[CONF_GATEWAY_FREQUENCY_HZ]
+                    ),
+                    CONF_GATEWAY_CAN_RECEIVE: bool(
+                        user_input[CONF_GATEWAY_CAN_RECEIVE]
+                    ),
+                    CONF_GATEWAY_CAN_TRANSMIT: bool(
+                        user_input[CONF_GATEWAY_CAN_TRANSMIT]
+                    ),
+                },
             )
 
         return self.async_show_form(step_id="user", data_schema=self._schema())
@@ -82,10 +100,21 @@ class SignalDuinoConfigFlow(ConfigFlow, domain=DOMAIN):
     def _schema() -> vol.Schema:
         return vol.Schema(
             {
-                vol.Required(CONF_SOURCE_ID, default="rf-gateway-433"): TextSelector()
-            }
-        )
-
+                vol.Required(CONF_SOURCE_ID, default="rf-gateway-433"): TextSelector(),
+                vol.Required(
+                    CONF_GATEWAY_FREQUENCY_HZ,
+                    default=DEFAULT_GATEWAY_FREQUENCY_HZ,
+                ): NumberSelector(
+                    NumberSelectorConfig(
+                        min=1,
+                        step=1,
+                        mode=NumberSelectorMode.BOX,
+                    )
+                ),
+                vol.Required(CONF_GATEWAY_CAN_RECEIVE, default=True): BooleanSelector(),
+                vol.Required(CONF_GATEWAY_CAN_TRANSMIT, default=False): BooleanSelector(),
+             }
+         )
 
 class SignalDuinoOptionsFlow(OptionsFlow):
     """Configure protocol filtering and review learned radio devices."""

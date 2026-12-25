@@ -25,6 +25,32 @@ class GatewayConfig:
     can_receive: bool = True
     can_transmit: bool = False
 
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> GatewayConfig:
+        """Build normalized gateway capabilities from config-entry data."""
+        frequency = data.get("gateway_frequency_hz")
+        try:
+            frequency_hz = int(frequency) if frequency is not None else None
+        except (TypeError, ValueError):
+            frequency_hz = None
+        if frequency_hz is not None and frequency_hz <= 0:
+            frequency_hz = None
+        return cls(
+            source_id=str(data.get("source_id", "")),
+            frequency_hz=frequency_hz,
+            can_receive=bool(data.get("gateway_can_receive", True)),
+            can_transmit=bool(data.get("gateway_can_transmit", False)),
+        )
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return the persisted config-entry shape."""
+        return {
+            "source_id": self.source_id,
+            "gateway_frequency_hz": self.frequency_hz,
+            "gateway_can_receive": self.can_receive,
+            "gateway_can_transmit": self.can_transmit,
+        }
+
 
 @dataclass(frozen=True, slots=True)
 class SignalDuinoMessage:

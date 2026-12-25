@@ -4,7 +4,12 @@
       "user": {
         "title": "Select ESPHome source",
         "description": "Enter the same source ID used in the ESPHome YAML.",
-        "data": {"source_id": "ESPHome source ID"}
+        "data": {
+          "source_id": "ESPHome source ID",
+          "gateway_frequency_hz": "Gateway frequency (Hz)",
+          "gateway_can_receive": "Receive capability",
+          "gateway_can_transmit": "Transmit capability"
+        }
       }
     },
     "abort": {"already_configured": "This source is already configured."},

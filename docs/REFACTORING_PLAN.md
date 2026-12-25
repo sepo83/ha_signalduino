@@ -426,9 +426,12 @@ Status: `DONE`
 
 ### Phase 7 — Multi-Gateway und 868 MHz
 
-Status: `NOT_STARTED`
+Status: `IN_PROGRESS`
 
-- [ ] Config Entry und Flow um Gateway-Frequenz/-Fähigkeiten erweitern.
+- [x] Config Entry und Flow um Gateway-Frequenz/-Fähigkeiten erweitern.
+  - Gateway-`frequency_hz`, RX- und TX-Fähigkeiten sind in `GatewayConfig` und Config-Entry-Daten modelliert.
+  - Neue Einträge erfassen diese Werte im Config Flow; bestehende Einträge erhalten kompatible 433,92-MHz-/RX-Defaults.
+  - Die Übersetzungsdateien enthalten die neuen Gateway-Felder.
 - [ ] Mehrere Gateways mit gleicher oder unterschiedlicher `source_id` sicher behandeln.
 - [ ] UI-Protokolle anhand bekannter Frequenzen priorisieren.
 - [ ] Lernmodus, Whitelist und Diagnose pro Gateway isolieren.
@@ -436,7 +439,7 @@ Status: `NOT_STARTED`
 - [ ] Tests für identische Adressen auf mehreren Gateways ergänzen.
 - [ ] Optionale spätere Cross-Gateway-Deduplizierung nur als separaten Meilenstein entwerfen.
 
-**Akzeptanz:** 433- und 868-MHz-Gateways können parallel ohne Kollision arbeiten.
+**Stand 2026-12-25:** Phase 7 ist mit persistierten Gateway-Frequenzen und RX/TX-Fähigkeiten gestartet. `GatewayConfig.from_dict` normalisiert vorhandene Daten, neue Gateways erfassen Frequenz und Fähigkeiten im Config Flow, bestehende Einträge werden bei Setup migrationskompatibel ergänzt. Modelltests decken 433-/868-MHz- sowie ungültige Frequenzwerte ab. 102 Python-Tests sind grün. Als Nächstes werden sichere `source_id`-Übergänge, frequenzabhängige Protokollpriorisierung und pro-Gateway-ESPHome-Beispiele umgesetzt.
 
 ### Phase 8 — Dokumentation und Wartbarkeit
 

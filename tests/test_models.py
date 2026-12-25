@@ -25,6 +25,35 @@ class SignalDuinoModelTests(unittest.TestCase):
         self.assertEqual(gateway.source_id, "rf-gateway-868")
         self.assertEqual(gateway.frequency_hz, 868_350_000)
 
+    def test_gateway_config_normalizes_entry_data(self) -> None:
+        gateway = GatewayConfig.from_dict(
+            {
+                "source_id": "rf-gateway-868",
+                "gateway_frequency_hz": "868350000",
+                "gateway_can_receive": True,
+                "gateway_can_transmit": True,
+            }
+        )
+
+        self.assertEqual(gateway.frequency_hz, 868_350_000)
+        self.assertTrue(gateway.can_transmit)
+        self.assertEqual(
+            gateway.as_dict(),
+            {
+                "source_id": "rf-gateway-868",
+                "gateway_frequency_hz": 868_350_000,
+                "gateway_can_receive": True,
+                "gateway_can_transmit": True,
+            },
+        )
+
+    def test_invalid_gateway_frequency_remains_optional(self) -> None:
+        gateway = GatewayConfig.from_dict(
+            {"source_id": "legacy", "gateway_frequency_hz": "invalid"}
+        )
+
+        self.assertIsNone(gateway.frequency_hz)
+
     def test_message_supports_current_and_planned_message_types(self) -> None:
         self.assertEqual(MessageType.MS.value, "MS")
         self.assertEqual(MessageType.MU.value, "MU")
