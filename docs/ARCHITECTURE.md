@@ -1,0 +1,298 @@
+# Architecture
+
+This document describes the current architecture of the `ha_signalduino` Home Assistant custom integration. It is the developer-facing overview of runtime responsibilities, data flow, extension points, and current boundaries.
+
+## Architectural goals
+
+- Keep the ESPHome component protocol-neutral.
+- Represent one physical RF gateway with one Home Assistant config entry.
+- Route events primarily by `source_id`.
+- Keep protocol definitions declarative where the SIGNALduino/RFFHEM model permits it.
+- Separate decoding, payload interpretation, learning, persistence, and entity updates.
+- Give each gateway isolated runtime state and distinct device identities.
+- Preserve existing captures, options, approvals, and registry devices through migrations.
+
+## System data flow
+
+```mermaid
+flowchart LR
+    CC[CC1101 radio] --> RR[ESPHome remote_receiver]
+    RR --> CPP[signalduino_ms C++ component]
+    CPP --> EV[esphome.signalduino_ms event]
+    EV --> RT[Per-entry receiver pipeline]
+    RT --> PARSE[message parser]
+    PARSE --> REG[protocol registry and decoder engine]
+    REG --> LEARN[learning and approval classification]
+    LEARN --> APPROVED{Approved sender?}
+    APPROVED -->|No, learning active| CAND[pending candidate]
+    APPROVED -->|Yes, event protocol| ENT[event entity]
+    APPROVED -->|Yes, payload protocol| PAY[payload hook and runtime listeners]
+    PAY --> SENSOR[sensor entities]
+```
+
+ESPHome detects and serializes pulse patterns. Home Assistant decides which protocol decoded the pattern, whether the sender is allowed, how payload data is interpreted, and which Home Assistant entities are updated.
+
+## Component boundaries
+
+### ESPHome and the native event API
+
+The shared `esphome/signalduino_rx.yaml` configuration connects the CC1101 and `remote_receiver` to the local `signalduino_ms` component.
+
+The C++ component:
+
+1. groups pulse durations into numbered patterns;
+2. detects clock and sync candidates;
+3. serializes the supported `MS` wire format;
+4. emits an `esphome.signalduino_ms` event through Home Assistant's native API.
+
+The event carries at least:
+
+```text
+source_id
+message_type
+message
+gateway_frequency_hz
+```
+
+The firmware remains independent of Home Assistant devices, approved senders, protocol identities, and weather payload semantics. The sample `433` and `868` files only provide gateway-specific substitutions.
+
+### Config entries and gateway identity
+
+Each config entry represents exactly one gateway. `source_id` is the routing key and must be unique.
+
+Persisted gateway data includes:
+
+- `source_id`;
+- `gateway_frequency_hz`;
+- `gateway_can_receive`;
+- `gateway_can_transmit`.
+
+`GatewayConfig` normalizes this data into a typed model. Legacy entries receive compatible defaults during setup or migration.
+
+A gateway creates one Home Assistant service device with identifier `gateway_<source_id>`. Sender devices link to that gateway and use scoped identifiers:
+
+```text
+sender:<source_id>:<device_key>
+```
+
+The gateway context is therefore part of sender identity. The same RF protocol and address observed by two gateways create two separate Home Assistant devices.
+
+### Runtime state
+
+`SignalDuinoRuntimeData` is stored in `ConfigEntry.runtime_data`. It owns transient state for exactly one config entry:
+
+- learning deadline and listeners;
+- payload readings and listeners;
+- RF diagnostics and listeners;
+- platform reload signature;
+- recent reception fingerprints.
+
+The integration does not use `hass.data` for active runtime state. On reload, selected state such as learning, payloads, and diagnostics is preserved before the platforms are forwarded again.
+
+### Message parsing
+
+`message.py` is the single Python boundary for parsing SIGNALduino serial messages. It parses `MS`, `MU`, and `MC` into `SignalDuinoMessage` and models:
+
+- raw event text;
+- source and gateway frequency metadata;
+- indexed pulse patterns;
+- the pattern sequence in `D`;
+- clock and sync pattern indices;
+- overflow;
+- RSSI when supplied.
+
+Tolerant APIs return `None` for invalid input. Strict APIs raise typed errors with stable error codes. Event parsing also verifies that the declared `message_type` agrees with the raw prefix.
+
+`MU` and `MC` can be parsed and represented, but the current reception pipeline accepts `MS` only. A new supported message type must therefore add decoder and fixture coverage before reception is enabled.
+
+### Gateway routing and reception deduplication
+
+`receiver.py` provides the protocol-neutral reception pipeline.
+
+For every config entry, routing happens before full parsing:
+
+1. compare event `source_id` with the configured `source_id`;
+2. ignore events for another gateway;
+3. parse the event strictly;
+4. diagnose and normalize gateway-frequency mismatches;
+5. suppress a structurally equal reception inside the 400 ms window;
+6. run registered decoders in deterministic priority order.
+
+The reception fingerprint is scoped by source ID and message type and excludes transient RSSI. It contains the normalized pattern map, pattern sequence, clock/sync indices, and overflow flag.
+
+This deduplication is deliberately per gateway. Cross-gateway correlation is not performed. See [MULTI_GATEWAY.md](MULTI_GATEWAY.md).
+
+## Protocol architecture
+
+### Protocol specification and registry
+
+`protocols.py` is the source of truth for registered protocols. A `ProtocolSpec` in `protocol_model.py` can describe:
+
+- protocol ID, name, status, and default activation;
+- known frequencies and recommended entity roles;
+- absolute clock and clock position;
+- one, zero, floating, and sync patterns;
+- length constraints and padding;
+- bit reconstruction and framing metadata;
+- decoder priority and supported encodings;
+- optional processing hooks.
+
+The registry also drives protocol whitelist labels, encoding-to-role mappings, UI ordering, and frequency-prioritized decoder order. Known frequencies affect priority only; they do not hard-disable a protocol on another frequency.
+
+### Generic engine
+
+`protocol_engine.py` implements the common pulse-pair subset:
+
+- clock selection and tolerance checks;
+- zero/one pattern matching;
+- sync-framed frame extraction;
+- reconstruction of repeated frame segments;
+- padding and reconstructed-bit handling;
+- minimum/maximum bit lengths;
+- frame filtering and post-demodulation hooks;
+- stable device identity;
+- duplicate frame and competing-protocol handling.
+
+Runtime reception tries registered specs in priority order and stops at the first protocol that produces frames. Protocol 0 remains an opt-in compatibility fallback outside the declarative engine.
+
+`ProtocolSpec` intentionally contains several RFFHEM fields that are not yet interpreted by the generic engine, including start markers, pause/end fields, format, module matching, preamble, postamble, and zero removal. A protocol requiring those fields needs either an engine extension or an explicitly documented hook rather than silently relying on metadata that is only descriptive.
+
+### Extension hooks
+
+Hooks separate concerns that cannot be represented by timing metadata:
+
+| Hook | Responsibility |
+| --- | --- |
+| `frame_filter` | Accept or reject a candidate frame before identity/payload processing. |
+| `post_demodulation` | Apply protocol-specific conversion, ordering, framing cleanup, or validation. |
+| `payload_decoder` | Convert stable bits into temperature, humidity, battery, or similar data. |
+| `device_identity` | Select stable address/command fields without mutable measurements or button values. |
+
+A simple protocol should require only a registry definition and capture tests. Hook code should be limited to behavior that is genuinely protocol-specific.
+
+### Current migrated protocols
+
+The runtime uses the registry and generic engine for:
+
+- Protocol 3 / ITv1;
+- FreeTec 32.1;
+- Protocol 41;
+- Weather 0.1;
+- Weather 0.4;
+- optional Protocol 0 fallback.
+
+Weather definitions own payload and device-identity hooks. Current migrated definitions do not require post-demodulation hooks.
+
+## Sender processing
+
+After decoding, the integration separates sender discovery from entity updates.
+
+### Learning classification
+
+`learning.py` classifies a `DecodedFrame`:
+
+1. Match an approved sender using canonical and legacy keys.
+2. If no approval exists, accept the frame only during an active learning window.
+3. Store a candidate in `pending_devices` without creating an entity.
+4. Notify the user and fire discovery activity for a new candidate.
+
+The active learning path accepts the first valid frame. It does not require repeated observations or a protocol-specific frame count.
+
+The learning deadline is stored as a monotonic in-memory value. It is deliberately bounded but is not designed as a restart-persistent timestamp.
+
+### Approval and persistence
+
+The options flow lets the user:
+
+- select a pending candidate;
+- assign a display name;
+- choose a permitted role when the protocol permits several roles;
+- assign an optional area;
+- approve or reject the candidate.
+
+Approvals are stored in `approved_devices` per config entry. Options also store the protocol whitelist, learning duration, pending devices, and schema version.
+
+`migrations.py` normalizes version-2 options while preserving valid user choices. Registry identifiers are migrated from legacy device keys to scoped gateway identifiers only when the ownership is unambiguous. Shared or ambiguous entries are left untouched.
+
+### Dispatch
+
+Approved frames take one of two paths:
+
+- If the protocol has a `payload_decoder`, the decoded object is published to runtime listeners and sender sensor entities update from that cache.
+- Otherwise, the frame is routed to the matching sender event entity.
+
+`event.py` contains orchestration only; it does not know concrete protocol names or implement protocol payload rules. `receiver.py` uses registry hooks for generic dispatch.
+
+## Home Assistant devices and entities
+
+`entities/device_info.py` centralizes `DeviceInfo` creation.
+
+### Gateway entities
+
+Gateway-level entities share the service device:
+
+- learning switch;
+- learning start and stop buttons;
+- learning countdown sensor;
+- RF quality sensor;
+- RF status sensor;
+- gateway activity event entity.
+
+### Sender entities
+
+Approved non-payload senders receive event entities for the configured role, for example doorbell, button, or remote behavior. Approved payload senders receive sensor entities where supported.
+
+Entity classes are separated under `entities/`, while `button.py`, `switch.py`, `event.py`, and `sensor.py` remain thin platform setup and orchestration modules.
+
+Stored area assignments are applied through the Home Assistant device registry rather than encoded in sender identity.
+
+## Diagnostics, reload, and removal
+
+### Diagnostics
+
+Reception diagnostics estimate quality from sync availability, pattern counts, pulse counts, and overflow. This is a structural heuristic, not measured RSSI quality.
+
+Runtime diagnostics retain the latest status, error, protocol, address, and quality basis. Config-entry diagnostics redact configured sensitive fields before returning data. Consumers must keep raw addresses, commands, and bit payloads out of logs and persistent diagnostics where they are not required.
+
+### Reload signature
+
+A canonical reload signature includes gateway source ID, protocol whitelist, learning duration, and approved devices. It ignores dictionary order and pending-candidate-only updates, avoiding unnecessary platform reloads while candidates are collected.
+
+Changes to the logical approval, protocol filter, or learning duration trigger reload. Current transient deduplication history is rebuilt after reload; selected runtime readings and diagnostics are preserved.
+
+### Device removal
+
+When a sender device is removed through Home Assistant's device registry, the integration:
+
+1. resolves the sender's scoped or compatible legacy identifier;
+2. removes its approval;
+3. removes matching pending state;
+4. clears cached payload state;
+5. fires a sender-removal activity.
+
+Gateway service devices are not removed through this sender-device path.
+
+## Current boundaries and extension rules
+
+- Home Assistant currently consumes `MS` receptions only, although `MU` and `MC` are modelled.
+- The generic engine covers the implemented pulse-pair and sync framing subset, not every descriptive RFFHEM field.
+- Cross-gateway deduplication and automatic merging are intentionally absent.
+- Gateway TX capability is represented in configuration, but no integration runtime transmit command is implemented yet.
+- Payload/entity updates are registry-driven, while some entity setup remains explicit for currently supported sensor types.
+- ESPHome and Python share serialized fixture expectations, but the same fixture file is not yet executed by a host-side C++ test runner.
+
+When extending the integration, prefer this order:
+
+1. add or update the declarative `ProtocolSpec`;
+2. add the smallest necessary hook;
+3. add positive, negative, and live-capture fixtures;
+4. verify decoding and stable device identity independently;
+5. route payload or events through existing generic paths;
+6. document behavior and migration impact;
+7. update the refactoring plan and roadmap after validation.
+
+## Related documents
+
+- [DEVELOPMENT.md](DEVELOPMENT.md) — validation and contributor entry point.
+- [MULTI_GATEWAY.md](MULTI_GATEWAY.md) — routing, isolation, frequency behavior, and future correlation.
+- [REFACTORING_PLAN.md](REFACTORING_PLAN.md) — source of truth for refactoring phases and status.
