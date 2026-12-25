@@ -1,6 +1,7 @@
 """Pure helpers for approved and pending SignalDuino devices."""
 
 from typing import Any
+import json
 
 try:
     from .models import DecodedFrame
@@ -116,4 +117,18 @@ def approved_device_frame(device: dict[str, Any]) -> DecodedFrame:
         encoding=encoding,
         address=str(device.get("address") or ""),
         command=str(device.get("command") or ""),
+    )
+
+
+def platform_reload_signature(source_id: str, options: dict[str, Any]) -> tuple:
+    """Return a canonical signature for options that recreate platforms."""
+    return (
+        source_id,
+        tuple(sorted(str(item) for item in options.get("protocol_whitelist", []))),
+        options.get("learning_duration"),
+        json.dumps(
+            options.get(APPROVED_DEVICES, {}),
+            sort_keys=True,
+            separators=(",", ":"),
+        ),
     )

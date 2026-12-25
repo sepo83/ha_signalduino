@@ -61,3 +61,9 @@ class LearningModeButton(ButtonEntity):
             return
 
         stop_learning(runtime)
+        fire_activity(
+            self.hass,
+            self._entry.entry_id,
+            "learning_ended",
+            reason="manual",
+        )

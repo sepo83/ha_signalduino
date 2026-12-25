@@ -19,21 +19,19 @@ from .protocols import DEFAULT_PROTOCOL_IDS
 from .notifications import fire_activity
 from .device_options import (
     gateway_device_identifier,
+    platform_reload_signature,
     remove_approved_device,
     removable_device_key,
 )
 from .models import SignalDuinoRuntimeData
 
-PLATFORMS = [Platform.SWITCH, Platform.EVENT, Platform.SENSOR]
+PLATFORMS = [Platform.BUTTON, Platform.SWITCH, Platform.EVENT, Platform.SENSOR]
 
 
 def _reload_signature(entry: ConfigEntry) -> tuple:
     """Return the persisted options that require platform recreation."""
-    approved = entry.options.get(CONF_APPROVED_DEVICES, {})
-    return (
-        tuple(entry.options.get(CONF_PROTOCOL_WHITELIST, [])),
-        entry.options.get(CONF_LEARNING_DURATION),
-        tuple(sorted((key, repr(value)) for key, value in approved.items())),
+    return platform_reload_signature(
+        str(entry.data.get(CONF_SOURCE_ID, "")), dict(entry.options)
     )
 
 

@@ -404,13 +404,17 @@ Status: `IN_PROGRESS`
   - `entities/learning.py`, `entities/events.py`, `entities/weather.py` und `entities/diagnostics.py` enthalten die konkreten Entity-Klassen.
 - [x] Platform-Dateien auf schlanke Setups reduzieren.
   - `event.py`, `sensor.py` und `switch.py` enthalten nur Plattform-Setup beziehungsweise Empfangsorchestrierung.
-- [ ] `button.py` gemäß Phase 0 entfernen oder registrieren.
-- [ ] Reload-Signatur und Optionen robust behandeln.
+- [x] `button.py` gemäß Phase 0 entfernen oder registrieren.
+  - Die Start-/Stop-Buttons werden bewusst als `Platform.BUTTON` registriert, da Übersetzungen bereits vorhanden sind und sie als direkte Automation-zugängliche Aktionen nützlich bleiben.
+  - Der Stop-Button meldet den manuellen Lernabschluss jetzt konsistent als Gateway-Aktivität.
+- [x] Reload-Signatur und Optionen robust behandeln.
+  - Die Signatur ist unabhängig von Whitelist- und Dictionary-Reihenfolge und betrachtet Gateway-ID, Whitelist, Lernzeit und freigegebene Geräte.
+  - Änderungen an reinen Kandidatenoptionen lösen keinen Plattform-Reload aus.
 - [ ] Gerätebereich weiterhin über Device Registry setzen.
 - [ ] Diagnoseplattform mit redigierten Werten ergänzen.
 - [ ] Übersetzungen über `strings.json`/`translations` konsistent halten.
 
-**Stand 2026-12-25:** Gemeinsame `DeviceInfo`-Erzeugung für Gateway- und Sender-Devices ist implementiert. Gateway-Controls, Diagnose, Aktivitätsereignisse und Learning-Switch verwenden ein gemeinsames Service Device. Sender-Event- und Wettersensor-Entities verwenden konsistente gateway-spezifische Identifier; Event-DeviceInfo wurde dabei von der früheren ungescopten Identität korrigiert. Der gespeicherte Gerätebereich wird beim Event-Setup weiter über die Device Registry angewendet. Lern-, Event-, Wetter- und Diagnoseentities liegen getrennt unter `entities/`; `event.py`, `sensor.py` und `switch.py` sind auf schlanke Plattform-Setups beziehungsweise Orchestrierung reduziert. 95 Python-Tests sind grün. Als Nächstes wird der Altpfad `button.py` gemäß Phase 0 entschieden und entfernt oder registriert.
+**Stand 2026-12-25:** Gemeinsame `DeviceInfo`-Erzeugung für Gateway- und Sender-Devices ist implementiert. Gateway-Controls, Diagnose, Aktivitätsereignisse und Learning-Switch verwenden ein gemeinsames Service Device. Sender-Event- und Wettersensor-Entities verwenden konsistente gateway-spezifische Identifier; Event-DeviceInfo wurde dabei von der früheren ungescopten Identität korrigiert. Der gespeicherte Gerätebereich wird beim Event-Setup weiter über die Device Registry angewendet. Lern-, Event-, Wetter- und Diagnoseentities liegen getrennt unter `entities/`; `event.py`, `sensor.py` und `switch.py` sind auf schlanke Plattform-Setups beziehungsweise Orchestrierung reduziert. Die vorhandenen Learning-Buttons wurden bewusst registriert und verhalten sich bezüglich Aktivitätsereignissen konsistent zum Switch. Die Reload-Signatur ist kanonisch und ignoriert Reihenfolgen- sowie Kandidatenänderungen. 96 Python-Tests sind grün. Als Nächstes werden Gerätebereich und Diagnoseplattform weiter gehärtet.
 
 **Akzeptanz:** Setup, Reload, Unload, Löschung und Neustart funktionieren pro Gateway stabil.
 

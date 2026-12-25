@@ -7,6 +7,7 @@ from device_options import (
     gateway_device_identifier,
     gateway_service_device_identifier,
     matching_approved_device_key,
+    platform_reload_signature,
     removable_device_key,
     remove_approved_device,
 )
@@ -302,6 +303,37 @@ class LearningMetadataTests(unittest.TestCase):
 
         self.assertEqual(decision.disposition, "approved")
         self.assertEqual(decision.matched_device_key, "legacy")
+
+    def test_reload_signature_is_order_independent(self) -> None:
+        approved = {
+            "sender": {
+                "protocol_id": "3",
+                "encoding": "ev1527",
+                "address": "1" * 20,
+                "command": "0001",
+            }
+        }
+        first = {
+            "protocol_whitelist": ["3", "41"],
+            "learning_duration": 120,
+            "approved_devices": approved,
+            "pending_devices": {"candidate": {}},
+        }
+        second = {
+            "pending_devices": {},
+            "approved_devices": dict(reversed(tuple(approved.items()))),
+            "learning_duration": 120,
+            "protocol_whitelist": ["41", "3"],
+        }
+
+        self.assertEqual(
+            platform_reload_signature("gateway", first),
+            platform_reload_signature("gateway", second),
+        )
+        self.assertNotEqual(
+            platform_reload_signature("gateway-a", first),
+            platform_reload_signature("gateway-b", first),
+        )
 
 
 if __name__ == "__main__":
