@@ -172,8 +172,10 @@ This order is confirmed for the remediation stage. No implementation change has 
 
 ## Remediation record
 
-FR-001 has been remediated and validated. Other findings remain unmodified.
+FR-001 and FR-002 have been remediated and validated. Other findings remain unmodified.
 
 - **FR-001 change:** `Weather0_1Sensor` now initializes `_area_id` from the persisted approved-device data, matching the event-entity lifecycle.
 - **FR-001 regression:** `test_weather_entities_initialize_stored_area` failed before the fix and passes afterward.
-- **Validation:** 106 Python tests pass; `git diff --check` passes.
+- **FR-002 change:** Protocol 0.4 now decodes the first 32 payload bits for every registry-accepted 32–36-bit frame, preserving up to four additional frame bits without silently dropping the payload update.
+- **FR-002 regression:** `test_protocol_0_4_dispatches_all_registered_frame_lengths` failed for 33–36 bits before the fix and passes afterward for all five lengths.
+- **Validation:** 107 Python tests pass; `git diff --check` passes.

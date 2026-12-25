@@ -83,7 +83,8 @@ class Weather0_4Tests(unittest.TestCase):
         self.assertEqual(reading.temperature, -5.2)
 
     def test_rejects_non_auriol_payload_lengths(self) -> None:
-        self.assertIsNone(decode_weather0_4_payload("0" * 33))
+        self.assertIsNone(decode_weather0_4_payload("0" * 31))
+        self.assertIsNone(decode_weather0_4_payload("0" * 37))
         self.assertIsNone(decode_weather0_4_payload("x" * 32))
 
     def test_rejects_frames_outside_rffhem_length_range(self) -> None:

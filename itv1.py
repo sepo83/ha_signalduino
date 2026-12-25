@@ -406,11 +406,11 @@ def decode_weather0_1_payload(bits: str) -> Weather0_1Reading | None:
 
 
 def decode_weather0_4_payload(bits: str) -> Weather0_4Reading | None:
-    """Decode the 32-bit AURIOL temperature payload used by CUL_TCM97001."""
-    if len(bits) != 32 or any(bit not in "01" for bit in bits):
+    """Decode a registered 32–36-bit frame using its 32-bit AURIOL payload."""
+    if not 32 <= len(bits) <= 36 or any(bit not in "01" for bit in bits):
         return None
 
-    payload = bits + "00000000"
+    payload = bits[:32] + "00000000"
     sensor_id = int(payload[:8], 2)
     status = int(payload[8:12], 2)
     raw_temperature = int(payload[12:24], 2) & 0x7FF

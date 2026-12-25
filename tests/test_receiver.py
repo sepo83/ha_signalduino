@@ -175,6 +175,23 @@ class ReceiverTests(unittest.TestCase):
         self.assertEqual(destination, "payload")
         self.assertIsNotNone(runtime.payload_readings.get(frame.device_key))
 
+    def test_protocol_0_4_dispatches_all_registered_frame_lengths(self) -> None:
+        payload_bits = "01011111100000000011110101110001"
+        for bit_count in range(32, 37):
+            with self.subTest(bit_count=bit_count):
+                bits = payload_bits + "0" * (bit_count - 32)
+                frame = DecodedFrame(
+                    "0.4", "weather0.4", bits, f"P0.4#{bits[:8]}", bits
+                )
+                runtime = SignalDuinoRuntimeData()
+
+                destination = dispatch_approved_frame(
+                    frame, frame.device_key, runtime
+                )
+
+                self.assertEqual(destination, "payload")
+                self.assertIsNotNone(runtime.payload_readings.get(frame.device_key))
+
     def test_frequency_prioritizes_but_does_not_remove_protocols(self) -> None:
         prioritized = protocols_for_frequency(868_350_000)
 
