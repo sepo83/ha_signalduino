@@ -47,13 +47,14 @@ Remaining work:
 - keep `ROADMAP.md` and `REFACTORING_PLAN.md` synchronized;
 - review cross-document links, terminology, and current test commands.
 
-### 2. Normalize completed phase status
+### 2. Verify documentation consistency
 
-The detailed plan still contains stale `IN_PROGRESS` headings for phases whose implementation is complete. Before Phase 9 starts:
+Before Phase 9 starts:
 
-- set Phase 2 to `DONE` while retaining the optional host C++ fixture-runner work as a separately tracked boundary/limitation;
-- set Phase 5 to `DONE` because its acceptance criterion is implemented and tested;
-- keep implemented limitations explicit instead of leaving completed phases ambiguous.
+- verify all user and technical guidance in `README.md` and the English documents under `docs/` is current;
+- retain the historical refactoring plan as the authoritative detailed status record while treating its remaining German prose as a documented translation backlog;
+- keep the optional host C++ fixture-runner work and other implemented limitations explicit;
+- rerun local Markdown link and terminology checks.
 
 ### 3. Start Phase 9 only after Phase 8
 

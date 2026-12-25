@@ -585,10 +585,11 @@ Jede Agent- oder Entwicklungssession muss:
 ## 12. Aktueller Startpunkt
 
 - Workspace: bestehende Custom Integration unter `custom_components/ha_signalduino`.
-- Aktueller Protokollkern ist historisch gewachsen und befindet sich weitgehend in `itv1.py`.
-- `event.py` vermischt Decoderwahl, Lernen, Payloads und Entity-Verarbeitung.
-- Gateway-Routing erfolgt bereits über `source_id`, ist aber noch nicht als explizites Gateway-Modell umgesetzt.
-- ESPHome erzeugt derzeit den protokollneutralen `MS`-Text.
-- README enthält derzeit noch gemischte Anwender-, Architektur- und Planungsinhalte.
+- Die Phasen 0 bis 7 sind abgeschlossen; Phase 2 und 5 sind trotz dokumentierter Restgrenzen als implementiert abgeschlossen.
+- Empfang, Registry-Dekodierung, Lernen, Payload-Dispatch, Geräteidentität und Multi-Gateway-Routing sind getrennte Pfade.
+- ESPHome erzeugt protokollneutralen `MS`-Text für 433,92- oder 868,35-MHz-Gateways.
+- README ist eine englische Anwenderdokumentation; die englischen Fachdokumente liegen unter `docs/`.
+- Phase 8 ist bis auf die Übersetzung beziehungsweise konsolidierte englische Fassung der historischen, deutschsprachigen Planabschnitte abgeschlossen.
+- Der direkte C++-Fixture-Testpfad und Cross-Gateway-Deduplizierung bleiben bewusst dokumentierte spätere Meilensteine.
 
-**Nächster empfohlener Schritt:** In Phase 4 Wetter 0.1 migrieren: Live-Capture und Längen 24–32 Bits erhalten, Payload-Auswertung als Hook kapseln und stabile Sensoridentität getrennt prüfen. Der direkte C++-Fixture-Testpfad bleibt ein dokumentierter Restpunkt von Phase 2.
+**Nächster empfohlener Schritt:** Den historischen `REFACTORING_PLAN.md` sprachlich konsolidieren und danach Phase 8 auf `DONE` setzen. Anschließend beginnt Phase 9 mit der vollständigen Finding-Erfassung in `docs/FINAL_REVIEW.md`; erst nach Priorisierung und Bestätigung dürfen Findings korrigiert werden.
