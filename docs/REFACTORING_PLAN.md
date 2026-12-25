@@ -464,8 +464,9 @@ Status: `IN_PROGRESS`
   - Die englische Gateway-Anleitung beschreibt Hardware, Verdrahtung, gemeinsame und frequenzspezifische YAML-Konfigurationen, Secrets, Formatter, Eventvertrag, Tuning, Inbetriebnahme, Validierung, TX-Grenze und Fehlerbehebung.
 - [x] `MESSAGE_FORMATS.md` für `MS`/`MU`/`MC` erstellen.
   - Die englische Referenz trennt Event-Hülle und Serialformat, dokumentiert `MS` vollständig, grenzt den derzeit nur modellierten `MU`-/`MC`-Status ab und beschreibt Parserregeln, Fehlercodes sowie Kompatibilitätsfixtures.
-- [ ] `PROTOCOLS.md` mit Copy-and-Paste-Anleitung erstellen.
-- [ ] `MULTI_GATEWAY.md` erstellen.
+- [x] `PROTOCOLS.md` mit Copy-and-Paste-Anleitung erstellen.
+  - Die englische Anleitung dokumentiert Registry-Eintrag, Engine-Felder, Hooks, stabile Geräteidentität, Payload-/Entity-Pfade, Priorität, Frequenzen, Standardaktivierung, Tests und eine vollständige Copy-and-Paste-Checkliste.
+- [x] `MULTI_GATEWAY.md` erstellen.
   - Die Dokumentation ist auf Englisch verfasst und beschreibt Isolation, Routing, Frequenzpriorisierung sowie die bewusst deaktivierte zukünftige Cross-Gateway-Deduplizierung.
 - [ ] `TESTING.md` erstellen.
 - [ ] `ROADMAP.md` erstellen und diese Datei synchron halten.
