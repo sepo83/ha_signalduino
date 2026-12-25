@@ -283,7 +283,7 @@ Status: `DONE`
 
 ### Phase 2 — Nachrichtenparser und ESPHome-Grenze
 
-Status: `IN_PROGRESS`
+Status: `DONE`
 
 - [x] Gemeinsamen `MS`-Parser aus `itv1.py` extrahieren.
   - `message.py` parst `MS`, `MU` und `MC` zentral in `SignalDuinoMessage`.
@@ -377,7 +377,7 @@ Je Protokoll:
 
 ### Phase 5 — Empfang, Lernen und Geräteverarbeitung entkoppeln
 
-Status: `IN_PROGRESS`
+Status: `DONE`
 
 - [x] `receiver.py` für Gateway-Routing und Pipeline einführen.
 - [x] Konkrete Protokolllogik vollständig aus `event.py` entfernen.
@@ -388,7 +388,7 @@ Status: `IN_PROGRESS`
 
 **Stand 2026-12-25:** `receiver.py` routet Events anhand der `source_id`, parst und dekodiert sie über die Registry-Priorität. `event.py` enthält weder konkrete Decoder noch protokollspezifische Payload-Zweige; Payload-Hooks werden generisch über das Receiver-Modul ausgewertet. Der optionale Protokoll-0-Fallback bleibt in der Receiver-Schicht. Die bestehende Decoder-Priorität, insbesondere Wetter 0.4 vor 0.1, ist explizit festgelegt. `learning.py` kapselt Lernfensterzustände, Ablauf, Legacy-Geräteabgleich und Kandidatenpersistenz; `event.py`, `switch.py`, `sensor.py` und der Altpfad `button.py` verwenden diese gemeinsame Logik. `protocols.py` erhält die alte Lern-Hilfsfunktion nur als Kompatibilitätsimport. Empfangs-Deduplizierung erfolgt zentral und gateway-/nachrichtentypbezogen in `receiver.py`; transiente RSSI-Werte zählen nicht zur Nachrichtenstruktur. Der Zustand liegt pro Config-Entry-Runtime und wird vor Lernen, Payload-Auswertung oder Entity-Aktualisierung geprüft. Payload-Auswertung erfolgt ausschließlich über Registry-Hooks in `receiver.py`; `SignalDuinoRuntimeData.publish_payload` speichert Ergebnisse und informiert generische Listener. Sensor-Setup und Live-Aktualisierung kennen damit keine konkreten Payload-Decoder. Kompatibilitäts-Aliase für die bisherigen Wetterfelder bleiben erhalten. Geräte-Rekonstruktion, Sensor-Payload-Initialisierung und Event-versus-Payload-Dispatch sind als eigenständige, Home-Assistant-unabhängige Pfade getestet. 95 Python-Tests sind grün. Phase 5 ist abgeschlossen; als Nächstes beginnt Phase 6 mit gemeinsamer `DeviceInfo`-Erzeugung und Gateway-Service-Devices.
 
-**Akzeptanz:** `event.py` kennt keinen konkreten Protokollnamen oder Decoder. Erfüllt.
+**Akzeptanz:** `event.py` kennt keinen konkreten Protokollnamen oder Decoder. Erfüllt durch die getrennten Plattformpfade, kanonische Reload-Signatur und vollständige Regressionstests.
 
 ### Phase 6 — Home-Assistant-Anpassung
 
@@ -470,7 +470,8 @@ Status: `IN_PROGRESS`
   - Die Dokumentation ist auf Englisch verfasst und beschreibt Isolation, Routing, Frequenzpriorisierung sowie die bewusst deaktivierte zukünftige Cross-Gateway-Deduplizierung.
 - [x] `TESTING.md` erstellen.
   - Die englische Testdokumentation ordnet alle Testmodule zu, definiert Live-Capture-, Protokoll-, Lern-, Multi-Gateway-, ESPHome-, Übersetzungs- und Redaktionsanforderungen und enthält eine Pre-Commit- sowie Änderungsmatrix.
-- [ ] `ROADMAP.md` erstellen und diese Datei synchron halten.
+- [x] `ROADMAP.md` erstellen und diese Datei synchron halten.
+  - Die englische Roadmap fasst den aktuellen Phasenstand, unmittelbare Meilensteine, bewusst aufgeschobene C++-, Cross-Gateway-, TX- und Nachrichtenformatarbeiten sowie die Regeln zur kontinuierlichen Plansynchronisierung zusammen.
 
 **Akzeptanz:** Neue Sessions können ohne historische Chatkontexte Architektur, Status und nächste Arbeitsschritte erfassen.
 
