@@ -2,7 +2,7 @@
 
 import unittest
 
-from itv1 import decode_weather0_1_ms as decode_weather0_1_ms_legacy
+from itv1 import decode_weather0_1_ms as decode_weather0_1_ms_compat
 from protocols import PROTOCOL_REGISTRY
 from weather0_1 import decode_weather0_1_ms
 
@@ -26,31 +26,29 @@ def message_for(bits: str) -> str:
 
 
 class Weather0_1EngineTests(unittest.TestCase):
-    def test_live_capture_matches_legacy_decoder(self) -> None:
+    def test_live_capture_decodes_expected_frame(self) -> None:
         frames = decode_weather0_1_ms(LIVE_CAPTURE)
 
-        self.assertEqual(frames, decode_weather0_1_ms_legacy(LIVE_CAPTURE))
+        self.assertEqual(frames, decode_weather0_1_ms_compat(LIVE_CAPTURE))
+        self.assertEqual(len(frames), 1)
         self.assertEqual(frames[0].bits, "1001100110110000001111010110")
         self.assertEqual(frames[0].address, "P0.1#10011001")
 
-    def test_all_rffhem_lengths_match_legacy_decoder(self) -> None:
+    def test_all_rffhem_lengths_decode_expected_bits(self) -> None:
         for bit_count in range(24, 33):
             with self.subTest(bit_count=bit_count):
                 bits = "01" * (bit_count // 2) + ("0" if bit_count % 2 else "")
-                message = message_for(bits)
-                self.assertEqual(
-                    decode_weather0_1_ms(message),
-                    decode_weather0_1_ms_legacy(message),
-                )
+                frames = decode_weather0_1_ms(message_for(bits))
+                self.assertEqual([frame.bits for frame in frames], [bits])
 
-    def test_unknown_pattern_is_rejected_by_both_paths(self) -> None:
+    def test_unknown_pattern_is_rejected_by_engine_and_compatibility_api(self) -> None:
         message = (
             "MS;P0=400;P1=-10000;P2=-4800;P3=-2400;P4=-900;"
             "D=01" + "04" * 24 + ";CP=0;SP=1;"
         )
 
         self.assertEqual(decode_weather0_1_ms(message), [])
-        self.assertEqual(decode_weather0_1_ms(message), decode_weather0_1_ms_legacy(message))
+        self.assertEqual(decode_weather0_1_ms_compat(message), [])
 
     def test_device_address_is_stable_across_measurements(self) -> None:
         prefix = "10011001"

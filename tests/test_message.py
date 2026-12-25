@@ -107,7 +107,7 @@ class MessageParserTests(unittest.TestCase):
         self.assertIsNone(parse_signalduino_message("not-a-message"))
         self.assertIsNone(parse_signalduino_message("MS;P0=400;CP=broken;"))
 
-    def test_all_legacy_decoders_reject_non_ms_and_malformed_indices(self) -> None:
+    def test_all_protocol_decoders_reject_non_ms_and_malformed_indices(self) -> None:
         decoders = (
             decode_itv1_ms,
             decode_doorbell_ms,

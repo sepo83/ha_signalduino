@@ -325,48 +325,48 @@ Status: `IN_PROGRESS`
 
 ### Phase 4 — Bestehende Protokolle migrieren
 
-Status: `IN_PROGRESS`
+Status: `DONE`
 
 Migration in dieser Reihenfolge:
 
 1. [x] Protokoll 3 / ITv1
    - Deklarative Muster-, Sync- und Längenregeln werden aus der Registry verwendet; `clockpos=0` erlaubt die belegten 195-µs-Live-Captures und die 300-µs-Synthetik.
    - Pulspaar-Demodulation läuft über `protocol_engine`; `itv1_device_identity` trennt PT2262/EV1527 in `DecodedFrame`-Adresse und Kommando.
-   - Wiederholungen bleiben ITv1-spezifisch erhalten; alle vorhandenen ITv1-Captures sind bitgleich zum temporären Legacy-Decoder.
-   - Der Legacy-Decoder bleibt nur als `_decode_itv1_ms_legacy` für Paritätsregressionen erhalten und wird nach den übrigen Protokollmigrationen entfernt.
+   - Wiederholungen bleiben ITv1-spezifisch erhalten; alle vorhandenen ITv1-Captures sind durch explizite Engine-Ergebnistests abgesichert.
+   - Der frühere `_decode_itv1_ms_legacy`-Implementierungspfad wurde nach Abschluss der Paritätsprüfung entfernt.
 2. [x] FreeTec 32.1
    - Pulsdemodulation und Framing verwenden die deklarative Registry-Definition der Engine.
    - `freetec32_1_device_identity` erzeugt den stabilen `P32#`-Schlüssel und trennt Geräteidentität vom Bitpfad.
-   - Die RFFHEM-Referenzaufnahme ist bitgleich zum temporär erhaltenen Legacy-Decoder.
+   - Die RFFHEM-Referenzaufnahme ist durch explizite Bits und Geräteidentität abgesichert.
 3. [x] Protokoll 41
    - Demodulation verwendet die deklarativen 500-µs-Muster und die exakte 32-Bit-Länge aus der Registry.
    - Overflow bleibt protokollkonform als negativer Frame-Filter konfiguriert.
    - `doorbell41_device_identity` trennt `P41#`-Adresse und 16-Bit-Kommando vom generischen Bitpfad.
-   - Synthetischer Positivfall, Overflow, Bitlänge und Parität zum Legacy-Decoder sind getestet.
+   - Synthetischer Positivfall, Overflow, Bitlänge und Dekodiergebnis sind explizit getestet.
 4. [x] Wetter 0.1
    - `weather0_1.py` kapselt den Engine-Adapter und den stabilen Geräteidentitätshook.
-   - Der Runtime-Empfang verwendet `decode_protocol_frames` mit der deklarativen Registry-Definition; der bisherige Decoder in `itv1.py` bleibt als temporäre Paritätsreferenz erhalten.
-   - Payload-Auswertung und Geräteidentität sind als getrennte Registry-Hooks registriert.
-   - Live-Capture, alle RFFHEM-Längen 24 bis 32 Bit, unbekannte Muster und stabile Geräteadressen sind gegen den Legacy-Decoder getestet.
+   - Der Runtime-Empfang verwendet `decode_protocol_frames` mit der deklarativen Registry-Definition; `itv1.py` bietet nur noch einen dünnen Kompatibilitätswrapper.
+   - Payload-Auswertung und `weather0_1_device_identity` sind als getrennte Registry-Hooks registriert.
+   - Live-Capture, alle RFFHEM-Längen 24 bis 32 Bit, unbekannte Muster und stabile Geräteadressen sind durch explizite Ergebnisse getestet.
 5. [x] Wetter 0.4
    - `weather0_4.py` kapselt den Engine-Adapter und den stabilen Geräteidentitätshook.
-   - Der Runtime-Empfang verwendet `decode_protocol_frames` mit der deklarativen Registry-Definition; der bisherige Decoder in `itv1.py` bleibt als temporäre Paritätsreferenz erhalten.
-   - Payload-Auswertung und Geräteidentität sind als getrennte Registry-Hooks registriert.
-   - RFFHEM-Referenzframe, alle Längen 32 bis 36 Bit, unbekannte Muster, Deduplizierung, Overflow-Kompatibilität und stabile Geräteadressen sind gegen den Legacy-Decoder getestet.
+   - Der Runtime-Empfang verwendet `decode_protocol_frames` mit der deklarativen Registry-Definition; `itv1.py` bietet nur noch einen dünnen Kompatibilitätswrapper.
+   - Payload-Auswertung und `weather0_4_device_identity` sind als getrennte Registry-Hooks registriert.
+   - Der RFFHEM-Referenzframe ist durch explizite Bits und Geräteidentität abgesichert.
 
 Je Protokoll:
 
 - [x] RFFHEM-Definition dokumentiert übertragen.
 - [x] Pulsdemodulation vom Sondercode trennen.
-- [x] Notwendige Post-Demodulation isolieren.
-- [x] Payload und Geräteidentität separat implementieren.
+- [x] Notwendige Post-Demodulation isolieren; für die fünf migrierten Protokolle war kein zusätzlicher Post-Demodulations-Hook erforderlich.
+- [x] Payload und Geräteidentität separat implementieren; Payload-Hooks sind nur bei Wetterprotokollen erforderlich.
 - [x] Alle vorhandenen Captures unverändert übernehmen.
 - [x] Positiv- und Negativtests ergänzen.
-- [ ] Erst nach bestandenen Tests alten Code entfernen.
+- [x] Erst nach bestandenen Tests alten Code entfernen.
 
 **Akzeptanz:** Bestehende Ergebnisse bleiben kompatibel; `itv1.py` kann anschließend entfernt werden.
 
-**Stand 2026-12-25:** Protokoll 3 / ITv1, FreeTec 32.1, Protokoll 41, Wetter 0.1 und Wetter 0.4 nutzen die generische Engine mit separaten Geräteidentitätshooks. Referenzaufnahmen und Live-Captures sind bitgleich zu den temporär erhaltenen Legacy-Decodern; 80 Tests sind grün. Nächster Schritt innerhalb von Phase 4 ist das kontrollierte Entfernen der durch die Engine ersetzten Legacy-Implementierungen beziehungsweise deren finaler Kompatibilitätswrapping-Entscheidung. Danach beginnt Phase 5 mit `receiver.py` und Gateway-Routing.
+**Stand 2026-12-25:** Protokoll 3 / ITv1, FreeTec 32.1, Protokoll 41, Wetter 0.1 und Wetter 0.4 nutzen ausschließlich die generische Engine und die deklarative Registry. Alle fünf Protokolle erfüllen die geprüften Kriterien „Je Protokoll“; für Payloads beziehungsweise Post-Demodulation wurden nur dort Hooks eingesetzt, wo fachlich erforderlich. Die bisherigen Spezial- und Legacy-Decoderimplementierungen wurden entfernt. In `itv1.py` verbleiben ausschließlich dünne Kompatibilitätswrapper für bestehende Wetter-Imports sowie gemeinsame Modelle, Payload-Decoder und weitere noch nicht in Phase 5 ausgelagerte Hilfsfunktionen. 80 Tests sind grün. Nächster Schritt ist Phase 5 mit `receiver.py` und Gateway-Routing.
 
 ### Phase 5 — Empfang, Lernen und Geräteverarbeitung entkoppeln
 

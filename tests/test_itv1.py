@@ -5,9 +5,6 @@ import unittest
 from itv1 import (
     FrameConfirmer,
     IntertechnoFrame,
-    _decode_itv1_ms_legacy,
-    _decode_freetec32_1_ms_legacy,
-    _decode_doorbell41_ms_legacy,
     decode_doorbell_ms,
     decode_doorbell41_ms,
     decode_itv1,
@@ -90,16 +87,16 @@ class DecodeITV1Tests(unittest.TestCase):
                 self.assertTrue(all(frame.address == "00110111000110111010" for frame in frames))
                 self.assertTrue(all(frame.command == "0011" for frame in frames))
 
-                legacy_frames = _decode_itv1_ms_legacy(message)
-                self.assertEqual(frames, legacy_frames)
-
-    def test_engine_matches_legacy_for_synthetic_repeated_frames(self) -> None:
+    def test_decodes_synthetic_repeated_frames_with_engine(self) -> None:
         first_bits = "0" * 16 + "00000001"
         second_bits = "1" * 24
         message = timings_to_ms(encode_bits(first_bits) + encode_bits(second_bits))
 
         self.assertIsNotNone(message)
-        self.assertEqual(decode_itv1_ms(message), _decode_itv1_ms_legacy(message))
+        self.assertEqual(
+            [frame.bits for frame in decode_itv1_ms(message)],
+            [first_bits, second_bits],
+        )
 
     def test_rejects_incomplete_or_unmatched_frame(self) -> None:
         self.assertEqual(decode_itv1([300, -9300, 900, -300]), [])
@@ -210,9 +207,8 @@ class DecodeITV1Tests(unittest.TestCase):
         self.assertEqual(frames[0].encoding, "doorbell32.1")
         self.assertEqual(frames[0].bits, "000101010100111111111111")
         self.assertEqual(frames[0].address, "P32#154FFF")
-        self.assertEqual(frames, _decode_freetec32_1_ms_legacy(message))
 
-    def test_decodes_protocol_41_and_matches_legacy(self) -> None:
+    def test_decodes_protocol_41(self) -> None:
         bits = "0" * 16 + "1" * 16
         data = "01" + "".join("02" if bit == "0" else "34" for bit in bits)
         message = (
@@ -222,7 +218,6 @@ class DecodeITV1Tests(unittest.TestCase):
 
         frames = decode_doorbell41_ms(message)
 
-        self.assertEqual(frames, _decode_doorbell41_ms_legacy(message))
         self.assertEqual(len(frames), 1)
         self.assertEqual(frames[0].bits, bits)
         self.assertEqual(frames[0].address, f"P41#{bits[:16]}")
