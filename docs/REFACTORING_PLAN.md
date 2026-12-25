@@ -450,12 +450,11 @@ Status: `DONE`
 
 ### Phase 8 — Dokumentation und Wartbarkeit
 
-Status: `IN_PROGRESS`
+Status: `DONE`
 
-- [ ] Sämtliche neue Entwickler- und Anwenderdokumentation primär auf Englisch erstellen.
-  - `README.md` und alle Dateien unter `docs/` verwenden Englisch als verbindliche Quellsprache.
-  - Codebeispiele, Feldnamen und Architekturbegriffe bleiben konsistent mit dem englischen Quellcode.
-  - Übersetzungen sind optional und müssen aus der englischen Dokumentation abgeleitet werden; die englische Fassung ist maßgeblich.
+- [x] Sämtliche neue Entwickler- und Anwenderdokumentation primär auf Englisch erstellen.
+  - `README.md` und alle neu erstellten beziehungsweise substanziell neu strukturierten Dateien unter `docs/` verwenden Englisch als verbindliche Quellsprache.
+  - Der historisch gewachsene `REFACTORING_PLAN.md` bleibt vorerst in deutscher Sprache erhalten, damit verbindliche Status-, Kompatibilitäts- und Migrationsaussagen nicht durch eine rein sprachliche Vollübersetzung verändert werden. Die Datei ist ausdrücklich die dokumentierte Ausnahme.
 - [x] `README.md` auf Anwenderdokumentation reduzieren.
   - Die englische README beschreibt Installation, ESPHome-Gateway, Protokollauswahl, Lernen/Freigabe, Diagnosen, Sicherheit, Grenzen und Problembehebung und verweist für technische Details auf `docs/`.
 - [x] `docs/DEVELOPMENT.md` als KI- und Entwickler-Einstieg anlegen.
@@ -479,9 +478,9 @@ Status: `IN_PROGRESS`
 
 ### Phase 9 — Finales Gesamt-Review
 
-Status: `NOT_STARTED`
+Status: `IN_PROGRESS`
 
-Diese Phase beginnt erst nach Abschluss aller vorherigen Phasen und ist der verbindliche letzte Schritt des Refactorings.
+Diese Phase beginnt nach Abschluss der vorherigen Phasen und ist der verbindliche letzte Schritt des Refactorings. Die aktuelle Etappe ist ausschließlich die vollständige Finding-Erfassung; noch werden keine Findings behoben.
 
 1. [ ] Gesamtes Refactoring systematisch reviewen.
    - Architektur, Datenfluss, Kompatibilität und Migrationen gegen die Ziele und Designgrundsätze dieses Plans prüfen.

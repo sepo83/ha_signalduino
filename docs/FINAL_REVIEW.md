@@ -1,0 +1,195 @@
+# Final Review
+
+This document records the Phase 9 final-review findings for `ha_signalduino`.
+
+## Review state
+
+- **Collection date:** 2026-12-25
+- **Phase:** Finding collection
+- **Corrections allowed:** No
+- **Python baseline provided to review:** 105 passing tests
+- **Review method:** Static inspection of production Python, ESPHome C++/YAML, migrations, persistence, config flow, learning, receiver, registry/engine, entities, diagnostics, tests, and documentation
+- **Decision:** Not ready for final release acceptance; critical and migration-relevant findings are not yet confirmed as remediated
+
+Per the refactoring plan, findings are collected and documented before any remediation begins. Do not fix a finding directly from this collection document. First confirm severity and create a prioritized work plan.
+
+## Severity definitions
+
+- **Critical:** data loss, security/privacy exposure requiring immediate containment, or a complete blocker for setup/migration.
+- **High:** a currently advertised primary feature is unreliable or unusable.
+- **Medium:** incorrect behavior, privacy concern, misleading capability, or significant missing verification.
+- **Low:** inconsistent behavior or observability with limited functional impact.
+
+## Findings
+
+### FR-001 — Weather entity lifecycle
+
+- **Severity:** High
+- **Status:** Collected
+- **Affected:** `entities/weather.py`
+- **Observation:** `Weather0_1Sensor.async_added_to_hass()` uses `self._area_id`, but the constructor never initializes that attribute.
+- **Evidence:** Adding an approved Weather 0.1 or Weather 0.4 sensor reaches the unconditional `apply_sender_area(..., self._area_id)` call and raises `AttributeError`, regardless of whether an area exists.
+- **Risk:** Approved weather entities cannot reliably finish the Home Assistant entity-add lifecycle. The supported weather entity path may be nonfunctional at runtime.
+- **Acceptance criterion:** Each approved weather sensor completes `async_added_to_hass()` with `area_id` both present and absent; listener registration, initial state, and area assignment are verified.
+
+### FR-002 — Protocol 0.4 accepts undecodable frame lengths
+
+- **Severity:** High
+- **Status:** Collected
+- **Affected:** `protocols.py`, `itv1.py`, `receiver.py`
+- **Observation:** Protocol 0.4 declares 32–36-bit frames as valid, while its payload decoder accepts exactly 32 bits.
+- **Evidence:** Compatibility decoding returns 33–36-bit frames. `dispatch_approved_frame()` classifies these as payload frames, receives `None`, publishes no payload, and still returns the payload destination.
+- **Risk:** A substantial part of the declared 0.4 frame range can be learned and approved but never update weather entities. A reception may appear successful while no usable payload is produced.
+- **Acceptance criterion:** Every frame accepted by Protocol 0.4 is either decoded and published, or rejected with an explicit, testable diagnostic outcome before approval/dispatch.
+
+### FR-003 — Diagnostics redaction leaks device keys
+
+- **Severity:** Medium
+- **Status:** Collected
+- **Affected:** `diagnostics.py`, `device_options.py`, tests for diagnostics
+- **Observation:** Redaction checks dictionary values by field name, but pending and approved devices are keyed by `device_key`, which includes the stable sender address.
+- **Evidence:** Keys such as `ev1527_<binary address>` or `weather0.4_P0.4#<sensor id>` remain unchanged. Existing tests use generic map keys and do not detect this exposure.
+- **Risk:** Exported diagnostics can disclose stable RF identifiers despite the documented privacy requirement.
+- **Acceptance criterion:** Diagnostics contain no sender-derived map key or stable address in pending/approved device representations, while protocol and non-sensitive status metadata remain available.
+
+### FR-004 — Raw RF messages are emitted to normal logs
+
+- **Severity:** Medium
+- **Status:** Collected
+- **Affected:** `event.py`, `esphome/signalduino_rx.yaml`
+- **Observation:** ESPHome logs complete serialized messages, and Home Assistant logs raw event/message data. The sample also enables debug logging and raw receiver dumping.
+- **Evidence:** ESPHome formats `x.c_str()` directly; Home Assistant log statements include `event_data` or `message`; the shared YAML sets `logger.level: DEBUG` and `dump: raw`.
+- **Risk:** Logs can expose source IDs, stable addresses, commands, payload patterns, and complete RF captures.
+- **Acceptance criterion:** Default operation emits no full raw message, event payload, sender address, or command at normal debug/warning levels; any retained diagnostics use bounded, redacted summaries.
+
+### FR-005 — Persisted receive capability is not enforced
+
+- **Severity:** Medium
+- **Status:** Collected
+- **Affected:** `config_flow.py`, `models.py`, `event.py`, `sensor.py`
+- **Observation:** `gateway_can_receive` is collected and persisted but not consulted by reception setup or callback processing.
+- **Evidence:** Every entry registers the ESPHome listener and processes matching `source_id` events even if receive capability is false.
+- **Risk:** A TX-only or receive-disabled gateway receives and dispatches RF events contrary to its configured capability. The capability field is misleading.
+- **Acceptance criterion:** A receive-disabled entry processes no receiver events and creates no receive-dependent entities; tests prove isolation from another receive-enabled entry.
+
+### FR-006 — Multiple candidates from one burst can overwrite each other
+
+- **Severity:** Medium
+- **Status:** Collected
+- **Affected:** `event.py`, `learning.py`
+- **Observation:** The frame loop keeps one initial options snapshot. Each candidate update is derived from the same stale snapshot.
+- **Evidence:** A message containing multiple distinct unknown frames can produce two candidate updates, and the second options replacement can omit the first newly inserted candidate.
+- **Risk:** Learning can silently lose senders from a multi-frame or multi-device burst.
+- **Acceptance criterion:** A synthetic burst containing two distinct unknown device keys yields two pending candidates after processing, with both retained through the options update cycle.
+
+### FR-007 — Sender approval activity is never emitted
+
+- **Severity:** Medium
+- **Status:** Collected
+- **Affected:** `config_flow.py`, `entities/events.py`
+- **Observation:** `GatewayActivityEvent` declares `sender_approved`, but successful options-flow approval does not emit it.
+- **Evidence:** Approval stores the sender and returns from the flow. No runtime call emits `sender_approved`.
+- **Risk:** Logbook and automation consumers cannot observe successful approvals consistently with detection, rejection, removal, and learning state.
+- **Acceptance criterion:** Exactly one `sender_approved` activity is emitted per successful approval with relevant entry/device metadata, and none is emitted for rejection.
+
+### FR-008 — ESPHome sync detection can miss valid sync positions
+
+- **Severity:** Medium
+- **Status:** Collected
+- **Affected:** `esphome/components/signalduino_ms/signalduino_ms.cpp`
+- **Observation:** A sync candidate is rejected when it occurs once, and the pair search is bounded by `sequence_count - 40` and a maximum of 120 positions rather than the full retained sequence.
+- **Evidence:** A valid grouped 40-pulse capture searches zero positions; a 50-pulse capture searches ten positions. A single qualifying sync occurrence is rejected by the occurrence-count condition.
+- **Risk:** `SP` and sync-derived diagnostics can be incorrect even when the retained pattern table and `D` contain a valid protocol sync.
+- **Acceptance criterion:** A valid qualifying sync pattern is reported as `SP=<index>` regardless of appearing once or after the early search window, with fixture and C++/Python contract coverage.
+
+### FR-009 — Home Assistant behavior lacks executable lifecycle coverage
+
+- **Severity:** Medium
+- **Status:** Collected
+- **Affected:** `tests/`, `docs/REFACTORING_PLAN.md`, `docs/TESTING.md`
+- **Observation:** The current Python suite exercises pure models, parsing, protocol logic, and helper functions but not actual Home Assistant platform/entity lifecycle behavior.
+- **Evidence:** FR-001 is immediately reachable from `async_added_to_hass()` and is not detected. Config-flow approval, entity addition/removal, reload/unload, and device-registry deletion are not executed by the suite.
+- **Risk:** Runtime-only integration failures can remain hidden behind a green pure-Python suite and completed phase status.
+- **Acceptance criterion:** Executable tests cover entity setup/removal for active entity classes, options-flow approval/rejection, config-entry reload/unload, and device-registry deletion.
+
+### FR-010 — Stop controls can report an inactive transition
+
+- **Severity:** Low
+- **Status:** Collected
+- **Affected:** `button.py`, `entities/learning.py`
+- **Observation:** Stop controls ignore the boolean result of `stop_learning()` and always publish `learning_ended`.
+- **Evidence:** Stop while already inactive, or a repeated switch-off action, can still emit a manual learning-end activity.
+- **Risk:** Activity history and automations can report learning transitions that did not occur.
+- **Acceptance criterion:** `learning_ended` is emitted exactly once for a real active-to-inactive transition, and repeated stop actions emit no false end activity.
+
+### FR-011 — Phase and milestone status are inconsistent
+
+- **Severity:** Low
+- **Status:** Collected
+- **Affected:** `docs/REFACTORING_PLAN.md`, `docs/ROADMAP.md`
+- **Observation:** The detailed plan marks Phase 8 complete and Phase 9 in progress, while the roadmap still describes Phase 8 as in progress and Phase 9 as not started. The plan tail may still contain stale “next step” text.
+- **Evidence:** Documentation work listed as remaining in the roadmap already exists, and the authoritative plan has advanced to final review.
+- **Risk:** New sessions can select obsolete work or treat the final review as unstarted.
+- **Acceptance criterion:** Both documents report identical current phase status, completed milestones, and immediate next action, with no contradictory next-step text.
+
+## Verified strengths
+
+- Gateway routing checks `source_id` before parsing or decoding.
+- Runtime state is isolated per config entry through `ConfigEntry.runtime_data`.
+- Sender identifiers include gateway context and prevent same-address device collisions across gateways.
+- Protocol 0 remains opt-in and disabled by default.
+- `event.py` contains no concrete protocol decoder or payload branches.
+- Registry ordering, frequency prioritization, identity hooks, and payload hooks are structurally present.
+- Unknown senders require active learning and explicit approval before entity creation.
+- Legacy options and weather keys have migration/compatibility paths.
+- ESPHome remains protocol-neutral.
+- `MS`, `MU`, and `MC` are modelled separately while unsupported formats are rejected at runtime.
+- Known captures and positive/negative protocol cases are covered by pure-Python tests.
+- English architecture, protocol, ESPHome, testing, and multi-gateway guidance is available.
+
+## Deferred or bounded non-findings
+
+The following are documented product boundaries rather than current review findings:
+
+- active `MU` and `MC` decoding;
+- cross-gateway deduplication or automatic merging;
+- Home Assistant TX/protocol encoding;
+- arbitrary protocol-generated entities;
+- a host-side C++ fixture runner;
+- real-hardware timing validation and browser-driven Home Assistant acceptance testing;
+- conservative handling of ambiguous legacy registry devices;
+- Protocol 0 false-positive risk while it remains opt-in.
+
+## Prioritization required before remediation
+
+Suggested ordering for confirmation is:
+
+1. FR-001 and FR-002 — high-severity weather functionality.
+2. FR-003 and FR-004 — diagnostics and log privacy.
+3. FR-006 — possible candidate loss.
+4. FR-005, FR-007, FR-008, and FR-009 — capability, lifecycle, formatter, and test confidence.
+5. FR-010 and FR-011 — observability consistency and documentation status.
+
+This is a triage proposal, not authorization to modify implementation. Confirm each finding and its reproduction before assigning work.
+
+## Remediation record
+
+No remediation has started.
+
+| Finding | Confirmed | Work item | Regression test | Fix validated | Final status |
+| --- | --- | --- | --- | --- | --- |
+| FR-001 | pending | — | — | — | collected |
+| FR-002 | pending | — | — | — | collected |
+| FR-003 | pending | — | — | — | collected |
+| FR-004 | pending | — | — | — | collected |
+| FR-005 | pending | — | — | — | collected |
+| FR-006 | pending | — | — | — | collected |
+| FR-007 | pending | — | — | — | collected |
+| FR-008 | pending | — | — | — | collected |
+| FR-009 | pending | — | — | — | collected |
+| FR-010 | pending | — | — | — | collected |
+| FR-011 | pending | — | — | — | collected |
+
+## Release decision
+
+The collection phase found no critical issue. However, high-severity weather lifecycle and dispatch findings prevent a final release recommendation until they are independently reproduced, confirmed, and remediated or explicitly deferred with an accepted rationale.
