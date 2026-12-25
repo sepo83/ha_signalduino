@@ -25,20 +25,20 @@ Per the refactoring plan, findings are collected and documented before any remed
 ### FR-001 — Weather entity lifecycle
 
 - **Severity:** High
-- **Status:** Collected
+- **Status:** Confirmed
 - **Affected:** `entities/weather.py`
 - **Observation:** `Weather0_1Sensor.async_added_to_hass()` uses `self._area_id`, but the constructor never initializes that attribute.
-- **Evidence:** Adding an approved Weather 0.1 or Weather 0.4 sensor reaches the unconditional `apply_sender_area(..., self._area_id)` call and raises `AttributeError`, regardless of whether an area exists.
+- **Evidence:** Adding an approved Weather 0.1 or Weather 0.4 sensor reaches the unconditional `apply_sender_area(..., self._area_id)` call and raises `AttributeError`, regardless of whether an area exists. `Weather0_1Sensor.__init__` assigns no `_area_id`, and `tests/` contains no lifecycle test for this class.
 - **Risk:** Approved weather entities cannot reliably finish the Home Assistant entity-add lifecycle. The supported weather entity path may be nonfunctional at runtime.
 - **Acceptance criterion:** Each approved weather sensor completes `async_added_to_hass()` with `area_id` both present and absent; listener registration, initial state, and area assignment are verified.
 
 ### FR-002 — Protocol 0.4 accepts undecodable frame lengths
 
 - **Severity:** High
-- **Status:** Collected
+- **Status:** Confirmed
 - **Affected:** `protocols.py`, `itv1.py`, `receiver.py`
 - **Observation:** Protocol 0.4 declares 32–36-bit frames as valid, while its payload decoder accepts exactly 32 bits.
-- **Evidence:** Compatibility decoding returns 33–36-bit frames. `dispatch_approved_frame()` classifies these as payload frames, receives `None`, publishes no payload, and still returns the payload destination.
+- **Evidence:** Compatibility decoding returns 33–36-bit frames. `dispatch_approved_frame()` classifies these as payload frames, receives `None`, publishes no payload, and still returns the payload destination. Direct reproduction for a 36-bit `DecodedFrame` produced `payload: None`, `destination: payload`, and `published: False`.
 - **Risk:** A substantial part of the declared 0.4 frame range can be learned and approved but never update weather entities. A reception may appear successful while no usable payload is produced.
 - **Acceptance criterion:** Every frame accepted by Protocol 0.4 is either decoded and published, or rejected with an explicit, testable diagnostic outcome before approval/dispatch.
 
@@ -160,17 +160,15 @@ The following are documented product boundaries rather than current review findi
 - conservative handling of ambiguous legacy registry devices;
 - Protocol 0 false-positive risk while it remains opt-in.
 
-## Prioritization required before remediation
+## Confirmed remediation order
 
-Suggested ordering for confirmation is:
+1. FR-001 and FR-002: reproduce, regression-test, and remediate the confirmed high-severity weather failures first.
+2. FR-003 and FR-004: confirm privacy exposure and prevent sender/source data leakage from diagnostics and default logs.
+3. FR-006: confirm and prevent candidate loss in multi-frame learning.
+4. FR-005, FR-007, FR-008, and FR-009: confirm capability enforcement, activity semantics, ESPHome sync coverage, and Home Assistant lifecycle test gaps.
+5. FR-010 and FR-011: resolve false learning-end events and documentation status drift.
 
-1. FR-001 and FR-002 — high-severity weather functionality.
-2. FR-003 and FR-004 — diagnostics and log privacy.
-3. FR-006 — possible candidate loss.
-4. FR-005, FR-007, FR-008, and FR-009 — capability, lifecycle, formatter, and test confidence.
-5. FR-010 and FR-011 — observability consistency and documentation status.
-
-This is a triage proposal, not authorization to modify implementation. Confirm each finding and its reproduction before assigning work.
+This order is confirmed for the remediation stage. No implementation change has been authorized or applied during finding confirmation.
 
 ## Remediation record
 
@@ -178,8 +176,8 @@ No remediation has started.
 
 | Finding | Confirmed | Work item | Regression test | Fix validated | Final status |
 | --- | --- | --- | --- | --- | --- |
-| FR-001 | pending | — | — | — | collected |
-| FR-002 | pending | — | — | — | collected |
+| FR-001 | yes | weather lifecycle | pending | pending | confirmed |
+| FR-002 | yes | 0.4 accepted-length dispatch | pending | pending | confirmed |
 | FR-003 | pending | — | — | — | collected |
 | FR-004 | pending | — | — | — | collected |
 | FR-005 | pending | — | — | — | collected |
