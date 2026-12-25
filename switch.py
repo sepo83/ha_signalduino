@@ -1,17 +1,10 @@
-"""Learning-mode switch for SignalDuino."""
+"""Learning-mode switch platform for SignalDuino."""
 
-from time import monotonic
-
-from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import CONF_LEARNING_DURATION, CONF_SOURCE_ID
-from .learning import start_learning, stop_learning
-from .notifications import fire_activity
-from .entities.device_info import gateway_device_info
+from .entities.learning import LearningModeSwitch
 
 
 async def async_setup_entry(
@@ -21,58 +14,3 @@ async def async_setup_entry(
 ) -> None:
     """Set up the learning-mode switch."""
     async_add_entities([LearningModeSwitch(hass, entry)])
-
-
-class LearningModeSwitch(SwitchEntity):
-    """Toggle the timed sender-learning window."""
-
-    _attr_entity_category = EntityCategory.CONFIG
-    _attr_has_entity_name = True
-
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
-        self.hass = hass
-        self._entry = entry
-        self._attr_unique_id = f"{entry.entry_id}_learning_mode"
-        self._attr_translation_key = "learning_mode"
-        self._attr_icon = "mdi:account-search"
-        self._attr_device_info = gateway_device_info(entry.data[CONF_SOURCE_ID])
-
-    @property
-    def is_on(self) -> bool:
-        learning_until = self._entry.runtime_data.learning_until
-        if learning_until <= monotonic():
-            return False
-        return True
-
-    async def async_added_to_hass(self) -> None:
-        await super().async_added_to_hass()
-        self._entry.runtime_data.learning_listeners.add(self._learning_changed)
-
-    async def async_will_remove_from_hass(self) -> None:
-        self._entry.runtime_data.learning_listeners.discard(
-            self._learning_changed
-        )
-        await super().async_will_remove_from_hass()
-
-    @callback
-    def _learning_changed(self) -> None:
-        self.async_write_ha_state()
-
-    async def async_turn_on(self, **kwargs) -> None:
-        duration = int(self._entry.options[CONF_LEARNING_DURATION])
-        start_learning(self._entry.runtime_data, duration, monotonic())
-
-        fire_activity(
-            self.hass,
-            self._entry.entry_id,
-            "learning_started",
-            duration=str(duration),
-        )
-
-    async def async_turn_off(self, **kwargs) -> None:
-        stop_learning(self._entry.runtime_data)
-        fire_activity(
-            self.hass,
-            self._entry.entry_id,
-            "learning_stopped",
-        )
