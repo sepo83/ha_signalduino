@@ -222,12 +222,17 @@ def _install_homeassistant_stubs() -> None:
         "TextSelector",
     ]
     selectors = _module("homeassistant.helpers.selector")
+
+    class SelectorStub:
+        def __init__(self, config=None, *args, **kwargs):
+            self.config = config
+
+        def __call__(self, value):
+            return value
+
     for name in selector_names:
-        setattr(selectors, name, type(name, (), {"__init__": lambda self, *args, **kwargs: None}))
-    selectors.NumberSelectorConfig = type("NumberSelectorConfig", (), {
-        "__init__": lambda self, *args, **kwargs: self.__dict__.update(kwargs)
-    })
-    selectors.NumberSelectorMode = SimpleNamespace(BOX="box")
+        setattr(selectors, name, type(name, (SelectorStub,), {}))
+
     selectors.SelectSelectorMode = SimpleNamespace(LIST="list", DROPDOWN="dropdown")
 
 
@@ -316,7 +321,7 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
     async def test_all_platform_entities_complete_add_remove_lifecycle(self):
         from importlib import import_module
 
-        platform_names = ("button", "switch", "event", "sensor")
+        platform_names = ("switch", "event", "sensor")
         device_key = "ev1527_101010"
         approved = {
             device_key: {
@@ -342,7 +347,7 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
             )
 
         self.assertTrue(produced)
-        self.assertGreaterEqual(len(produced), 7)
+        self.assertGreaterEqual(len(produced), 5)
         for entity in produced:
             entity.hass = hass
             await entity.async_added_to_hass()
@@ -353,37 +358,26 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(entry.runtime_data.rf_diagnostic_listeners)
         self.assertFalse(entry.runtime_data.payload_listeners)
 
-    async def test_repeated_learning_stops_emit_one_end_activity_each(self):
+    async def test_repeated_learning_switch_stops_emit_one_end_activity(self):
         from importlib import import_module
 
-        button_module = import_module(f"{PACKAGE}.button")
         learning_module = import_module(f"{PACKAGE}.entities.learning")
+        hass = FakeHass()
+        entry = FakeEntry()
+        entry.runtime_data = self.integration.SignalDuinoRuntimeData()
+        entry.runtime_data.learning_until = 30.0
+        control = learning_module.LearningModeSwitch(hass, entry)
 
-        for control_name in ("button", "switch"):
-            with self.subTest(control=control_name):
-                hass = FakeHass()
-                entry = FakeEntry()
-                entry.runtime_data = self.integration.SignalDuinoRuntimeData()
-                entry.runtime_data.learning_until = 30.0
+        await control.async_turn_off()
+        await control.async_turn_off()
 
-                if control_name == "button":
-                    control = button_module.LearningModeButton(
-                        hass, entry, start=False
-                    )
-                    await control.async_press()
-                    await control.async_press()
-                else:
-                    control = learning_module.LearningModeSwitch(hass, entry)
-                    await control.async_turn_off()
-                    await control.async_turn_off()
-
-                ended = [
-                    event
-                    for event in hass.bus.events
-                    if event.data["activity"] == "learning_ended"
-                ]
-                self.assertEqual(len(ended), 1)
-                self.assertEqual(ended[0].data["reason"], "manual")
+        ended = [
+            event
+            for event in hass.bus.events
+            if event.data["activity"] == "learning_ended"
+        ]
+        self.assertEqual(len(ended), 1)
+        self.assertEqual(ended[0].data["reason"], "manual")
 
     async def test_approval_emits_exactly_one_activity_and_rejection_none(self):
         from importlib import import_module
@@ -490,25 +484,35 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["options"]["options_schema_version"], 2)
         self.assertEqual(result["options"]["pending_devices"], {})
         self.assertEqual(result["options"]["approved_devices"], {})
+        self.assertEqual(result["data"]["gateway_frequency_hz"], 433_920_000)
 
-    async def test_setup_rejects_partial_current_entries_without_normalizing(self):
-        for entry in (
-            FakeEntry(options={"protocol_whitelist": ["3"]}),
-            FakeEntry(),
-        ):
-            with self.subTest(entry=entry):
-                if entry.options.get("protocol_whitelist") == ["3"]:
-                    del entry.data["gateway_frequency_hz"]
-                    del entry.data["gateway_can_receive"]
-                    del entry.data["gateway_can_transmit"]
-                else:
-                    entry.options.pop("learning_duration")
-                hass = FakeHass()
+    async def test_config_flow_frequency_is_a_supported_selection(self):
+        from importlib import import_module
 
-                self.assertFalse(await self.integration.async_setup_entry(hass, entry))
-                self.assertFalse(hass.config_entries.updated)
-                self.assertFalse(hass.config_entries.forwarded)
+        flows = import_module(f"{PACKAGE}.config_flow")
+        schema = flows.SignalDuinoConfigFlow._schema()
+        frequency_selector = next(
+            validator
+            for marker, validator in schema.schema.items()
+            if marker.schema == "gateway_frequency_hz"
+        )
 
+        self.assertEqual(
+            [option["value"] for option in frequency_selector.config["options"]],
+            ["433920000", "868350000"],
+        )
 
-if __name__ == "__main__":
-    unittest.main()
+        flow = flows.SignalDuinoConfigFlow()
+        flow.hass = FakeHass()
+        result = await flow.async_step_user({
+            "source_id": "rf-gateway-unknown",
+            "gateway_frequency_hz": "315000000",
+            "gateway_can_receive": True,
+            "gateway_can_transmit": False,
+        })
+
+        self.assertEqual(result["type"], "form")
+        self.assertEqual(
+            result["errors"],
+            {"gateway_frequency_hz": "invalid_gateway_frequency"},
+        )

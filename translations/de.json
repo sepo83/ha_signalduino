@@ -6,14 +6,14 @@
         "description": "Dieselbe Quell-ID wie in der ESPHome-YAML eingeben.",
         "data": {
           "source_id": "ESPHome-Quell-ID",
-          "gateway_frequency_hz": "Gateway-Frequenz (Hz)",
+          "gateway_frequency_hz": "Gateway-Frequenz",
           "gateway_can_receive": "Empfangsfähigkeit",
           "gateway_can_transmit": "Sendefähigkeit"
         }
       }
     },
     "abort": {"already_configured": "Diese Quelle ist bereits eingerichtet."},
-    "error": {"invalid_source_id": "Dieselbe Quell-ID wie in der ESPHome-YAML eingeben."}
+    "error": {"invalid_source_id": "Dieselbe Quell-ID wie in der ESPHome-YAML eingeben.", "invalid_gateway_frequency": "Eine der unterstützten Gateway-Frequenzen auswählen."}
   },
   "options": {
     "step": {
@@ -41,10 +41,6 @@
   "entity": {
     "switch": {
       "learning_mode": {"name": "Lernmodus"}
-    },
-    "button": {
-      "learning_start": {"name": "Lernen starten"},
-      "learning_stop": {"name": "Lernen beenden"}
     },
     "sensor": {
       "learning_time_remaining": {"name": "Verbleibende Lernzeit"},

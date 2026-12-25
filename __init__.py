@@ -21,7 +21,7 @@ from .device_options import (
 )
 from .models import SignalDuinoRuntimeData
 
-PLATFORMS = [Platform.BUTTON, Platform.SWITCH, Platform.EVENT, Platform.SENSOR]
+PLATFORMS = [Platform.SWITCH, Platform.EVENT, Platform.SENSOR]
 
 
 def _entry_platforms(entry: ConfigEntry) -> tuple[Platform, ...]:

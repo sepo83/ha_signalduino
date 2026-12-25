@@ -10,8 +10,6 @@ import unittest
 ROOT = Path(__file__).parents[1]
 ENTITY_KEYS = {
     ("switch", "learning_mode"),
-    ("button", "learning_start"),
-    ("button", "learning_stop"),
     ("sensor", "learning_time_remaining"),
     ("sensor", "weather_temperature"),
     ("sensor", "weather_humidity"),

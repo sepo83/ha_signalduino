@@ -237,8 +237,7 @@ Approved frames take one of two paths:
 
 Gateway-level entities share the service device:
 
-- learning switch;
-- learning start and stop buttons;
+- learning mode switch;
 - learning countdown sensor;
 - RF quality sensor;
 - RF status sensor;
@@ -248,7 +247,7 @@ Gateway-level entities share the service device:
 
 Approved non-payload senders receive event entities for the configured role, for example doorbell, button, or remote behavior. Approved payload senders receive sensor entities where supported.
 
-Entity classes are separated under `entities/`, while `button.py`, `switch.py`, `event.py`, and `sensor.py` remain thin platform setup and orchestration modules.
+Entity classes are separated under `entities/`, while `switch.py`, `event.py`, and `sensor.py` remain thin platform setup and orchestration modules.
 
 Stored area assignments are applied through the Home Assistant device registry rather than encoded in sender identity.
 

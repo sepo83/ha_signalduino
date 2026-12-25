@@ -15,9 +15,6 @@ from homeassistant.core import callback
 from homeassistant.helpers.selector import (
     AreaSelector,
     BooleanSelector,
-    NumberSelector,
-    NumberSelectorConfig,
-    NumberSelectorMode,
     SelectSelector,
     SelectSelectorMode,
     TextSelector,
@@ -42,6 +39,7 @@ from .const import (
     DOMAIN,
     OPTIONS_SCHEMA_VERSION,
     CONF_OPTIONS_SCHEMA_VERSION,
+    SUPPORTED_GATEWAY_FREQUENCIES_HZ,
 )
 from .protocols import (
     DEFAULT_PROTOCOL_IDS,
@@ -79,15 +77,24 @@ class SignalDuinoConfigFlow(ConfigFlow, domain=DOMAIN):
                     errors={CONF_SOURCE_ID: "invalid_source_id"},
                 )
 
+            try:
+                frequency_hz = int(user_input[CONF_GATEWAY_FREQUENCY_HZ])
+            except (TypeError, ValueError):
+                frequency_hz = 0
+            if frequency_hz not in SUPPORTED_GATEWAY_FREQUENCIES_HZ:
+                return self.async_show_form(
+                    step_id="user",
+                    data_schema=self._schema(),
+                    errors={CONF_GATEWAY_FREQUENCY_HZ: "invalid_gateway_frequency"},
+                )
+
             await self.async_set_unique_id(source_id)
             self._abort_if_unique_id_configured()
             return self.async_create_entry(
                 title=f"SignalDuino ({source_id})",
                 data={
                     CONF_SOURCE_ID: source_id,
-                    CONF_GATEWAY_FREQUENCY_HZ: int(
-                        user_input[CONF_GATEWAY_FREQUENCY_HZ]
-                    ),
+                    CONF_GATEWAY_FREQUENCY_HZ: frequency_hz,
                     CONF_GATEWAY_CAN_RECEIVE: bool(
                         user_input[CONF_GATEWAY_CAN_RECEIVE]
                     ),
@@ -113,13 +120,18 @@ class SignalDuinoConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_SOURCE_ID, default="rf-gateway-433"): TextSelector(),
                 vol.Required(
                     CONF_GATEWAY_FREQUENCY_HZ,
-                    default=DEFAULT_GATEWAY_FREQUENCY_HZ,
-                ): NumberSelector(
-                    NumberSelectorConfig(
-                        min=1,
-                        step=1,
-                        mode=NumberSelectorMode.BOX,
-                    )
+                    default=str(DEFAULT_GATEWAY_FREQUENCY_HZ),
+                ): SelectSelector(
+                    {
+                        "options": [
+                            {
+                                "value": str(frequency_hz),
+                                "label": f"{frequency_hz / 1_000_000:.2f} MHz",
+                            }
+                            for frequency_hz in SUPPORTED_GATEWAY_FREQUENCIES_HZ
+                        ],
+                        "mode": SelectSelectorMode.DROPDOWN,
+                    }
                 ),
                 vol.Required(CONF_GATEWAY_CAN_RECEIVE, default=True): BooleanSelector(),
                 vol.Required(CONF_GATEWAY_CAN_TRANSMIT, default=False): BooleanSelector(),
