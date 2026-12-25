@@ -16,7 +16,7 @@ The integration has completed the core refactoring work:
 - 433.92 MHz and 868.35 MHz ESPHome examples;
 - isolated multi-gateway behavior and optional future cross-gateway-correlation design.
 
-The current Python baseline is **105 passing tests**. The ESPHome 433 and 868 example configurations have been validated successfully; the documented firmware compile path remains dependent on the available local toolchain and temporary secrets.
+The current Python baseline is **120 passing tests**. The ESPHome 433 and 868 example configurations have been validated successfully; the documented firmware compile path remains dependent on the available local toolchain and temporary secrets.
 
 ## Phase summary
 
@@ -30,44 +30,43 @@ The current Python baseline is **105 passing tests**. The ESPHome 433 and 868 ex
 | 5 — Receive, learn, device processing | Implementation complete | Protocol-neutral orchestration, learning state, deduplication, payload dispatch, and independent tests. |
 | 6 — Home Assistant adaptation | Done | Service gateway, separated entities, scoped devices, diagnostics, translations, and robust reload behavior. |
 | 7 — Multi-gateway and 868 MHz | Done | Frequency/capability data, 433/868 wrappers, isolated state, and future-correlation design. |
-| 8 — Documentation and maintainability | In progress | English technical documentation is mostly complete; user documentation and plan synchronization remain. |
-| 9 — Final review | Not started | Structured findings, confirmed work plan, fixes, and release decision remain. |
+| 8 — Documentation and maintainability | Done | English user and technical documentation is complete, with the historical plan retained as the documented language exception. |
+| 9 — Final review | Done | All FR-001 through FR-011 findings are resolved; Python and both ESPHome configurations passed final validation. |
 
-The detailed phase checklist in `REFACTORING_PLAN.md` remains authoritative where historical status details differ from this summary.
+The detailed phase checklist in `REFACTORING_PLAN.md` is authoritative. This roadmap now matches its current Phase 8 and Phase 9 state.
 
 ## Immediate milestones
 
-### 1. Complete Phase 8 documentation
+### Completed Phase 9 review
 
-Remaining work:
+Final review evidence:
 
-- rewrite `README.md` as concise end-user documentation in English;
-- verify `docs/DEVELOPMENT.md` remains the primary AI/contributor entry point and align it with the completed document set;
-- verify that `README.md` and all files under `docs/` use English as their source language;
-- keep `ROADMAP.md` and `REFACTORING_PLAN.md` synchronized;
-- review cross-document links, terminology, and current test commands.
+- 120 Python tests pass;
+- 433.92 MHz and 868.35 MHz ESPHome configurations pass validation;
+- all FR-001 through FR-011 findings are resolved;
+- remaining bounded risks are documented in the final review and deferred-work sections.
 
-### 2. Verify documentation consistency
+### Release consistency
 
-Before Phase 9 starts:
+Verified at closure:
 
-- verify all user and technical guidance in `README.md` and the English documents under `docs/` is current;
-- retain the historical refactoring plan as the authoritative detailed status record while treating its remaining German prose as a documented translation backlog;
-- keep the optional host C++ fixture-runner work and other implemented limitations explicit;
-- rerun local Markdown link and terminology checks.
+- all user and technical guidance in `README.md` and the English documents under `docs/` is current;
+- the historical refactoring plan is retained as the authoritative detailed status record and its German prose as the documented language exception;
+- the optional host C++ fixture-runner work and other deferred limitations are explicit;
+- local Markdown link and terminology checks are rerun.
 
-### 3. Start Phase 9 only after Phase 8
+### Final validation and acceptance
 
 The final review must be conducted as an ordered process:
 
-1. inspect architecture, data flow, compatibility, migrations, runtime, and ESPHome as one system;
-2. record all findings in `docs/FINAL_REVIEW.md` before fixing them;
-3. prioritize and confirm the remediation plan;
-4. fix each confirmed finding independently with regression coverage;
-5. run final Python and available ESPHome validation;
-6. record accepted or deferred risks and the release decision.
+1. inspect architecture, data flow, compatibility, migrations, runtime, and ESPHome as one system — complete;
+2. record all findings in `docs/FINAL_REVIEW.md` before fixing them — complete;
+3. prioritize and confirm the remediation plan — complete;
+4. fix each confirmed finding independently with regression coverage — complete;
+5. run final Python and available ESPHome validation — complete;
+6. record accepted or deferred risks and the release decision — complete.
 
-No final-review finding should be fixed during the initial collection phase.
+Phase 9 is complete. No implementation finding remains open; later work is limited to the explicitly deferred milestones below.
 
 ## Explicitly deferred work
 

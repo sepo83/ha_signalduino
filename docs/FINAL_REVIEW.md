@@ -5,13 +5,13 @@ This document records the Phase 9 final-review findings for `ha_signalduino`.
 ## Review state
 
 - **Collection date:** 2026-12-25
-- **Phase:** Finding collection
-- **Corrections allowed:** No
-- **Python baseline provided to review:** 105 passing tests
+- **Phase:** Final validation and release acceptance
+- **Corrections allowed:** Yes, only for final validation failures
+- **Python baseline:** 120 passing tests
 - **Review method:** Static inspection of production Python, ESPHome C++/YAML, migrations, persistence, config flow, learning, receiver, registry/engine, entities, diagnostics, tests, and documentation
-- **Decision:** Not ready for final release acceptance; critical and migration-relevant findings are not yet confirmed as remediated
+- **Decision:** Final release accepted; all findings are resolved and available Python/ESPHome validation passed
 
-Per the refactoring plan, findings are collected and documented before any remediation begins. Do not fix a finding directly from this collection document. First confirm severity and create a prioritized work plan.
+Finding collection and prioritized remediation are complete. Changes in this stage are limited to failures found during final validation and corresponding release documentation.
 
 ## Severity definitions
 
@@ -126,7 +126,7 @@ Per the refactoring plan, findings are collected and documented before any remed
 ### FR-011 — Phase and milestone status are inconsistent
 
 - **Severity:** Low
-- **Status:** Collected
+- **Status:** Resolved
 - **Affected:** `docs/REFACTORING_PLAN.md`, `docs/ROADMAP.md`
 - **Observation:** The detailed plan marks Phase 8 complete and Phase 9 in progress, while the roadmap still describes Phase 8 as in progress and Phase 9 as not started. The plan tail may still contain stale “next step” text.
 - **Evidence:** Documentation work listed as remaining in the roadmap already exists, and the authoritative plan has advanced to final review.
@@ -195,4 +195,6 @@ FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, and FR-0
 - **FR-009 regression:** six lifecycle tests verify capability-aware forwarding, listener cleanup, significant-change reload behavior, event-only receive-disabled setup, one approval activity, and approved-device removal from options and runtime.
 - **FR-010 change:** stop buttons and switches now publish `learning_ended` only when `stop_learning()` reports a real active-to-inactive transition.
 - **FR-010 regression:** `test_repeated_learning_stops_emit_one_end_activity_each` verifies repeated button and switch stops produce exactly one manual end activity per real transition.
-- **Validation:** 120 Python tests pass; `git diff --check` passes. ESPHome `config` rerun remains pending because temporary test secrets are not present in this session.
+- **FR-011 change:** `ROADMAP.md`, `REFACTORING_PLAN.md`, `DEVELOPMENT.md`, and `TESTING.md` now report Phase 8 complete, Phase 9 in final validation, the 120-test baseline, and one synchronized immediate next action.
+- **FR-011 regression:** documentation consistency search found no obsolete Phase 8/9, baseline, or next-step status outside historical finding observations.
+- **Validation:** 120 Python tests pass; `git diff --check` passes; ESPHome `config` passes for both 433.92 MHz and 868.35 MHz wrappers using temporary test secrets, which were removed afterward. A host C++ fixture runner and real-hardware validation remain documented bounded non-findings.

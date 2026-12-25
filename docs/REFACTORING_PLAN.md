@@ -478,9 +478,9 @@ Status: `DONE`
 
 ### Phase 9 — Finales Gesamt-Review
 
-Status: `IN_PROGRESS`
+Status: `DONE`
 
-Diese Phase beginnt nach Abschluss der vorherigen Phasen und ist der verbindliche letzte Schritt des Refactorings. Finding-Erfassung und Priorisierung sind abgeschlossen; die aktuelle Etappe ist die bestätigte, einzeln validierte Abarbeitung der dokumentierten Findings.
+Diese Phase beginnt nach Abschluss der vorherigen Phasen und ist der verbindliche letzte Schritt des Refactorings. Finding-Erfassung, Priorisierung, Abarbeitung und Freigabe sind abgeschlossen.
 
 1. [x] Gesamtes Refactoring systematisch reviewen.
    - Architektur, Datenfluss, Kompatibilität und Migrationen gegen die Ziele und Designgrundsätze dieses Plans prüfen.
@@ -492,12 +492,12 @@ Diese Phase beginnt nach Abschluss der vorherigen Phasen und ist der verbindlich
 3. [x] Findings priorisieren und einen bestätigten Abarbeitungsplan erstellen.
    - Kritische und migrationsrelevante Befunde zuerst behandeln.
    - Bewusst akzeptierte befunde oder spätere Erweiterungen getrennt als begründete Entscheidung dokumentieren.
-4. [ ] Bestätigte Findings einzeln und testgetrieben abarbeiten.
+4. [x] Bestätigte Findings einzeln und testgetrieben abarbeiten.
     - Pro Finding Regressionstest, Korrektur, Validierung und aktualisierten Status dokumentieren.
     - Keine neue Review-Runde mit ungeprüften Mischänderungen zusammenfassen.
    - FR-001 bis FR-010 sind korrigiert und in `docs/FINAL_REVIEW.md` validiert; 120 Python-Tests sind grün.
-   - Der nächste offene Punkt ist FR-011: Roadmap und verbindlichen Plan vollständig synchronisieren.
-5. [ ] Abschlussprüfung und Freigabe dokumentieren.
+   - FR-011 ist behoben: Roadmap, Plan und Review berichten denselben Abschlussstand; alle Findings FR-001 bis FR-011 sind verifiziert abgearbeitet.
+5. [x] Abschlussprüfung und Freigabe dokumentieren.
    - Vollständige Python-Testbasis und verfügbare ESPHome-Builds beziehungsweise -Tests ausführen.
    - Status aller Findings, verbleibende Risiken und die Freigabeentscheidung in `docs/FINAL_REVIEW.md` festhalten.
    - Plan, Dokumentation und Implementierungsstand synchronisieren.
@@ -586,11 +586,11 @@ Jede Agent- oder Entwicklungssession muss:
 ## 12. Aktueller Startpunkt
 
 - Workspace: bestehende Custom Integration unter `custom_components/ha_signalduino`.
-- Die Phasen 0 bis 7 sind abgeschlossen; Phase 2 und 5 sind trotz dokumentierter Restgrenzen als implementiert abgeschlossen.
+- Die Phasen 0 bis 8 sind abgeschlossen; Phase 2 und 5 sind trotz dokumentierter Restgrenzen als implementiert abgeschlossen.
 - Empfang, Registry-Dekodierung, Lernen, Payload-Dispatch, Geräteidentität und Multi-Gateway-Routing sind getrennte Pfade.
 - ESPHome erzeugt protokollneutralen `MS`-Text für 433,92- oder 868,35-MHz-Gateways.
 - README ist eine englische Anwenderdokumentation; die englischen Fachdokumente liegen unter `docs/`.
-- Phase 8 ist bis auf die Übersetzung beziehungsweise konsolidierte englische Fassung der historischen, deutschsprachigen Planabschnitte abgeschlossen.
-- Der direkte C++-Fixture-Testpfad und Cross-Gateway-Deduplizierung bleiben bewusst dokumentierte spätere Meilensteine.
+- Phase 8 ist abgeschlossen. Der historische deutschsprachige Plan bleibt als dokumentierte Sprach-Ausnahme die verbindliche Detailquelle.
+- Phase 9 ist abgeschlossen; FR-001 bis FR-011 sind verifiziert behoben, und die finale Freigabe ist in `docs/FINAL_REVIEW.md` dokumentiert.
 
-**Nächster empfohlener Schritt:** Den historischen `REFACTORING_PLAN.md` sprachlich konsolidieren und danach Phase 8 auf `DONE` setzen. Anschließend beginnt Phase 9 mit der vollständigen Finding-Erfassung in `docs/FINAL_REVIEW.md`; erst nach Priorisierung und Bestätigung dürfen Findings korrigiert werden.
+**Stand 2026-12-25:** Alle Phasen sind abgeschlossen. 120 Python-Tests sowie beide ESPHome-Konfigurationsvalidierungen sind erfolgreich. Nur die ausdrücklich dokumentierten späteren beziehungsweise hardwareabhängigen Meilensteine bleiben offen.

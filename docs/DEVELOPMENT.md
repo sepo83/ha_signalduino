@@ -157,4 +157,4 @@ Phase 9 is a distinct review workflow. Findings must first be collected and reco
 
 ## Current validation status
 
-The current Python baseline is 105 passing tests. The 433.92 MHz and 868.35 MHz ESPHome configurations have both passed `esphome config` validation with temporary secrets. Firmware compile status and any host C++ fixture-runner limitations must be recorded explicitly rather than inferred from configuration validation.
+The current Python baseline is 120 passing tests. The 433.92 MHz and 868.35 MHz ESPHome configurations have both passed `esphome config` validation with temporary secrets. Firmware compile status and any host C++ fixture-runner limitations must be recorded explicitly rather than inferred from configuration validation.
