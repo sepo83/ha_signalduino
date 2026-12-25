@@ -107,7 +107,7 @@ Finding collection and prioritized remediation are complete. Changes in this sta
 
 - **Severity:** Medium
 - **Status:** Resolved
-- **Affected:** `tests/`, `docs/REFACTORING_PLAN.md`, `docs/TESTING.md`
+- **Affected:** `tests/`, historical phase-status documentation, `docs/TESTING.md`
 - **Observation:** The current Python suite exercises pure models, parsing, protocol logic, and helper functions but not actual Home Assistant platform/entity lifecycle behavior.
 - **Evidence:** FR-001 is immediately reachable from `async_added_to_hass()` and is not detected. Config-flow approval, entity addition/removal, reload/unload, and device-registry deletion are not executed by the suite.
 - **Risk:** Runtime-only integration failures can remain hidden behind a green pure-Python suite and completed phase status.
@@ -127,9 +127,9 @@ Finding collection and prioritized remediation are complete. Changes in this sta
 
 - **Severity:** Low
 - **Status:** Resolved
-- **Affected:** `docs/REFACTORING_PLAN.md`, `docs/ROADMAP.md`
-- **Observation:** The detailed plan marks Phase 8 complete and Phase 9 in progress, while the roadmap still describes Phase 8 as in progress and Phase 9 as not started. The plan tail may still contain stale “next step” text.
-- **Evidence:** Documentation work listed as remaining in the roadmap already exists, and the authoritative plan has advanced to final review.
+- **Affected:** historical phase-status documentation, `docs/ROADMAP.md`
+- **Observation:** The historical detailed status record marked Phase 8 complete and Phase 9 in progress, while the roadmap still described Phase 8 as in progress and Phase 9 as not started. The former record could still contain stale “next step” text.
+- **Evidence:** Documentation work listed as remaining in the roadmap already existed, and the detailed historical status had advanced to final review.
 - **Risk:** New sessions can select obsolete work or treat the final review as unstarted.
 - **Acceptance criterion:** Both documents report identical current phase status, completed milestones, and immediate next action, with no contradictory next-step text.
 
@@ -195,7 +195,7 @@ FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, and FR-0
 - **FR-009 regression:** six lifecycle tests verify capability-aware forwarding, listener cleanup, significant-change reload behavior, event-only receive-disabled setup, one approval activity, and approved-device removal from options and runtime.
 - **FR-010 change:** stop buttons and switches now publish `learning_ended` only when `stop_learning()` reports a real active-to-inactive transition.
 - **FR-010 regression:** `test_repeated_learning_stops_emit_one_end_activity_each` verifies repeated button and switch stops produce exactly one manual end activity per real transition.
-- **FR-011 change:** `ROADMAP.md`, `REFACTORING_PLAN.md`, `DEVELOPMENT.md`, and `TESTING.md` now report Phase 8 complete, Phase 9 in final validation, the 120-test baseline, and one synchronized immediate next action.
+- **FR-011 change:** `ROADMAP.md`, the former detailed phase record, `DEVELOPMENT.md`, and `TESTING.md` now reported Phase 8 complete, Phase 9 in final validation, the 120-test baseline, and one synchronized immediate next action.
 - **FR-011 regression:** documentation consistency search found no obsolete Phase 8/9, baseline, or next-step status outside historical finding observations.
 - **Validation:** 120 Python tests pass; `git diff --check` passes; ESPHome `config` passes for both 433.92 MHz and 868.35 MHz wrappers using temporary test secrets, which were removed afterward. A host C++ fixture runner and real-hardware validation remain documented bounded non-findings.
 

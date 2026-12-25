@@ -1,6 +1,6 @@
 # Roadmap
 
-This roadmap summarizes the current implementation status and the order of remaining work. [REFACTORING_PLAN.md](REFACTORING_PLAN.md) is the authoritative detailed plan; update both documents together when phase status changes.
+This roadmap is the current status and future-work source of truth. Completed refactoring details and review evidence remain available in `FINAL_REVIEW.md`.
 
 ## Current position
 
@@ -17,7 +17,7 @@ The integration has completed the core refactoring work:
 - isolated multi-gateway behavior and optional future cross-gateway-correlation design.
 - protocol hooks and payload decoders separated from the removed historical `itv1.py` collector.
 
-The current Python baseline is **119 passing tests**. The ESPHome 433 and 868 example configurations have been validated successfully; the documented firmware compile path remains dependent on the available local toolchain and temporary secrets.
+The current Python baseline is **123 passing tests**. The ESPHome 433 and 868 example configurations have been validated successfully; the documented firmware compile path remains dependent on the available local toolchain and temporary secrets.
 
 ## Phase summary
 
@@ -31,13 +31,13 @@ The current Python baseline is **119 passing tests**. The ESPHome 433 and 868 ex
 | 5 — Receive, learn, device processing | Implementation complete | Protocol-neutral orchestration, learning state, deduplication, payload dispatch, and independent tests. |
 | 6 — Home Assistant adaptation | Done | Service gateway, separated entities, scoped devices, diagnostics, translations, and robust reload behavior. |
 | 7 — Multi-gateway and 868 MHz | Done | Frequency/capability data, 433/868 wrappers, isolated state, and future-correlation design. |
-| 8 — Documentation and maintainability | Done | English user and technical documentation is complete, with the historical plan retained as the documented language exception. |
+| 8 — Documentation and maintainability | Done | English user and technical documentation is complete. |
 | 9 — Final review | Done | All FR-001 through FR-011 findings are resolved; Python and both ESPHome configurations passed final validation. |
 | 10 — Remove historical `itv1.py` collector | Done | Hooks, weather payloads, and protocol-0 fallback now use dedicated modules; legacy collector and frame confirmer are removed. |
 | 11 — Legacy and import cleanup | Done | Dead constants, import fallbacks, runtime aliases, legacy persistence paths, and noncanonical identity handling are removed; documentation now states the fresh-install boundary. |
 | 12 — Phase 10/11 delta review | Done | Reviewed baseline `2bb55c03e438021289037a62048ed96860945901`; FR-012 through FR-014 are resolved and 123 Python tests pass. |
 
-The detailed phase checklist in `REFACTORING_PLAN.md` is authoritative. This roadmap now matches its current Phase 8 through Phase 12 state.
+The completed phase record and separately scheduled future milestones are maintained in this roadmap; `FINAL_REVIEW.md` preserves the release audit trail.
 
 ## Immediate milestones
 
@@ -55,7 +55,7 @@ Final review evidence:
 Verified at closure:
 
 - all user and technical guidance in `README.md` and the English documents under `docs/` is current;
-- the historical refactoring plan is retained as the authoritative detailed status record and its German prose as the documented language exception;
+- the finalized architecture, schema boundary, and validation state are documented without relying on a separate phase plan;
 - the optional host C++ fixture-runner work and other deferred limitations are explicit;
 - local Markdown link and terminology checks are rerun.
 
@@ -138,8 +138,8 @@ All new milestones should preserve these rules:
 
 When a milestone changes:
 
-1. update `REFACTORING_PLAN.md` with the detailed tested state;
-2. update the corresponding roadmap phase or deferred item;
-3. update the relevant architecture, protocol, ESPHome, multi-gateway, or testing document;
-4. run the complete Python suite and applicable ESPHome validation;
+1. update the corresponding roadmap phase or deferred item;
+2. update the relevant architecture, protocol, ESPHome, multi-gateway, or testing document;
+3. run the complete Python suite and applicable ESPHome validation;
+4. record release findings and final acceptance in `FINAL_REVIEW.md` when a formal review is performed;
 5. do not mark work complete based only on code presence; verify acceptance criteria and known limitations.

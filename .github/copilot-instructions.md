@@ -13,6 +13,6 @@ Apply these rules to all agent edits in this repository:
 7. Keep each change set small and finish validation before moving to another file. A stalled operation must be reported with the exact file and last completed tool result instead of guessing whether the write succeeded.
 8. Before final review, run `git diff --check` and the relevant tests only after all file writes are confirmed complete.
 
-## Refactoring plan
+## Current documentation
 
-Read `docs/REFACTORING_PLAN.md` before multi-step implementation. Continue phases in the documented order and update the plan plus `docs/FINAL_REVIEW.md` only after validation of the current finding.
+For multi-step implementation, read `docs/DEVELOPMENT.md`, `docs/ARCHITECTURE.md`, and `docs/ROADMAP.md` before editing. Use `docs/FINAL_REVIEW.md` only as the historical release-review record; update current architecture and status documents after validated work.

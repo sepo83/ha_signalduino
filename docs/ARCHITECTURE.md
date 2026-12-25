@@ -69,6 +69,8 @@ Persisted gateway data includes:
 
 `GatewayConfig` normalizes this data into a typed model. Fresh setup writes the current config-entry fields; unsupported legacy entry versions are rejected by `async_migrate_entry` rather than converted.
 
+The config flow stores complete current gateway data and versioned options immediately. Both setup and migration validate the complete entry and reject incomplete or malformed current-version data without filling missing fields from defaults.
+
 A gateway creates one Home Assistant service device with identifier `gateway_<source_id>`. Sender devices link to that gateway and use scoped identifiers:
 
 ```text
@@ -157,6 +159,8 @@ Runtime reception tries registered specs in priority order and stops at the firs
 
 Protocol-specific identity hooks live in `protocol_hooks.py`. Weather reading models and payload decoders live in `weather0_1.py` and `weather0_4.py`. The optional protocol-0 fallback is isolated in `protocol_fallback.py`; these modules are not a shared compatibility layer and return canonical `DecodedFrame` or payload models directly.
 
+The historical collector is removed. Production protocol behavior belongs in the registry, hook, weather, or fallback module that owns it; production imports are package-relative. Test-only timing helpers belong in `tests/helpers.py`.
+
 ### Extension hooks
 
 Hooks separate concerns that cannot be represented by timing metadata:
@@ -213,6 +217,8 @@ The options flow lets the user:
 Approvals are stored in `approved_devices` per config entry. Options also store the protocol whitelist, learning duration, pending devices, and schema version.
 
 `migrations.py` is a current-schema validator, not a legacy migration layer. Config entries must already use version 2 and the current complete options schema. Incomplete options, older schema versions, and legacy or ambiguous device records are rejected so that a fresh installation remains deterministic.
+
+Validation uses strict scalar types, supported registry protocol IDs, complete pending/approved records, and canonical device-map keys of the form `<encoding>_<address>`. An accepted persisted sender matches `DecodedFrame.device_key`; setup never repairs or normalizes a partial record.
 
 ### Dispatch
 
@@ -289,10 +295,11 @@ When extending the integration, prefer this order:
 4. verify decoding and stable device identity independently;
 5. route payload or events through existing generic paths;
 6. document behavior and any current-schema impact;
-7. update the refactoring plan and roadmap after validation.
+7. update the roadmap and affected technical documentation after validation.
 
 ## Related documents
 
 - [DEVELOPMENT.md](DEVELOPMENT.md) — validation and contributor entry point.
+- [ROADMAP.md](ROADMAP.md) — current status and separately scheduled future milestones.
 - [MULTI_GATEWAY.md](MULTI_GATEWAY.md) — routing, isolation, frequency behavior, and future correlation.
-- [REFACTORING_PLAN.md](REFACTORING_PLAN.md) — source of truth for refactoring phases and status.
+- [FINAL_REVIEW.md](FINAL_REVIEW.md) — historical release findings and acceptance evidence.

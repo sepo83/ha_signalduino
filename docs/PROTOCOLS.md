@@ -288,4 +288,4 @@ English protocol names live in `PROTOCOL_REGISTRY`. The current protocol UI also
 10. Test learning, approval, live dispatch, restart/reload, and device removal when the new protocol reaches Home Assistant integration.
 11. Run the complete Python suite.
 12. Run ESPHome config/build validation when the change touches the message contract.
-13. Update this file, [ARCHITECTURE.md](ARCHITECTURE.md), and [REFACTORING_PLAN.md](REFACTORING_PLAN.md) if the extension boundary changed.
+13. Update this file, [ARCHITECTURE.md](ARCHITECTURE.md), and [ROADMAP.md](ROADMAP.md) if the extension boundary or milestone status changed.

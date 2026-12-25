@@ -1,13 +1,13 @@
 # Development Guide
 
-This is the primary developer entry point for contributors and AI coding agents. Start with this file, then read [REFACTORING_PLAN.md](REFACTORING_PLAN.md) before any multi-step implementation work.
+This is the primary developer entry point for contributors and AI coding agents. Start here for current architecture, workflow, and validation rules.
 
 ## Read these first
 
-1. [REFACTORING_PLAN.md](REFACTORING_PLAN.md) — authoritative phase order, completed work, acceptance criteria, and next tasks.
-2. [ROADMAP.md](ROADMAP.md) — concise status summary and future milestones.
-3. [ARCHITECTURE.md](ARCHITECTURE.md) — runtime boundaries and end-to-end data flow.
-4. [TESTING.md](TESTING.md) — required validation by change type.
+1. [ARCHITECTURE.md](ARCHITECTURE.md) — runtime boundaries and end-to-end data flow.
+2. [ROADMAP.md](ROADMAP.md) — completed status and remaining milestones.
+3. [TESTING.md](TESTING.md) — required validation by change type.
+4. [FINAL_REVIEW.md](FINAL_REVIEW.md) — historical release findings and final acceptance evidence.
 
 Use the specialized documents when changing a specific area:
 
@@ -18,10 +18,10 @@ Use the specialized documents when changing a specific area:
 
 ## Work rules
 
-- Continue phases in the order defined by the refactoring plan.
+- Continue active milestones in the order defined by the roadmap.
 - Keep every intermediate change runnable, and validate persistence changes explicitly against the current schema.
-- Do not mark a phase complete based only on code presence; verify its acceptance criteria and tests.
-- Update the detailed plan and `ROADMAP.md` when status or scope changes.
+- Do not mark a milestone complete based only on code presence; verify its acceptance criteria and tests.
+- Update the specialized documentation and `ROADMAP.md` when status or scope changes.
 - Keep all new developer and user documentation in English.
 - Do not put protocol-specific decoding or payload branches in `event.py`.
 - Keep ESPHome protocol-neutral; protocol selection, payload decoding, approval, and entities belong to Home Assistant.
@@ -153,7 +153,7 @@ When behavior, architecture, protocol boundaries, or test commands change:
 2. add or update regression coverage;
 3. validate the affected and complete suites;
 4. update the specialized document;
-5. update `REFACTORING_PLAN.md` and `ROADMAP.md` if status or scope changed;
+5. update `ROADMAP.md` if status or scope changed;
 6. keep `README.md` user-focused rather than duplicating internal details.
 
 Phase 9 is a distinct review workflow. Findings must first be collected and recorded in `docs/FINAL_REVIEW.md`; do not mix initial finding collection with untracked fixes.
@@ -184,7 +184,7 @@ For a delta review, verify:
 1. whether behavior changed intentionally;
 2. regression, security, privacy, migration, concurrency, and lifecycle impact;
 3. positive and negative tests for each behavior change;
-4. documentation and plan updates for scope or boundary changes;
+4. documentation and roadmap updates for scope or boundary changes;
 5. unrelated or accidental edits;
 6. the narrow test suite and the complete Python suite.
 
@@ -199,4 +199,4 @@ Prefer a delta review for routine work and a full review at final acceptance. Wh
 
 ## Current validation status
 
-The current Python baseline is 119 passing tests after the Phase 11 canonical-schema and cleanup work. The 433.92 MHz and 868.35 MHz ESPHome configurations have both passed `esphome config` validation with temporary secrets. Firmware compile status and any host C++ fixture-runner limitations must be recorded explicitly rather than inferred from configuration validation.
+The current Python baseline is 123 passing tests after the Phase 12 delta review and FR-012 through FR-014 remediation. The 433.92 MHz and 868.35 MHz ESPHome configurations have both passed `esphome config` validation with temporary secrets. Firmware compile status and any host C++ fixture-runner limitations must be recorded explicitly rather than inferred from configuration validation.
