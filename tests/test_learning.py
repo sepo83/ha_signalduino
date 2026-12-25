@@ -411,6 +411,47 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertTrue(listener_calls)
         self.assertLess(guard[0], listener_calls[-1][0])
 
+    def test_sender_approval_emits_exactly_one_activity(self) -> None:
+        source_path = Path(__file__).parents[1] / "config_flow.py"
+        module = ast.parse(source_path.read_text(encoding="utf-8"))
+        confirm = next(
+            node
+            for node in ast.walk(module)
+            if isinstance(node, ast.AsyncFunctionDef)
+            and node.name == "async_step_confirm_device"
+        )
+        decision = next(
+            node
+            for node in ast.walk(confirm)
+            if isinstance(node, ast.If)
+            and isinstance(node.test, ast.Subscript)
+            and isinstance(node.test.slice, ast.Name)
+            and node.test.slice.id == "CONF_APPROVE_CANDIDATE"
+        )
+
+        def activities(branch: list[ast.stmt]) -> list[ast.Call]:
+            return [
+                node
+                for statement in branch
+                for node in ast.walk(statement)
+                if isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "fire_activity"
+            ]
+
+        approval_calls = activities(decision.body)
+        rejection_calls = activities(decision.orelse)
+        self.assertEqual(len(approval_calls), 1)
+        self.assertEqual(
+            approval_calls[0].args[2].value,
+            "sender_approved",
+        )
+        self.assertEqual(len(rejection_calls), 1)
+        self.assertEqual(
+            rejection_calls[0].args[2].value,
+            "sender_rejected",
+        )
+
     def test_approved_frame_uses_legacy_compatible_match(self) -> None:
         frame = DecodedFrame(
             protocol_id="0.4",

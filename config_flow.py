@@ -242,6 +242,16 @@ class SignalDuinoOptionsFlow(OptionsFlow):
                     device_role,
                     user_input.get(CONF_AREA_ID),
                 )
+                fire_activity(
+                    self.hass,
+                    self.config_entry.entry_id,
+                    "sender_approved",
+                    sensor_id=self._selected_candidate,
+                    protocol_id=str(self._candidate["protocol_id"]),
+                    encoding=str(self._candidate["encoding"]),
+                    name=device_name,
+                    role=device_role,
+                )
             else:
                 fire_activity(
                     self.hass,

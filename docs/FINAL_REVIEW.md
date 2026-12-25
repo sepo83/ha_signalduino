@@ -86,7 +86,7 @@ Per the refactoring plan, findings are collected and documented before any remed
 ### FR-007 — Sender approval activity is never emitted
 
 - **Severity:** Medium
-- **Status:** Collected
+- **Status:** Resolved
 - **Affected:** `config_flow.py`, `entities/events.py`
 - **Observation:** `GatewayActivityEvent` declares `sender_approved`, but successful options-flow approval does not emit it.
 - **Evidence:** Approval stores the sender and returns from the flow. No runtime call emits `sender_approved`.
@@ -173,7 +173,7 @@ This order is confirmed for the remediation stage. No implementation change has 
 
 ## Remediation record
 
-FR-001, FR-002, FR-003, FR-004, FR-005, and FR-006 have been remediated and validated by regression tests. Other findings remain unmodified.
+FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, and FR-007 have been remediated and validated by regression tests. Other findings remain unmodified.
 
 - **FR-001 change:** `Weather0_1Sensor` now initializes `_area_id` from the persisted approved-device data, matching the event-entity lifecycle.
 - **FR-001 regression:** `test_weather_entities_initialize_stored_area` failed before the fix and passes afterward.
@@ -187,4 +187,6 @@ FR-001, FR-002, FR-003, FR-004, FR-005, and FR-006 have been remediated and vali
 - **FR-005 regression:** `test_receive_disabled_gateway_has_no_receive_entities_or_listener` verifies event-only platform selection and that the receive-capability return precedes RF listener registration.
 - **FR-006 change:** the event handler advances its local options snapshot after every persisted candidate, so a later frame in the same burst no longer starts from stale options and overwrites an earlier candidate.
 - **FR-006 regression:** `test_learning_burst_retains_multiple_new_candidates` proves that two distinct candidates from one burst remain in `pending_devices` and verifies the handler advances its options state.
-- **Validation:** 111 Python tests pass; `git diff --check` passes. ESPHome `config` rerun remains pending because temporary test secrets are not present in this session.
+- **FR-007 change:** successful options-flow approval now emits exactly one `sender_approved` gateway activity with sender key, protocol, encoding, name, and role; rejection continues to emit only `sender_rejected`.
+- **FR-007 regression:** `test_sender_approval_emits_exactly_one_activity` verifies one approval call in the approval branch and no approval call in the rejection branch.
+- **Validation:** 112 Python tests pass; `git diff --check` passes. ESPHome `config` rerun remains pending because temporary test secrets are not present in this session.
