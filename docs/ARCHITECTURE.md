@@ -155,7 +155,7 @@ The registry also drives protocol whitelist labels, encoding-to-role mappings, U
 
 Runtime reception tries registered specs in priority order and stops at the first protocol that produces frames. Protocol 0 remains an opt-in compatibility fallback outside the declarative engine.
 
-`ProtocolSpec` intentionally contains several RFFHEM fields that are not yet interpreted by the generic engine, including start markers, pause/end fields, format, module matching, preamble, postamble, and zero removal. A protocol requiring those fields needs either an engine extension or an explicitly documented hook rather than silently relying on metadata that is only descriptive.
+Protocol-specific identity hooks live in `protocol_hooks.py`. Weather reading models and payload decoders live in `weather0_1.py` and `weather0_4.py`. The optional protocol-0 fallback is isolated in `protocol_fallback.py`; these modules are not a shared compatibility layer and return canonical `DecodedFrame` or payload models directly.
 
 ### Extension hooks
 

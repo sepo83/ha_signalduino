@@ -15,8 +15,9 @@ The integration has completed the core refactoring work:
 - Home Assistant gateway service devices and platform-specific entity modules;
 - 433.92 MHz and 868.35 MHz ESPHome examples;
 - isolated multi-gateway behavior and optional future cross-gateway-correlation design.
+- protocol hooks and payload decoders separated from the removed historical `itv1.py` collector.
 
-The current Python baseline is **120 passing tests**. The ESPHome 433 and 868 example configurations have been validated successfully; the documented firmware compile path remains dependent on the available local toolchain and temporary secrets.
+The current Python baseline is **118 passing tests**. The ESPHome 433 and 868 example configurations have been validated successfully; the documented firmware compile path remains dependent on the available local toolchain and temporary secrets.
 
 ## Phase summary
 
@@ -32,8 +33,11 @@ The current Python baseline is **120 passing tests**. The ESPHome 433 and 868 ex
 | 7 — Multi-gateway and 868 MHz | Done | Frequency/capability data, 433/868 wrappers, isolated state, and future-correlation design. |
 | 8 — Documentation and maintainability | Done | English user and technical documentation is complete, with the historical plan retained as the documented language exception. |
 | 9 — Final review | Done | All FR-001 through FR-011 findings are resolved; Python and both ESPHome configurations passed final validation. |
+| 10 — Remove historical `itv1.py` collector | Done | Hooks, weather payloads, and protocol-0 fallback now use dedicated modules; legacy collector and frame confirmer are removed. |
+| 11 — Legacy and import cleanup | Not started | Fresh-install assumption permits removal of dead constants, direct-import fallbacks, runtime aliases, and persistence compatibility. |
+| 12 — Phase 10/11 delta review | Not started | Reproducible delta review from baseline `2bb55c03e438021289037a62048ed96860945901`. |
 
-The detailed phase checklist in `REFACTORING_PLAN.md` is authoritative. This roadmap now matches its current Phase 8 and Phase 9 state.
+The detailed phase checklist in `REFACTORING_PLAN.md` is authoritative. This roadmap now matches its current Phase 8 through Phase 12 state.
 
 ## Immediate milestones
 
@@ -66,7 +70,7 @@ The final review must be conducted as an ordered process:
 5. run final Python and available ESPHome validation — complete;
 6. record accepted or deferred risks and the release decision — complete.
 
-Phase 9 is complete. No implementation finding remains open; later work is limited to the explicitly deferred milestones below.
+Phase 9 is complete. Phase 10 removed the historical collector, and no runtime references to it remain. The next implementation work is Phase 11, followed by the Phase 12 delta review against the recorded baseline.
 
 ## Explicitly deferred work
 

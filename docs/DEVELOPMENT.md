@@ -196,4 +196,4 @@ Prefer a delta review for routine work and a full review at final acceptance. Wh
 
 ## Current validation status
 
-The current Python baseline is 120 passing tests. The 433.92 MHz and 868.35 MHz ESPHome configurations have both passed `esphome config` validation with temporary secrets. Firmware compile status and any host C++ fixture-runner limitations must be recorded explicitly rather than inferred from configuration validation.
+The current Python baseline is 118 passing tests. The count decreased after Phase 10 removed the two obsolete `FrameConfirmer`-only tests together with their dead helper. The 433.92 MHz and 868.35 MHz ESPHome configurations have both passed `esphome config` validation with temporary secrets. Firmware compile status and any host C++ fixture-runner limitations must be recorded explicitly rather than inferred from configuration validation.

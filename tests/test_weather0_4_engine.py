@@ -2,7 +2,6 @@
 
 import unittest
 
-from itv1 import decode_weather0_4_ms as decode_weather0_4_ms_compat
 from protocols import PROTOCOL_REGISTRY
 from weather0_4 import decode_weather0_4_ms
 
@@ -26,7 +25,6 @@ class Weather0_4EngineTests(unittest.TestCase):
     def test_rffhem_reference_decodes_expected_frame(self) -> None:
         frames = decode_weather0_4_ms(RFFHEM_REFERENCE)
 
-        self.assertEqual(frames, decode_weather0_4_ms_compat(RFFHEM_REFERENCE))
         self.assertEqual(len(frames), 1)
         self.assertEqual(len(frames[0].bits), 32)
         self.assertEqual(frames[0].address, "P0.4#01011111")
@@ -43,17 +41,9 @@ class Weather0_4EngineTests(unittest.TestCase):
             with self.subTest(bit_count=bit_count):
                 message = message_for("0" * bit_count)
                 self.assertEqual(decode_weather0_4_ms(message), [])
-                self.assertEqual(
-                    decode_weather0_4_ms(message),
-                    decode_weather0_4_ms_compat(message),
-                )
 
         unknown = message_for("0" * 32).replace("D=01", "D=04", 1)
         self.assertEqual(decode_weather0_4_ms(unknown), [])
-        self.assertEqual(
-            decode_weather0_4_ms(unknown),
-            decode_weather0_4_ms_compat(unknown),
-        )
 
     def test_repeated_code_is_deduplicated(self) -> None:
         frame = "01" + "02" * 32
@@ -62,7 +52,6 @@ class Weather0_4EngineTests(unittest.TestCase):
             f"D={frame}{frame};CP=0;SP=1;"
         )
 
-        self.assertEqual(decode_weather0_4_ms(message), decode_weather0_4_ms_compat(message))
         self.assertEqual(len(decode_weather0_4_ms(message)), 1)
 
     def test_device_address_is_stable_across_measurements(self) -> None:

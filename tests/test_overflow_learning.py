@@ -2,7 +2,7 @@
 
 import unittest
 
-from itv1 import decode_doorbell_ms
+from protocol_fallback import decode_doorbell_ms
 
 
 class OverflowDoorbellTests(unittest.TestCase):

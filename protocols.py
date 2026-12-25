@@ -3,27 +3,35 @@
 from __future__ import annotations
 
 try:
-    from .itv1 import (
+    from .protocol_hooks import (
         doorbell41_device_identity,
         freetec32_1_device_identity,
         itv1_device_identity,
-        decode_weather0_1_payload,
-        decode_weather0_4_payload,
     )
-    from .weather0_1 import weather0_1_device_identity
-    from .weather0_4 import weather0_4_device_identity
+    from .weather0_1 import (
+        decode_weather0_1_payload,
+        weather0_1_device_identity,
+    )
+    from .weather0_4 import (
+        decode_weather0_4_payload,
+        weather0_4_device_identity,
+    )
     from .protocol_model import ProtocolSpec
     from .learning import learning_is_active
 except ImportError:  # pragma: no cover - direct unit-test imports
-    from itv1 import (
+    from protocol_hooks import (
         doorbell41_device_identity,
         freetec32_1_device_identity,
         itv1_device_identity,
-        decode_weather0_1_payload,
-        decode_weather0_4_payload,
     )
-    from weather0_1 import weather0_1_device_identity
-    from weather0_4 import weather0_4_device_identity
+    from weather0_1 import (
+        decode_weather0_1_payload,
+        weather0_1_device_identity,
+    )
+    from weather0_4 import (
+        decode_weather0_4_payload,
+        weather0_4_device_identity,
+    )
     from protocol_model import ProtocolSpec
     from learning import learning_is_active
 

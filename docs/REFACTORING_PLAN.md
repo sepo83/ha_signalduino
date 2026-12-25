@@ -508,39 +508,41 @@ Diese Phase beginnt nach Abschluss der vorherigen Phasen und ist der verbindlich
 
 ### Phase 10 — Historischen `itv1.py`-Sammelpfad auflösen
 
-Status: `NOT_STARTED`
+Status: `DONE`
+
+Review-Baseline für Phase 12: `2bb55c03e438021289037a62048ed96860945901`
 
 Phase 10 entfernt die historisch irreführende Restabhängigkeit von `itv1.py`. Der generische Runtime-Decoderpfad wurde bereits in früheren Phasen migriert; diese Phase ordnet Hooks, Wetter-Payloads, Protokoll-0-Fallback und reine Testhilfen ihren fachlichen Modulen zu und löscht den Legacy-Sammelpfad anschließend vollständig. Es wird kein neuer Kompatibilitäts-Shim unter anderem Namen eingeführt.
 
 Die Integration wird ab Phase 10 als Neuinstallation behandelt. Rückwärtskompatibilität mit bereits vorhandenen Config Entries, Optionen, Device-Registry-Identifikatoren oder Python-Importpfaden ist nicht zwingend erforderlich. Dieser Entschluss erlaubt das Entfernen von Altpfaden, statt sie in neuen Modulen fortzuführen. Persistierte Daten aus älteren Installationen dürfen in dieser Phase absichtlich inkompatibel werden, sofern die neue Installation vollständig testbar und dokumentiert ist.
 
-1. [ ] Fachmodule und Rückgabetypen vorbereiten.
+1. [x] Fachmodule und Rückgabetypen vorbereiten.
    - `weather0_1.py` übernimmt `Weather0_1Reading` und `decode_weather0_1_payload`.
    - `weather0_4.py` übernimmt `Weather0_4Reading` und `decode_weather0_4_payload`.
    - `protocol_hooks.py` nimmt `itv1_device_identity`, `freetec32_1_device_identity` und `doorbell41_device_identity` auf.
    - `protocol_fallback.py` nimmt den ausschließlich opt-in verwendeten `decode_doorbell_ms`-Fallback für Protokoll 0 auf.
    - Decoder und Helpers geben direkt `DecodedFrame` zurück; `IntertechnoFrame` wird nicht als dauerhafte parallele Darstellung erhalten.
-2. [ ] Produktionsimporte umstellen.
+2. [x] Produktionsimporte umstellen.
    - `protocols.py` importiert Geräteidentität und Payload-Decoder aus den fachlichen Modulen.
    - `receiver.py` importiert den Protokoll-0-Fallback ausschließlich aus `protocol_fallback.py`.
    - `entities/weather.py` importiert Lesemodelle direkt aus `weather0_1.py` und `weather0_4.py`.
    - `weather0_1.py` und `weather0_4.py` haben keine Abhängigkeit mehr zu `itv1.py`.
    - Nach diesem Schritt darf kein Produktionsmodul `.itv1` oder `itv1` importieren.
-3. [ ] Reine Test- und Altpfade bereinigen.
+3. [x] Reine Test- und Altpfade bereinigen.
    - `timings_to_ms` und zugehörige ITv1-Timing-Hilfen in `tests/helpers.py` verschieben.
    - Den ausschließlich in Tests verwendeten `FrameConfirmer` entfernen, sofern er nicht zuvor bewusst in die Lernrichtlinie integriert wird.
    - Vorhandene Kompatibilitätsfunktionen `decode_itv1`, `decode_itv1_ms`, `decode_doorbell41_ms`, `decode_freetec32_1_ms`, `decode_weather0_1_ms` und `decode_weather0_4_ms` nicht als neuen Shim ersetzen.
    - Tests direkt auf Registry-Engine, fachliche Hooks und Wettermodule umstellen.
-4. [ ] Paritätsprüfung vor Löschung durchführen.
+4. [x] Paritätsprüfung vor Löschung durchführen.
    - PT2262- und EV1527-Adressen sowie Kommandos unverändert prüfen.
    - FreeTec 32.1 und Protokoll 41 gegen Referenzframes prüfen.
    - Wetter-0.1-/0.4-Payloads, stabile Geräteadressen und alle erlaubten Längen prüfen.
    - Overflow-, Wiederholungs-, Negativ- und Live-Capture-Regressionen unverändert ausführen.
    - Protokoll 0 bleibt standardmäßig deaktiviert und ausschließlich Opt-in.
-5. [ ] `itv1.py` und nicht mehr benötigte Altimporte löschen.
+5. [x] `itv1.py` und nicht mehr benötigte Altimporte löschen.
    - Keine Import-Referenz auf `itv1.py`, `.itv1` oder `from itv1` verbleibt.
    - Keine Kopie der gelöschten Sammeldatei unter historischem oder neuem Kompatibilitätsnamen verbleibt.
-6. [ ] Dokumentation und Tests abschließen.
+6. [x] Dokumentation und Tests abschließen.
    - `docs/ARCHITECTURE.md`, `docs/PROTOCOLS.md`, `docs/TESTING.md` und `docs/ROADMAP.md` auf die neuen Modulgrenzen aktualisieren.
    - Zielstruktur in Abschnitt 4 anpassen und die frühere Aussage „`itv1.py` kann anschließend entfernt werden“ als abgeschlossen dokumentieren.
    - Vollständige Python-Testbasis und `git diff --check` ausführen.
@@ -548,7 +550,7 @@ Die Integration wird ab Phase 10 als Neuinstallation behandelt. Rückwärtskompa
 
 **Akzeptanz:** `itv1.py` existiert nicht mehr; Produktionscode, Tests und Dokumentation enthalten keine Referenz auf die Datei; aktive Hooks, Payload-Decoder und der optionale Protokoll-0-Fallback besitzen fachliche Module; alle bestehenden Regressionen bleiben grün und es entsteht kein Legacy-Shim oder paralleler Decoderpfad.
 
-**Nächster Schritt:** Zuerst die neuen fachlichen Module erstellen und die vorhandenen Funktionen unverändert dorthin verschieben, bevor Imports oder Tests geändert werden.
+**Stand 2026-12-25:** `protocol_hooks.py`, `protocol_fallback.py`, `weather0_1.py` und `weather0_4.py` enthalten die fachlichen Hooks und Payloads. Tests verwenden die neue `tests/helpers.py`; `itv1.py`, `IntertechnoFrame` und `FrameConfirmer` sind entfernt. Alle 118 verbleibenden Python-Tests sind grün und `git diff --check` ist erfolgreich. Der nächste Schritt ist Phase 11.
 
 ### Phase 11 — Legacy-, Import- und Altbestand-Bereinigung
 
@@ -718,4 +720,4 @@ Jede Agent- oder Entwicklungssession muss:
 - Phase 11 ist geplant: Mit bestätigter Neuinstallation werden tote Legacy-, Import-, Runtime- und Persistenzpfade vollständig entfernt.
 - Phase 12 ist geplant: Ein reproduzierbares Delta-Review prüft ausschließlich den Änderungsbereich der Phasen 10 und 11 sowie dessen direkte Abhängigkeiten.
 
-**Stand 2026-12-25:** Die Phasen 0 bis 9 sind abgeschlossen. 120 Python-Tests sowie beide ESPHome-Konfigurationsvalidierungen sind erfolgreich. Als nächste Umsetzungsarbeit ist Phase 10 (`NOT_STARTED`) für die Entfernung von `itv1.py` vorgesehen; Phase 11 (`NOT_STARTED`) bereinigt anschließend die nun nicht mehr benötigte Rückwärtskompatibilität. Phase 12 (`NOT_STARTED`) führt danach ein reproduzierbares Delta-Review gegen den dokumentierten Stand vor Phase 10 durch. Die Integration wird ab Phase 10 als bewusst frische Installation behandelt. Davon getrennt bleiben die ausdrücklich dokumentierten späteren beziehungsweise hardwareabhängigen Meilensteine offen.
+**Stand 2026-12-25:** Die Phasen 0 bis 10 sind abgeschlossen. Phase 10 entfernte `itv1.py`; 118 aktuelle Python-Tests sind grün. Beide ESPHome-Konfigurationsvalidierungen sind aus der vorherigen Phase weiterhin erfolgreich. Nächste Umsetzungsarbeit ist Phase 11 (`NOT_STARTED`) zur Bereinigung der nun nicht mehr benötigten Rückwärtskompatibilität; Phase 12 (`NOT_STARTED`) führt danach das dokumentierte Delta-Review gegen Baseline `2bb55c03e438021289037a62048ed96860945901` durch. Die Integration wird ab Phase 10 als bewusst frische Installation behandelt. Davon getrennt bleiben die ausdrücklich dokumentierten späteren beziehungsweise hardwareabhängigen Meilensteine offen.

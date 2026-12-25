@@ -2,23 +2,28 @@
 
 import unittest
 
-from itv1 import (
-    FrameConfirmer,
-    IntertechnoFrame,
-    decode_doorbell_ms,
-    decode_doorbell41_ms,
-    decode_itv1,
-    decode_itv1_ms,
-    decode_freetec32_1_ms,
-    timings_to_ms,
-)
+from protocol_fallback import decode_doorbell_ms
+from tests.helpers import decode_protocol_ms, encode_itv1_bits, timings_to_ms
 
 
-def encode_bits(bits: str, clock: int = 300) -> list[int]:
-    timings = [clock, -(31 * clock)]
-    for bit in bits:
-        timings.extend((3 * clock, -clock) if bit == "1" else (clock, -(3 * clock)))
-    return timings
+encode_bits = encode_itv1_bits
+
+
+def decode_itv1_ms(message: str):
+    return decode_protocol_ms("3", message)
+
+
+def decode_freetec32_1_ms(message: str):
+    return decode_protocol_ms("32.1", message)
+
+
+def decode_doorbell41_ms(message: str):
+    return decode_protocol_ms("41", message)
+
+
+def decode_itv1(timings):
+    message = timings_to_ms(timings)
+    return decode_itv1_ms(message) if message is not None else []
 
 
 class DecodeITV1Tests(unittest.TestCase):
@@ -236,22 +241,6 @@ class DecodeITV1Tests(unittest.TestCase):
             decode_doorbell41_ms(valid.replace("D=01" + "02" * 32, "D=01" + "02" * 31)),
             [],
         )
-
-
-class FrameConfirmerTests(unittest.TestCase):
-    def test_requires_two_identical_frames_within_window(self) -> None:
-        frame = IntertechnoFrame("0" * 16 + "00000001", "pt2262", "0" * 8, "000F")
-        confirmer = FrameConfirmer(required_frames=2, window_seconds=2.0)
-
-        self.assertFalse(confirmer.observe(frame, now=10.0))
-        self.assertTrue(confirmer.observe(frame, now=10.2))
-
-    def test_frame_after_window_starts_new_confirmation(self) -> None:
-        frame = IntertechnoFrame("0" * 16 + "00000001", "pt2262", "0" * 8, "000F")
-        confirmer = FrameConfirmer(required_frames=2, window_seconds=2.0)
-
-        self.assertFalse(confirmer.observe(frame, now=10.0))
-        self.assertFalse(confirmer.observe(frame, now=12.1))
 
 
 if __name__ == "__main__":

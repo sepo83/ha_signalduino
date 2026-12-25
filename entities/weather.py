@@ -9,7 +9,8 @@ from homeassistant.core import callback
 
 from ..const import CONF_SOURCE_ID
 from ..device_options import approved_device_frame
-from ..itv1 import Weather0_1Reading, Weather0_4Reading
+from ..weather0_1 import Weather0_1Reading
+from ..weather0_4 import Weather0_4Reading
 from ..receiver import decode_frame_payload
 from .device_info import apply_sender_area, sender_device_info
 

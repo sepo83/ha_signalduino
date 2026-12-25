@@ -9,14 +9,14 @@ from typing import Any, Literal
 
 try:
     from .errors import UnsupportedMessageTypeError
-    from .itv1 import decode_doorbell_ms
+    from .protocol_fallback import decode_doorbell_ms
     from .message import parse_signalduino_event_strict
     from .models import DecodedFrame, MessageType, SignalDuinoMessage
     from .protocol_engine import decode_protocol_frames
     from .protocols import PROTOCOL_REGISTRY, decoder_specs
 except ImportError:  # pragma: no cover - direct unit-test imports
     from errors import UnsupportedMessageTypeError
-    from itv1 import decode_doorbell_ms
+    from protocol_fallback import decode_doorbell_ms
     from message import parse_signalduino_event_strict
     from models import DecodedFrame, MessageType, SignalDuinoMessage
     from protocol_engine import decode_protocol_frames
@@ -52,16 +52,7 @@ def decode_registered_message(message: SignalDuinoMessage) -> tuple[DecodedFrame
     # not part of the declarative engine and is still filtered by the whitelist
     # in the platform processing stage.
     fallback = decode_doorbell_ms(message.raw)
-    return tuple(
-        DecodedFrame(
-            protocol_id="0",
-            encoding=frame.encoding,
-            bits=frame.bits,
-            address=frame.address,
-            command=frame.command,
-        )
-        for frame in fallback
-    )
+    return tuple(fallback)
 
 
 def _reception_key(message: SignalDuinoMessage) -> tuple[str, str, str]:

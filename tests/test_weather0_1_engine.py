@@ -2,7 +2,6 @@
 
 import unittest
 
-from itv1 import decode_weather0_1_ms as decode_weather0_1_ms_compat
 from protocols import PROTOCOL_REGISTRY
 from weather0_1 import decode_weather0_1_ms
 
@@ -29,7 +28,6 @@ class Weather0_1EngineTests(unittest.TestCase):
     def test_live_capture_decodes_expected_frame(self) -> None:
         frames = decode_weather0_1_ms(LIVE_CAPTURE)
 
-        self.assertEqual(frames, decode_weather0_1_ms_compat(LIVE_CAPTURE))
         self.assertEqual(len(frames), 1)
         self.assertEqual(frames[0].bits, "1001100110110000001111010110")
         self.assertEqual(frames[0].address, "P0.1#10011001")
@@ -48,7 +46,6 @@ class Weather0_1EngineTests(unittest.TestCase):
         )
 
         self.assertEqual(decode_weather0_1_ms(message), [])
-        self.assertEqual(decode_weather0_1_ms_compat(message), [])
 
     def test_device_address_is_stable_across_measurements(self) -> None:
         prefix = "10011001"

@@ -4,14 +4,24 @@ import json
 from pathlib import Path
 import unittest
 
-from itv1 import (
-    decode_doorbell41_ms,
-    decode_doorbell_ms,
-    decode_freetec32_1_ms,
-    decode_itv1_ms,
-    decode_weather0_1_ms,
-    decode_weather0_4_ms,
-)
+from protocol_fallback import decode_doorbell_ms
+from tests.helpers import decode_protocol_ms
+from weather0_1 import decode_weather0_1_ms
+from weather0_4 import decode_weather0_4_ms
+
+
+def decode_itv1_ms(message: str):
+    return decode_protocol_ms("3", message)
+
+
+def decode_doorbell41_ms(message: str):
+    return decode_protocol_ms("41", message)
+
+
+def decode_freetec32_1_ms(message: str):
+    return decode_protocol_ms("32.1", message)
+
+
 from message import (
     parse_ms_message,
     parse_signalduino_event,
