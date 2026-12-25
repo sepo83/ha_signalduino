@@ -4,13 +4,11 @@ from typing import Any
 import json
 
 try:
+    from .const import CONF_APPROVED_DEVICES, CONF_PENDING_DEVICES
     from .models import DecodedFrame
 except ImportError:  # pragma: no cover - direct unit-test imports
+    from const import CONF_APPROVED_DEVICES, CONF_PENDING_DEVICES
     from models import DecodedFrame
-
-
-APPROVED_DEVICES = "approved_devices"
-PENDING_DEVICES = "pending_devices"
 
 
 def gateway_device_identifier(source_id: str, device_key: str) -> str:
@@ -33,17 +31,17 @@ def approve_pending_device(
 ) -> dict[str, Any]:
     """Move a pending sender into the approved device map."""
     updated = dict(options)
-    pending = dict(updated.get(PENDING_DEVICES, {}))
+    pending = dict(updated.get(CONF_PENDING_DEVICES, {}))
     pending.pop(device_key, None)
-    approved = dict(updated.get(APPROVED_DEVICES, {}))
+    approved = dict(updated.get(CONF_APPROVED_DEVICES, {}))
     approved[device_key] = {
         **candidate,
         "name": name,
         "role": role,
         "area_id": area_id,
     }
-    updated[PENDING_DEVICES] = pending
-    updated[APPROVED_DEVICES] = approved
+    updated[CONF_PENDING_DEVICES] = pending
+    updated[CONF_APPROVED_DEVICES] = approved
     return updated
 
 
@@ -52,12 +50,12 @@ def remove_approved_device(
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
     """Remove a sender from approved and pending state for clean relearning."""
     updated = dict(options)
-    approved = dict(updated.get(APPROVED_DEVICES, {}))
+    approved = dict(updated.get(CONF_APPROVED_DEVICES, {}))
     removed = approved.pop(device_key, None)
-    pending = dict(updated.get(PENDING_DEVICES, {}))
+    pending = dict(updated.get(CONF_PENDING_DEVICES, {}))
     pending.pop(device_key, None)
-    updated[APPROVED_DEVICES] = approved
-    updated[PENDING_DEVICES] = pending
+    updated[CONF_APPROVED_DEVICES] = approved
+    updated[CONF_PENDING_DEVICES] = pending
     return updated, removed
 
 
@@ -127,7 +125,7 @@ def platform_reload_signature(source_id: str, options: dict[str, Any]) -> tuple:
         tuple(sorted(str(item) for item in options.get("protocol_whitelist", []))),
         options.get("learning_duration"),
         json.dumps(
-            options.get(APPROVED_DEVICES, {}),
+            options.get(CONF_APPROVED_DEVICES, {}),
             sort_keys=True,
             separators=(",", ":"),
         ),

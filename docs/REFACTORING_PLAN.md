@@ -554,11 +554,11 @@ Die Integration wird ab Phase 10 als Neuinstallation behandelt. Rückwärtskompa
 
 ### Phase 11 — Legacy-, Import- und Altbestand-Bereinigung
 
-Status: `NOT_STARTED`
+Status: `IN_PROGRESS`
 
 Mit der bestätigten Neuinstallation können Altformate und reine Kompatibilitätsmechanismen entfernt werden. Diese Phase darf bewusst brechen, muss jedoch das aktuelle Schema, die aktuelle Registry und den vollständigen frischen Setup-/Reload-/Lernpfad konsistent halten.
 
-1. [ ] Tote Konstanten und doppelte Bezeichner entfernen.
+1. [x] Tote Konstanten und doppelte Bezeichner entfernen.
    - `DATA_RUNTIME`, `LEARNING_WINDOW_SECONDS` und `REQUIRED_LEARNING_FRAMES` löschen.
    - Doppelte `APPROVED_DEVICES`- und `PENDING_DEVICES`-Konstanten aus `device_options.py` entfernen und ausschließlich die `CONF_*`-Konstanten aus `const.py` verwenden.
    - Vor der Entfernung Nutzungs- und Testsuchen wiederholen.
@@ -585,6 +585,8 @@ Mit der bestätigten Neuinstallation können Altformate und reine Kompatibilitä
    - Historische Migrationen nicht länger als unterstütztes Verhalten ankündigen.
    - `docs/FINAL_REVIEW.md` um die bewusste Entscheidung „Neuinstallation ohne Rückwärtskompatibilität“ ergänzen.
    - Alle verbliebenen späteren Meilensteine wie C++-Fixture-Runner, TX, `MU`/`MC`, Cross-Gateway-Deduplizierung und Hardwarevalidierung getrennt lassen.
+
+**Stand 2026-12-25:** Die erste Phase-11-Arbeitseinheit ist abgeschlossen: Die nicht verwendeten Konstanten `DATA_RUNTIME`, `LEARNING_WINDOW_SECONDS` und `REQUIRED_LEARNING_FRAMES` sind entfernt; `device_options.py` verwendet ausschließlich `CONF_APPROVED_DEVICES` und `CONF_PENDING_DEVICES` aus `const.py`. Vorherige Nutzungsuchen bestätigten die toten Konstanten, anschließend sind 118 Python-Tests sowie `git diff --check` grün. Nächste Arbeitseinheit ist die Vereinheitlichung der Importstruktur und das Entfernen reiner Top-Level-Testimport-Fallbacks.
 
 **Akzeptanz:** Produktionscode enthält keine toten Runtime-, Import- oder Registry-Kompatibilitätspfade. Tests und Dokumentation verwenden ausschließlich aktuelle kanonische Identitäten und das aktuelle Schema. Ein frischer Config Entry kann eingerichtet, gelernt, freigegeben, neu geladen, entladen und entfernt werden. Die vollständige Testbasis bleibt grün; alte Installationen oder persistierte Altformate gelten ausdrücklich als nicht unterstützt.
 
@@ -716,8 +718,8 @@ Jede Agent- oder Entwicklungssession muss:
 - README ist eine englische Anwenderdokumentation; die englischen Fachdokumente liegen unter `docs/`.
 - Phase 8 ist abgeschlossen. Der historische deutschsprachige Plan bleibt als dokumentierte Sprach-Ausnahme die verbindliche Detailquelle.
 - Phase 9 ist abgeschlossen; FR-001 bis FR-011 sind verifiziert behoben, und die finale Freigabe ist in `docs/FINAL_REVIEW.md` dokumentiert.
-- Phase 10 ist geplant: Der historische `itv1.py`-Sammelpfad wird fachlich aufgeteilt und anschließend entfernt.
-- Phase 11 ist geplant: Mit bestätigter Neuinstallation werden tote Legacy-, Import-, Runtime- und Persistenzpfade vollständig entfernt.
+- Phase 10 ist abgeschlossen: Der historische `itv1.py`-Sammelpfad wurde fachlich aufgeteilt und entfernt.
+- Phase 11 ist in Bearbeitung: Tote Legacy-, Import-, Runtime- und Persistenzpfade werden mit bestätigter Neuinstallationsgrenze entfernt.
 - Phase 12 ist geplant: Ein reproduzierbares Delta-Review prüft ausschließlich den Änderungsbereich der Phasen 10 und 11 sowie dessen direkte Abhängigkeiten.
 
-**Stand 2026-12-25:** Die Phasen 0 bis 10 sind abgeschlossen. Phase 10 entfernte `itv1.py`; 118 aktuelle Python-Tests sind grün. Beide ESPHome-Konfigurationsvalidierungen sind aus der vorherigen Phase weiterhin erfolgreich. Nächste Umsetzungsarbeit ist Phase 11 (`NOT_STARTED`) zur Bereinigung der nun nicht mehr benötigten Rückwärtskompatibilität; Phase 12 (`NOT_STARTED`) führt danach das dokumentierte Delta-Review gegen Baseline `2bb55c03e438021289037a62048ed96860945901` durch. Die Integration wird ab Phase 10 als bewusst frische Installation behandelt. Davon getrennt bleiben die ausdrücklich dokumentierten späteren beziehungsweise hardwareabhängigen Meilensteine offen.
+**Stand 2026-12-25:** Die Phasen 0 bis 10 sind abgeschlossen. Phase 10 entfernte `itv1.py`; 118 aktuelle Python-Tests sind grün. Beide ESPHome-Konfigurationsvalidierungen sind aus der vorherigen Phase weiterhin erfolgreich. Phase 11 ist `IN_PROGRESS`; die Konstanten- und Bezeichnerbereinigung ist abgeschlossen, als Nächstes werden Import-Fallbacks vereinheitlicht. Phase 12 führt danach das dokumentierte Delta-Review gegen Baseline `2bb55c03e438021289037a62048ed96860945901` durch. Die Integration wird ab Phase 10 als bewusst frische Installation behandelt. Davon getrennt bleiben die ausdrücklich dokumentierten späteren beziehungsweise hardwareabhängigen Meilensteine offen.
