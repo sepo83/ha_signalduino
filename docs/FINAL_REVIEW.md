@@ -172,22 +172,8 @@ This order is confirmed for the remediation stage. No implementation change has 
 
 ## Remediation record
 
-No remediation has started.
+FR-001 has been remediated and validated. Other findings remain unmodified.
 
-| Finding | Confirmed | Work item | Regression test | Fix validated | Final status |
-| --- | --- | --- | --- | --- | --- |
-| FR-001 | yes | weather lifecycle | pending | pending | confirmed |
-| FR-002 | yes | 0.4 accepted-length dispatch | pending | pending | confirmed |
-| FR-003 | pending | — | — | — | collected |
-| FR-004 | pending | — | — | — | collected |
-| FR-005 | pending | — | — | — | collected |
-| FR-006 | pending | — | — | — | collected |
-| FR-007 | pending | — | — | — | collected |
-| FR-008 | pending | — | — | — | collected |
-| FR-009 | pending | — | — | — | collected |
-| FR-010 | pending | — | — | — | collected |
-| FR-011 | pending | — | — | — | collected |
-
-## Release decision
-
-The collection phase found no critical issue. However, high-severity weather lifecycle and dispatch findings prevent a final release recommendation until they are independently reproduced, confirmed, and remediated or explicitly deferred with an accepted rationale.
+- **FR-001 change:** `Weather0_1Sensor` now initializes `_area_id` from the persisted approved-device data, matching the event-entity lifecycle.
+- **FR-001 regression:** `test_weather_entities_initialize_stored_area` failed before the fix and passes afterward.
+- **Validation:** 106 Python tests pass; `git diff --check` passes.

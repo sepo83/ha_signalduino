@@ -1,5 +1,7 @@
 """Tests for protocol and learning-mode metadata."""
 
+import ast
+from pathlib import Path
 import unittest
 
 from device_options import (
@@ -34,6 +36,36 @@ from protocols import (
 
 
 class LearningMetadataTests(unittest.TestCase):
+    def test_weather_entities_initialize_stored_area(self) -> None:
+        source_path = Path(__file__).parents[1] / "entities" / "weather.py"
+        module = ast.parse(source_path.read_text(encoding="utf-8"))
+        weather_class = next(
+            node
+            for node in module.body
+            if isinstance(node, ast.ClassDef) and node.name == "Weather0_1Sensor"
+        )
+        constructor = next(
+            node
+            for node in weather_class.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name == "__init__"
+        )
+        assigned_attributes = {
+            target.attr
+            for node in ast.walk(constructor)
+            if isinstance(node, (ast.Assign, ast.AnnAssign))
+            for target in (
+                node.targets
+                if isinstance(node, ast.Assign)
+                else [node.target]
+            )
+            if isinstance(target, ast.Attribute)
+            and isinstance(target.value, ast.Name)
+            and target.value.id == "self"
+        }
+
+        self.assertIn("_area_id", assigned_attributes)
+
     def test_protocol_mapping_for_supported_decoders(self) -> None:
         self.assertEqual(protocol_id_for_encoding("ev1527"), "3")
         self.assertEqual(protocol_id_for_encoding("pt2262"), "3")

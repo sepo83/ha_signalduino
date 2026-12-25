@@ -25,6 +25,7 @@ class Weather0_1Sensor(SensorEntity):
         self._source_id = entry.data[CONF_SOURCE_ID]
         self._device_key = device_key
         self._kind = kind
+        self._area_id = device.get("area_id")
         self._reading: Weather0_1Reading | Weather0_4Reading | None = None
         if isinstance(device.get("raw_bits"), str):
             self._reading = decode_frame_payload(approved_device_frame(device))
