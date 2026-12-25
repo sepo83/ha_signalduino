@@ -506,6 +506,128 @@ Diese Phase beginnt nach Abschluss der vorherigen Phasen und ist der verbindlich
 
 **Wichtiger Ablauf:** Review und Finding-Erfassung sind von der Abarbeitung getrennt. Erst wenn die Findings dokumentiert und priorisiert sind, dürfen die zugehörigen Korrekturen umgesetzt werden.
 
+### Phase 10 — Historischen `itv1.py`-Sammelpfad auflösen
+
+Status: `NOT_STARTED`
+
+Phase 10 entfernt die historisch irreführende Restabhängigkeit von `itv1.py`. Der generische Runtime-Decoderpfad wurde bereits in früheren Phasen migriert; diese Phase ordnet Hooks, Wetter-Payloads, Protokoll-0-Fallback und reine Testhilfen ihren fachlichen Modulen zu und löscht den Legacy-Sammelpfad anschließend vollständig. Es wird kein neuer Kompatibilitäts-Shim unter anderem Namen eingeführt.
+
+Die Integration wird ab Phase 10 als Neuinstallation behandelt. Rückwärtskompatibilität mit bereits vorhandenen Config Entries, Optionen, Device-Registry-Identifikatoren oder Python-Importpfaden ist nicht zwingend erforderlich. Dieser Entschluss erlaubt das Entfernen von Altpfaden, statt sie in neuen Modulen fortzuführen. Persistierte Daten aus älteren Installationen dürfen in dieser Phase absichtlich inkompatibel werden, sofern die neue Installation vollständig testbar und dokumentiert ist.
+
+1. [ ] Fachmodule und Rückgabetypen vorbereiten.
+   - `weather0_1.py` übernimmt `Weather0_1Reading` und `decode_weather0_1_payload`.
+   - `weather0_4.py` übernimmt `Weather0_4Reading` und `decode_weather0_4_payload`.
+   - `protocol_hooks.py` nimmt `itv1_device_identity`, `freetec32_1_device_identity` und `doorbell41_device_identity` auf.
+   - `protocol_fallback.py` nimmt den ausschließlich opt-in verwendeten `decode_doorbell_ms`-Fallback für Protokoll 0 auf.
+   - Decoder und Helpers geben direkt `DecodedFrame` zurück; `IntertechnoFrame` wird nicht als dauerhafte parallele Darstellung erhalten.
+2. [ ] Produktionsimporte umstellen.
+   - `protocols.py` importiert Geräteidentität und Payload-Decoder aus den fachlichen Modulen.
+   - `receiver.py` importiert den Protokoll-0-Fallback ausschließlich aus `protocol_fallback.py`.
+   - `entities/weather.py` importiert Lesemodelle direkt aus `weather0_1.py` und `weather0_4.py`.
+   - `weather0_1.py` und `weather0_4.py` haben keine Abhängigkeit mehr zu `itv1.py`.
+   - Nach diesem Schritt darf kein Produktionsmodul `.itv1` oder `itv1` importieren.
+3. [ ] Reine Test- und Altpfade bereinigen.
+   - `timings_to_ms` und zugehörige ITv1-Timing-Hilfen in `tests/helpers.py` verschieben.
+   - Den ausschließlich in Tests verwendeten `FrameConfirmer` entfernen, sofern er nicht zuvor bewusst in die Lernrichtlinie integriert wird.
+   - Vorhandene Kompatibilitätsfunktionen `decode_itv1`, `decode_itv1_ms`, `decode_doorbell41_ms`, `decode_freetec32_1_ms`, `decode_weather0_1_ms` und `decode_weather0_4_ms` nicht als neuen Shim ersetzen.
+   - Tests direkt auf Registry-Engine, fachliche Hooks und Wettermodule umstellen.
+4. [ ] Paritätsprüfung vor Löschung durchführen.
+   - PT2262- und EV1527-Adressen sowie Kommandos unverändert prüfen.
+   - FreeTec 32.1 und Protokoll 41 gegen Referenzframes prüfen.
+   - Wetter-0.1-/0.4-Payloads, stabile Geräteadressen und alle erlaubten Längen prüfen.
+   - Overflow-, Wiederholungs-, Negativ- und Live-Capture-Regressionen unverändert ausführen.
+   - Protokoll 0 bleibt standardmäßig deaktiviert und ausschließlich Opt-in.
+5. [ ] `itv1.py` und nicht mehr benötigte Altimporte löschen.
+   - Keine Import-Referenz auf `itv1.py`, `.itv1` oder `from itv1` verbleibt.
+   - Keine Kopie der gelöschten Sammeldatei unter historischem oder neuem Kompatibilitätsnamen verbleibt.
+6. [ ] Dokumentation und Tests abschließen.
+   - `docs/ARCHITECTURE.md`, `docs/PROTOCOLS.md`, `docs/TESTING.md` und `docs/ROADMAP.md` auf die neuen Modulgrenzen aktualisieren.
+   - Zielstruktur in Abschnitt 4 anpassen und die frühere Aussage „`itv1.py` kann anschließend entfernt werden“ als abgeschlossen dokumentieren.
+   - Vollständige Python-Testbasis und `git diff --check` ausführen.
+   - Nach Abschluss Status dieser Phase auf `DONE` setzen.
+
+**Akzeptanz:** `itv1.py` existiert nicht mehr; Produktionscode, Tests und Dokumentation enthalten keine Referenz auf die Datei; aktive Hooks, Payload-Decoder und der optionale Protokoll-0-Fallback besitzen fachliche Module; alle bestehenden Regressionen bleiben grün und es entsteht kein Legacy-Shim oder paralleler Decoderpfad.
+
+**Nächster Schritt:** Zuerst die neuen fachlichen Module erstellen und die vorhandenen Funktionen unverändert dorthin verschieben, bevor Imports oder Tests geändert werden.
+
+### Phase 11 — Legacy-, Import- und Altbestand-Bereinigung
+
+Status: `NOT_STARTED`
+
+Mit der bestätigten Neuinstallation können Altformate und reine Kompatibilitätsmechanismen entfernt werden. Diese Phase darf bewusst brechen, muss jedoch das aktuelle Schema, die aktuelle Registry und den vollständigen frischen Setup-/Reload-/Lernpfad konsistent halten.
+
+1. [ ] Tote Konstanten und doppelte Bezeichner entfernen.
+   - `DATA_RUNTIME`, `LEARNING_WINDOW_SECONDS` und `REQUIRED_LEARNING_FRAMES` löschen.
+   - Doppelte `APPROVED_DEVICES`- und `PENDING_DEVICES`-Konstanten aus `device_options.py` entfernen und ausschließlich die `CONF_*`-Konstanten aus `const.py` verwenden.
+   - Vor der Entfernung Nutzungs- und Testsuchen wiederholen.
+2. [ ] Importstruktur vereinheitlichen.
+   - Direkte Testimport-Fallbacks mit `try/except ImportError` aus Produktionsmodulen entfernen, sofern sie nur Top-Level-Testimports ermöglichen.
+   - Tests über einen eindeutigen Paket- beziehungsweise Pfadkontext importieren, damit echte Importfehler nicht durch einen Fallback maskiert werden.
+   - Relative Imports in Produktions- und Entity-Modulen als verbindlichen Standard dokumentieren.
+3. [ ] Bewusst veraltete Runtime-Kompatibilität entfernen.
+   - `weather_listeners` und `weather_readings` aus `SignalDuinoRuntimeData` entfernen.
+   - Alle verbliebenen Aufrufer auf `payload_listeners` und `payload_readings` umstellen.
+   - `__init__.py` nur noch über die aktuellen typisierten Runtime-Felder migrieren.
+4. [ ] Persistenz- und Registry-Altpfade entfernen.
+   - Die v1-Optionsmigration und Normalisierung alter, unvollständiger Geräteformate entfernen oder auf eine explizite aktuelle-Schema-Validierung reduzieren.
+   - `matching_approved_device_key` nicht mehr für alte Wetter-0.4-Schlüssel auslegen; nur kanonische Geräteidentitäten akzeptieren.
+   - Legacy-Device-Identifier und den Start-Migrationsschritt `_migrate_device_registry_identifiers` entfernen.
+   - Gerätelöschung nur für aktuelle gateway-bezogene Identifier behandeln.
+   - `ConfigEntry`-Version und `OPTIONS_SCHEMA_VERSION` auf das weiterhin verwendete aktuelle Schema ausrichten; tote Migrationsversionen entfernen.
+5. [ ] Tests nach fachlichen Bereichen ordnen.
+   - `test_itv1.py` nach Abschluss von Phase 10 in fachliche Protokoll-, Hook- und Fallback-Tests umbenennen oder aufteilen.
+   - Gemeinsam getestete Wetter-0.1-/0.4-Fälle auf `test_weather0_1.py` und `test_weather0_4.py` trennen.
+   - Tests für bewusst entfernte Altformate nicht als Kompatibilitätsvertrag weiterführen; stattdessen neue frische Schemas und kanonische Identitäten testen.
+6. [ ] Dokumentation und neue Installationsgrenze aktualisieren.
+   - `README.md` und `docs/` nur noch das aktuelle Schema und aktuelle Modulstruktur beschreiben.
+   - Historische Migrationen nicht länger als unterstütztes Verhalten ankündigen.
+   - `docs/FINAL_REVIEW.md` um die bewusste Entscheidung „Neuinstallation ohne Rückwärtskompatibilität“ ergänzen.
+   - Alle verbliebenen späteren Meilensteine wie C++-Fixture-Runner, TX, `MU`/`MC`, Cross-Gateway-Deduplizierung und Hardwarevalidierung getrennt lassen.
+
+**Akzeptanz:** Produktionscode enthält keine toten Runtime-, Import- oder Registry-Kompatibilitätspfade. Tests und Dokumentation verwenden ausschließlich aktuelle kanonische Identitäten und das aktuelle Schema. Ein frischer Config Entry kann eingerichtet, gelernt, freigegeben, neu geladen, entladen und entfernt werden. Die vollständige Testbasis bleibt grün; alte Installationen oder persistierte Altformate gelten ausdrücklich als nicht unterstützt.
+
+### Spätere optionale Strukturmigration
+
+Nach Phase 11 kann als eigener Meilenstein geprüft werden, ob die noch flachen Dateien `protocols.py`, `protocol_engine.py` und `protocol_model.py` in das ursprünglich dokumentierte Paket `protocols/` mit `model.py`, `registry.py`, `engine.py` und `definitions/` überführt werden. Diese Migration ist keine Voraussetzung für Phasen 10 und 11 und darf nicht mit ihrer Aufräumarbeit vermischt werden.
+
+### Phase 12 — Delta-Review der Phasen 10 und 11
+
+Status: `NOT_STARTED`
+
+Für Phase 12 wird bewusst ein **Delta-Review**, kein weiteres primäres Vollreview, verwendet. Die zu prüfende Menge ist durch die gezielten Struktur- und Kompatibilitätsänderungen der Phasen 10 und 11 klar begrenzt. Vor Beginn der Implementierung von Phase 10 muss deshalb ein reproduzierbarer Baseline-Commit beziehungsweise Tag in dieser Phase eingetragen werden. Falls die Phasen nicht in Commits getrennt werden, wird die Baseline auf den letzten Revisionstand vor Phase 10 und der Zielstand auf den vollständig validierten Abschlussstand von Phase 11 gesetzt.
+
+1. [ ] Baseline und Änderungsbereich festlegen.
+   - Letzten Commit vor Phase 10 oder einen entsprechenden Tag als Baseline dokumentieren.
+   - Delta gegen den Abschlussstand von Phase 11 mit Commit- oder Merge-Base-Referenz bilden, nicht ausschließlich mit einem Datum.
+   - Alle staged-, unstaged- und neuen Dateien berücksichtigen, falls der Zielstand noch nicht committed ist.
+2. [ ] Geänderte Modulgrenzen und direkt betroffene Aufrufer prüfen.
+   - Hooks, Wetter-Payloads, Protokoll-0-Fallback und Decoder-Rückgaben
+   - Imports, Importzyklen und entfernte Testimport-Fallbacks
+   - aktuelle Options-, Runtime-, Lern-, Entity- und Device-Registry-Pfade
+   - Unterschiede zwischen Dokumentation und tatsächlichem Modulbesitz
+3. [ ] Entfernte Kompatibilität gezielt kontrollieren.
+   - Keine versehentlichen Legacy-Shims oder parallel erhaltenen Datenmodelle.
+   - Keine Referenzen auf `itv1.py`, alte Wetter-Keys oder unscopte Sender-Identifier.
+   - Bewusst entfernte Migrationspfade stimmen mit der dokumentierten Neuinstallationsgrenze überein.
+   - Keine Sensitivitäts-, Diagnostik- oder Lifecycle-Regression durch die Bereinigung.
+4. [ ] Regression und Testumfang des Deltas bewerten.
+   - Jede absichtliche Verhaltensänderung besitzt positive und negative Regressionstests.
+   - Bestehende Live-Captures, Protokollprioritäten und Payload-Ergebnisse bleiben, soweit sie nicht ausdrücklich geändert wurden, unverändert.
+   - Enge betroffene Tests vor dem vollständigen Python-Lauf ausführen.
+5. [ ] Findings getrennt erfassen und verifizieren.
+   - Findings in `docs/FINAL_REVIEW.md` mit Baseline, Delta, Beobachtung, Risiko, Reproduktion und Akzeptanzkriterium ergänzen.
+   - Keine Korrektur während der Review-Sammelphase vermischen.
+   - Abgeschlossene Korrekturen einzeln mit Regressionstest erneut prüfen und als `Resolved` markieren.
+6. [ ] Abschluss und Freigabe dokumentieren.
+   - Vollständige Python-Testbasis und `git diff --check` ausführen.
+   - ESPHome neu validieren, wenn der Delta eine ESPHome- oder Vertragsänderung enthält.
+   - Baseline, Zielrevision, Reviewumfang, offene Risiken und Freigabeentscheidung in `docs/FINAL_REVIEW.md` festhalten.
+   - Plan, Roadmap und Entwicklerdokumentation mit dem Review-Ergebnis synchronisieren.
+
+**Akzeptanz:** Der vollständige Delta zwischen dem dokumentierten Stand vor Phase 10 und dem validierten Stand nach Phase 11 wurde auf unbeabsichtigte Änderungen, entfernte Kompatibilitätsreste, Importprobleme, Regressionen und Dokumentationsdrift geprüft. Alle kritischen Findings sind behoben; verbleibende Risiken sind bewusst dokumentiert. Die Review-Baseline und Zielrevision sind reproduzierbar.
+
+**Nächster Schritt:** Vor Implementierungsbeginn von Phase 10 den Baseline-Commit oder Tag festhalten. Nach Phase 11 ausschließlich gegen diese dokumentierte Baseline reviewen.
+
 ## 9. Vorgehen pro Protokoll
 
 Beim Hinzufügen eines Protokolls genau in dieser Reihenfolge:
@@ -586,11 +708,14 @@ Jede Agent- oder Entwicklungssession muss:
 ## 12. Aktueller Startpunkt
 
 - Workspace: bestehende Custom Integration unter `custom_components/ha_signalduino`.
-- Die Phasen 0 bis 8 sind abgeschlossen; Phase 2 und 5 sind trotz dokumentierter Restgrenzen als implementiert abgeschlossen.
+- Die Phasen 0 bis 9 sind abgeschlossen; Phase 2 und 5 sind trotz dokumentierter Restgrenzen als implementiert abgeschlossen.
 - Empfang, Registry-Dekodierung, Lernen, Payload-Dispatch, Geräteidentität und Multi-Gateway-Routing sind getrennte Pfade.
 - ESPHome erzeugt protokollneutralen `MS`-Text für 433,92- oder 868,35-MHz-Gateways.
 - README ist eine englische Anwenderdokumentation; die englischen Fachdokumente liegen unter `docs/`.
 - Phase 8 ist abgeschlossen. Der historische deutschsprachige Plan bleibt als dokumentierte Sprach-Ausnahme die verbindliche Detailquelle.
 - Phase 9 ist abgeschlossen; FR-001 bis FR-011 sind verifiziert behoben, und die finale Freigabe ist in `docs/FINAL_REVIEW.md` dokumentiert.
+- Phase 10 ist geplant: Der historische `itv1.py`-Sammelpfad wird fachlich aufgeteilt und anschließend entfernt.
+- Phase 11 ist geplant: Mit bestätigter Neuinstallation werden tote Legacy-, Import-, Runtime- und Persistenzpfade vollständig entfernt.
+- Phase 12 ist geplant: Ein reproduzierbares Delta-Review prüft ausschließlich den Änderungsbereich der Phasen 10 und 11 sowie dessen direkte Abhängigkeiten.
 
-**Stand 2026-12-25:** Alle Phasen sind abgeschlossen. 120 Python-Tests sowie beide ESPHome-Konfigurationsvalidierungen sind erfolgreich. Nur die ausdrücklich dokumentierten späteren beziehungsweise hardwareabhängigen Meilensteine bleiben offen.
+**Stand 2026-12-25:** Die Phasen 0 bis 9 sind abgeschlossen. 120 Python-Tests sowie beide ESPHome-Konfigurationsvalidierungen sind erfolgreich. Als nächste Umsetzungsarbeit ist Phase 10 (`NOT_STARTED`) für die Entfernung von `itv1.py` vorgesehen; Phase 11 (`NOT_STARTED`) bereinigt anschließend die nun nicht mehr benötigte Rückwärtskompatibilität. Phase 12 (`NOT_STARTED`) führt danach ein reproduzierbares Delta-Review gegen den dokumentierten Stand vor Phase 10 durch. Die Integration wird ab Phase 10 als bewusst frische Installation behandelt. Davon getrennt bleiben die ausdrücklich dokumentierten späteren beziehungsweise hardwareabhängigen Meilensteine offen.

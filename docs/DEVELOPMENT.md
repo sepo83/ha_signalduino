@@ -155,6 +155,45 @@ When behavior, architecture, protocol boundaries, or test commands change:
 
 Phase 9 is a distinct review workflow. Findings must first be collected and recorded in `docs/FINAL_REVIEW.md`; do not mix initial finding collection with untracked fixes.
 
+## Review workflows
+
+Choose the review scope explicitly before inspecting code. Every review must record its baseline, changed scope, findings, validation, and release or next-step decision.
+
+### Full review
+
+Use a full review for a release, major architecture change, security/privacy audit, or completed refactoring. Inspect the complete current workspace across Python, ESPHome C++/YAML, migrations, persistence, config flow, learning, receiver, registry/engine, entities, diagnostics, tests, and documentation.
+
+The review baseline is the current checked-out revision plus any intentionally included working-tree changes. Collect all findings before remediation and validate the full system after fixes.
+
+### Delta review
+
+Use a delta review for normal development, a pull request, or one refactoring phase. Select one reproducible baseline:
+
+- a commit: `git diff <commit>...HEAD`;
+- a tag: `git diff <tag>...HEAD`;
+- a merge base: `git diff $(git merge-base <target-branch> HEAD)...HEAD`;
+- the uncommitted workspace: `git diff HEAD` and `git diff --cached`.
+
+Review the changed files plus directly affected callers, imports, tests, schemas, translations, and documentation. A date alone is insufficient as a primary baseline; resolve it to a commit or tag and record that revision in the review result.
+
+For a delta review, verify:
+
+1. whether behavior changed intentionally;
+2. regression, security, privacy, migration, concurrency, and lifecycle impact;
+3. positive and negative tests for each behavior change;
+4. documentation and plan updates for scope or boundary changes;
+5. unrelated or accidental edits;
+6. the narrow test suite and the complete Python suite.
+
+### Specialized review scopes
+
+- **Working-tree review:** inspect staged and unstaged changes before committing.
+- **Phase review:** compare the phase against its acceptance criteria and inspect only the phase delta plus affected dependencies.
+- **Finding verification review:** verify one prior finding's reproduction, fix, regression, and resolved status independently.
+- **Release review:** combine a full review of the release candidate with a delta review since the last accepted tag or release commit.
+
+Prefer a delta review for routine work and a full review at final acceptance. When a phase contains broad cleanup across schemas, module ownership, or imports, follow it with a separate release or full-system review rather than treating a clean diff as sufficient evidence.
+
 ## Current validation status
 
 The current Python baseline is 120 passing tests. The 433.92 MHz and 868.35 MHz ESPHome configurations have both passed `esphome config` validation with temporary secrets. Firmware compile status and any host C++ fixture-runner limitations must be recorded explicitly rather than inferred from configuration validation.
