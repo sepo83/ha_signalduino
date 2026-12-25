@@ -4,13 +4,20 @@ import unittest
 
 from ha_signalduino.const import (
     CONF_APPROVED_DEVICES,
+    CONF_GATEWAY_CAN_RECEIVE,
+    CONF_GATEWAY_CAN_TRANSMIT,
+    CONF_GATEWAY_FREQUENCY_HZ,
     CONF_LEARNING_DURATION,
     CONF_OPTIONS_SCHEMA_VERSION,
     CONF_PENDING_DEVICES,
     CONF_PROTOCOL_WHITELIST,
+    CONF_SOURCE_ID,
     OPTIONS_SCHEMA_VERSION,
 )
-from ha_signalduino.migrations import options_match_current_schema
+from ha_signalduino.migrations import (
+    gateway_data_matches_current_schema,
+    options_match_current_schema,
+)
 
 
 class OptionsSchemaTests(unittest.TestCase):
@@ -48,6 +55,8 @@ class OptionsSchemaTests(unittest.TestCase):
             {**valid, CONF_OPTIONS_SCHEMA_VERSION: 1},
             {key: value for key, value in valid.items() if key != CONF_PENDING_DEVICES},
             {**valid, CONF_PROTOCOL_WHITELIST: "3"},
+            {**valid, CONF_PROTOCOL_WHITELIST: ["unknown"]},
+            {**valid, CONF_LEARNING_DURATION: True},
             {
                 **valid,
                 CONF_APPROVED_DEVICES: {
@@ -57,6 +66,45 @@ class OptionsSchemaTests(unittest.TestCase):
         ):
             with self.subTest(options=options):
                 self.assertFalse(options_match_current_schema(options))
+
+    def test_rejects_device_key_that_does_not_match_encoding_and_address(self) -> None:
+        device = {
+            "protocol_id": "0.4",
+            "encoding": "weather0.4",
+            "address": "P0.4#01011111",
+            "command": "sample",
+            "raw_bits": "0" * 32,
+            "name": "Patio sensor",
+            "role": "weather",
+            "area_id": None,
+        }
+        options = {
+            CONF_OPTIONS_SCHEMA_VERSION: OPTIONS_SCHEMA_VERSION,
+            CONF_PROTOCOL_WHITELIST: ["0.4"],
+            CONF_LEARNING_DURATION: 60,
+            CONF_PENDING_DEVICES: {},
+            CONF_APPROVED_DEVICES: {"weather0.4_other": device},
+        }
+
+        self.assertFalse(options_match_current_schema(options))
+
+    def test_validates_complete_current_gateway_data(self) -> None:
+        valid = {
+            CONF_SOURCE_ID: "rf-gateway-433",
+            CONF_GATEWAY_FREQUENCY_HZ: 433_920_000,
+            CONF_GATEWAY_CAN_RECEIVE: True,
+            CONF_GATEWAY_CAN_TRANSMIT: False,
+        }
+
+        self.assertTrue(gateway_data_matches_current_schema(valid))
+        for data in (
+            {key: value for key, value in valid.items() if key != CONF_SOURCE_ID},
+            {**valid, CONF_SOURCE_ID: ""},
+            {**valid, CONF_GATEWAY_FREQUENCY_HZ: True},
+            {**valid, CONF_GATEWAY_CAN_RECEIVE: 1},
+        ):
+            with self.subTest(data=data):
+                self.assertFalse(gateway_data_matches_current_schema(data))
 
 
 if __name__ == "__main__":

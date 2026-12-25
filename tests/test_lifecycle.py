@@ -472,6 +472,43 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
             await self.integration.async_migrate_entry(FakeHass(), entry)
         )
 
+    async def test_config_flow_creates_complete_current_options(self):
+        from importlib import import_module
+
+        flows = import_module(f"{PACKAGE}.config_flow")
+        flow = flows.SignalDuinoConfigFlow()
+        flow.hass = FakeHass()
+
+        result = await flow.async_step_user({
+            "source_id": "rf-gateway-433",
+            "gateway_frequency_hz": 433_920_000,
+            "gateway_can_receive": True,
+            "gateway_can_transmit": False,
+        })
+
+        self.assertEqual(result["type"], "create_entry")
+        self.assertEqual(result["options"]["options_schema_version"], 2)
+        self.assertEqual(result["options"]["pending_devices"], {})
+        self.assertEqual(result["options"]["approved_devices"], {})
+
+    async def test_setup_rejects_partial_current_entries_without_normalizing(self):
+        for entry in (
+            FakeEntry(options={"protocol_whitelist": ["3"]}),
+            FakeEntry(),
+        ):
+            with self.subTest(entry=entry):
+                if entry.options.get("protocol_whitelist") == ["3"]:
+                    del entry.data["gateway_frequency_hz"]
+                    del entry.data["gateway_can_receive"]
+                    del entry.data["gateway_can_transmit"]
+                else:
+                    entry.options.pop("learning_duration")
+                hass = FakeHass()
+
+                self.assertFalse(await self.integration.async_setup_entry(hass, entry))
+                self.assertFalse(hass.config_entries.updated)
+                self.assertFalse(hass.config_entries.forwarded)
+
 
 if __name__ == "__main__":
     unittest.main()

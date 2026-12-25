@@ -199,21 +199,46 @@ FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, and FR-0
 - **FR-011 regression:** documentation consistency search found no obsolete Phase 8/9, baseline, or next-step status outside historical finding observations.
 - **Validation:** 120 Python tests pass; `git diff --check` passes; ESPHome `config` passes for both 433.92 MHz and 868.35 MHz wrappers using temporary test secrets, which were removed afterward. A host C++ fixture runner and real-hardware validation remain documented bounded non-findings.
 
-## Post-review architecture boundary (Phases 10–11)
+## Phase 12 delta review (Phases 10–11)
 
-The original Phase 9 release acceptance remains the reviewed state for FR-001 through FR-011. Subsequent structural cleanup introduced an explicit fresh-install boundary and requires its own Phase 12 delta review against baseline `2bb55c03e438021289037a62048ed96860945901`.
+- **Review state:** Complete; all delta findings resolved and revalidated
+- **Baseline revision:** `2bb55c03e438021289037a62048ed96860945901`
+- **Target revision:** `38be0b7f51822bd91ba5751ba716cc244dbdb350`
+- **Target worktree at collection:** clean; staged, unstaged, and untracked production files were absent
+- **Delta:** 45 files changed, including removal of `itv1.py`, dedicated hook/weather/fallback modules, schema cleanup, and test/doc reorganization
+- **Collection validation:** 119 Python tests passed; `python -m compileall -q .` and `git diff --check` passed
+- **Final validation:** 123 Python tests pass after four new regressions; `python -m compileall -q .` and `git diff --check` pass
+- **Excluded follow-up:** ESPHome was not revalidated because the reviewed delta contains no ESPHome or wire-contract changes
 
-Decision: starting with the Phase 10 refactored schema, existing pre-refactor config entries, incomplete options, legacy weather/device keys, and unscoped sender registry identifiers are intentionally unsupported. They are rejected rather than migrated or normalized. A user of an older persisted installation must recreate the config entry and relearn/approve senders.
+### FR-012 — Fresh-install boundary was normalized during setup
 
-Phase 11 removed the remaining compatibility mechanisms from production code and tests:
+- **Severity:** Medium
+- **Status:** Resolved
+- **Affected:** `__init__.py`, `config_flow.py`, `migrations.py`, fresh-install documentation
+- **Observation:** Setup used `setdefault()` to repair partial gateway data and options, while the documented Phase 11 boundary required incomplete current entries to be rejected. New config entries also depended on that setup-time normalization because the config flow created no options.
+- **Evidence:** Version-2 entries with partial data or options reached platform setup and were completed from defaults; strict schema validation did not guard an already-current entry. The validator accepted permissive scalar types and records whose map key did not match their encoding/address.
+- **Resolution:** Fresh config flow creation now persists complete current options. Setup and migration validate both gateway data and options and reject incomplete entries without mutation. The schema validator enforces registry IDs, strict scalar types, canonical `encoding_address` keys, and complete device records.
+- **Regression:** `test_config_flow_creates_complete_current_options`, `test_setup_rejects_partial_current_entries_without_normalizing`, and expanded migration-schema tests cover the accepted and rejected paths.
 
-- dead runtime and option constants;
-- production test-import fallbacks;
-- obsolete weather runtime aliases;
-- legacy options normalization and registry identifier migration;
-- legacy sender-key matching and unscoped removal handling;
-- obsolete protocol/helper test paths.
+### FR-013 — Test reorganization left intentionally non-discovered methods
 
-This decision is a product boundary, not an unresolved finding. It must be verified as part of the planned Phase 12 delta review so that no accidental compatibility shim, mixed schema, or misleading documentation remains.
+- **Severity:** Low
+- **Status:** Resolved
+- **Affected:** `tests/test_itv1.py`, `tests/test_protocol_fallback.py`
+- **Observation:** Two fallback regressions had been moved to `tests/test_protocol_fallback.py`, while their old method bodies remained under names that `unittest` did not discover. One retained body contained stale synthetic expectations.
+- **Evidence:** `moved_captured_doorbell_ms_is_generic_ring_frame()` and `_moved_raw_burst_without_sync_is_forwarded_as_generic_frame()` were not executed; only the corresponding fallback-module tests ran.
+- **Resolution:** The dead methods were removed from `tests/test_itv1.py`; their active regressions remain in `tests/test_protocol_fallback.py`.
+- **Validation:** The combined ITv1 and fallback modules pass 15 tests after removal.
 
-## Finding collection and prioritized remediation are complete.
+### FR-014 — Unrelated terminal auto-approval setting entered the delta
+
+- **Severity:** Low
+- **Status:** Resolved
+- **Affected:** `.vscode/settings.json`
+- **Observation:** The Phase 10–11 delta added a workspace terminal auto-approval rule for one validation command, although it was unrelated to integration behavior, refactoring architecture, or tests.
+- **Resolution:** The rule was removed from `.vscode/settings.json`; validation commands require no custom permission rule.
+- **Validation:** Workspace search finds no terminal auto-approval setting, and the full test/diff validation remains successful.
+
+## Phase 12 remediation and release decision
+
+FR-012 through FR-014 were resolved individually, then validated together. No unresolved critical, high, medium, or low findings remain in the Phase 10–11 delta. The explicit fresh-install boundary is now consistent across code, tests, and documentation. Phase 12 release acceptance is approved.

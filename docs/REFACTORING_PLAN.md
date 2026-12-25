@@ -593,128 +593,45 @@ Nach Phase 11 kann als eigener Meilenstein geprüft werden, ob die flachen Datei
 
 ### Phase 12 — Delta-Review der Phasen 10 und 11
 
-Status: `NOT_STARTED`
+Status: `DONE`
 
 Für Phase 12 wird bewusst ein **Delta-Review**, kein weiteres primäres Vollreview, verwendet. Die zu prüfende Menge ist durch die gezielten Struktur- und Kompatibilitätsänderungen der Phasen 10 und 11 klar begrenzt. Vor Beginn der Implementierung von Phase 10 muss deshalb ein reproduzierbarer Baseline-Commit beziehungsweise Tag in dieser Phase eingetragen werden. Falls die Phasen nicht in Commits getrennt werden, wird die Baseline auf den letzten Revisionstand vor Phase 10 und der Zielstand auf den vollständig validierten Abschlussstand von Phase 11 gesetzt.
 
-1. [ ] Baseline und Änderungsbereich festlegen.
+1. [x] Baseline und Änderungsbereich festlegen.
    - Letzten Commit vor Phase 10 oder einen entsprechenden Tag als Baseline dokumentieren.
    - Delta gegen den Abschlussstand von Phase 11 mit Commit- oder Merge-Base-Referenz bilden, nicht ausschließlich mit einem Datum.
    - Alle staged-, unstaged- und neuen Dateien berücksichtigen, falls der Zielstand noch nicht committed ist.
-2. [ ] Geänderte Modulgrenzen und direkt betroffene Aufrufer prüfen.
+   - Review-Baseline: `2bb55c03e438021289037a62048ed96860945901`; Ziel: `38be0b7f51822bd91ba5751ba716cc244dbdb350`.
+   - Arbeitsbaum bei Reviewbeginn war ohne staged, unstaged oder unversionierte Produktdateien; 45 geänderte Dateien wurden erfasst.
+2. [x] Geänderte Modulgrenzen und direkt betroffene Aufrufer prüfen.
    - Hooks, Wetter-Payloads, Protokoll-0-Fallback und Decoder-Rückgaben
    - Imports, Importzyklen und entfernte Testimport-Fallbacks
    - aktuelle Options-, Runtime-, Lern-, Entity- und Device-Registry-Pfade
    - Unterschiede zwischen Dokumentation und tatsächlichem Modulbesitz
-3. [ ] Entfernte Kompatibilität gezielt kontrollieren.
+   - Verschobene Hook-, Wetter- und Fallback-Implementierungen sind semantisch mit dem Baseline-Code identisch; keine neuen Importzyklen oder Testimport-Fallbacks in Produktionscode wurden gefunden.
+3. [x] Entfernte Kompatibilität gezielt kontrollieren.
    - Keine versehentlichen Legacy-Shims oder parallel erhaltene Datenmodelle.
    - Keine Referenzen auf `itv1.py`, alte Wetter-Keys oder unscopte Sender-Identifier.
    - Bewusst entfernte Migrationspfade stimmen mit der dokumentierten Neuinstallationsgrenze überein.
    - Keine Sensitivitäts-, Diagnostik- oder Lifecycle-Regression durch die Bereinigung.
-4. [ ] Regression und Testumfang des Deltas bewerten.
+   - FR-012 dokumentiert eine verbleibende `setdefault()`-Normalisierung, die mit der Neuinstallationsgrenze nicht übereinstimmt.
+4. [x] Regression und Testumfang des Deltas bewerten.
    - Jede absichtliche Verhaltensänderung besitzt positive und negative Regressionstests.
    - Bestehende Live-Captures, Protokollprioritäten und Payload-Ergebnisse bleiben, soweit sie nicht ausdrücklich geändert wurden, unverändert.
    - Enge betroffene Tests vor dem vollständigen Python-Lauf ausführen.
-5. [ ] Findings getrennt erfassen und verifizieren.
+   - 119 Python-Tests sowie `compileall` und `git diff --check` sind auf dem Zielstand erfolgreich; FR-013 dokumentiert zwei verbleibende, nicht entdeckte Testmethoden nach der Testaufteilung.
+5. [x] Findings getrennt erfassen und verifizieren.
    - Findings in `docs/FINAL_REVIEW.md` mit Baseline, Delta, Beobachtung, Risiko, Reproduktion und Akzeptanzkriterium ergänzen.
    - Keine Korrektur während der Review-Sammelphase vermischen.
    - Abgeschlossene Korrekturen einzeln mit Regressionstest erneut prüfen und als `Resolved` markieren.
-6. [ ] Abschluss und Freigabe dokumentieren.
+   - FR-012 bis FR-014 wurden einzeln behoben und validiert: Setup normalisiert keine partiellen Schemas mehr, tote Testmethoden sind entfernt und die unzugehörige Terminal-Auto-Freigabe ist beseitigt.
+6. [x] Abschluss und Freigabe dokumentieren.
    - Vollständige Python-Testbasis und `git diff --check` ausführen.
    - ESPHome neu validieren, wenn der Delta eine ESPHome- oder Vertragsänderung enthält.
    - Baseline, Zielrevision, Reviewumfang, offene Risiken und Freigabeentscheidung in `docs/FINAL_REVIEW.md` festhalten.
    - Plan, Roadmap und Entwicklerdokumentation mit dem Review-Ergebnis synchronisieren.
+   - 123 Python-Tests, `python -m compileall -q .` und `git diff --check` sind erfolgreich. Da weder ESPHome noch der Nachrichtenvertrag im Delta verändert wurde, war kein erneuter ESPHome-Lauf erforderlich.
 
 **Akzeptanz:** Der vollständige Delta zwischen dem dokumentierten Stand vor Phase 10 und dem validierten Stand nach Phase 11 wurde auf unbeabsichtigte Änderungen, entfernte Kompatibilitätsreste, Importprobleme, Regressionen und Dokumentationsdrift geprüft. Alle kritischen Findings sind behoben; verbleibende Risiken sind bewusst dokumentiert. Die Review-Baseline und Zielrevision sind reproduzierbar.
 
-**Nächster Schritt:** Phase 12 als separates Delta-Review gegen Baseline `2bb55c03e438021289037a62048ed96860945901` beginnen und den vollständigen Zielstand einschließlich unstaged/staged Arbeitsbaum erfassen.
-
-## 9. Vorgehen pro Protokoll
-
-Beim Hinzufügen eines Protokolls genau in dieser Reihenfolge:
-
-1. Quelle und Protokoll-ID dokumentieren.
-2. RFFHEM-Felder übertragen.
-3. Vorhandene Referenzaufnahmen als Fixtures speichern.
-4. Prüfen, ob der generische Engine-Code ausreicht.
-5. Nur erforderliche Hooks implementieren.
-6. Payload-Felder und stabile Geräteidentität festlegen.
-7. Protokoll im Registry-Katalog ergänzen.
-8. Positive und negative Tests ergänzen.
-9. Protokoll zunächst als nicht standardmäßig aktiv kennzeichnen.
-10. Mit realen Aufnahmen oder belegten Referenzen validieren.
-
-## 10. Teststrategie
-
-### Unit-Tests
-
-- Parser für `MS`, später `MU` und `MC`
-- Pattern-/Clock-/Sync-Matching
-- Decoder-Priorität und Mehrdeutigkeit
-- Post-Demodulation
-- Payloads
-- Geräteidentität
-- Migration
-- Lernlogik
-
-### Protokolltests
-
-- RFFHEM-Referenzframe
-- vorhandene Live-Captures
-- ungültige Bitlänge
-- fehlende Sync-/Startsignale
-- Overflow
-- Wiederholungen
-- stabile Geräte-ID
-- aktiviertes und deaktiviertes Protokoll
-
-### Home-Assistant-Tests
-
-- mehrere Config Entries
-- identische Adressen auf unterschiedlichen Gateways
-- Lernen, Freigeben, Löschen und Relearning
-- Optionen, Reload und Unload
-- Entity- und Device-Registry
-- Diagnose- und Zustandsaktualisierung
-
-### ESPHome-Tests
-
-Gemeinsame Fixtures für:
-
-- Pattern-Clustering
-- Clock-Erkennung
-- Sync-Erkennung beziehungsweise `SP=-1`
-- Overflow
-- 254-Pulse-Grenze
-- Nachrichtenserialisierung
-
-## 11. Session-Handoff-Regeln
-
-Jede Agent- oder Entwicklungssession muss:
-
-1. Diese Datei vollständig lesen.
-2. Den Status der Phasen prüfen.
-3. Genau eine überschaubare Arbeitseinheit auswählen.
-4. Vor dem Editieren relevante Quell- und Testdateien lesen.
-5. Tests vor und nach der Änderung ausführen, soweit möglich.
-6. Diese Datei aktualisieren:
-   - Status der bearbeiteten Phase
-   - erledigte Checkboxen
-   - gefundene Abweichungen
-   - offene Risiken
-   - klare nächste Schritte
-7. Keine abgeschlossene Checkbox ohne getestetes Ergebnis setzen.
-8. Keine parallele, nicht abgeschlossene Strukturmigration offen lassen, ohne einen expliziten Recovery-Hinweis zu dokumentieren.
-
-## 12. Aktueller Startpunkt
-
-- Workspace: bestehende Custom Integration unter `custom_components/ha_signalduino`.
-- Die Phasen 0 bis 9 sind abgeschlossen; Phase 2 und 5 sind trotz dokumentierter Restgrenzen als implementiert abgeschlossen.
-- Empfang, Registry-Dekodierung, Lernen, Payload-Dispatch, Geräteidentität und Multi-Gateway-Routing sind getrennte Pfade.
-- ESPHome erzeugt protokollneutralen `MS`-Text für 433,92- oder 868,35-MHz-Gateways.
-- README ist eine englische Anwenderdokumentation; die englischen Fachdokumente liegen unter `docs/`.
-- Phase 8 ist abgeschlossen. Der historische deutschsprachige Plan bleibt als dokumentierte Sprach-Ausnahme die verbindliche Detailquelle.
-- Phase 9 ist abgeschlossen; FR-001 bis FR-011 sind verifiziert behoben, und die finale Freigabe ist in `docs/FINAL_REVIEW.md` dokumentiert.
-- Phase 10 ist abgeschlossen: Der historische `itv1.py`-Sammelpfad wurde fachlich aufgeteilt und entfernt.
-- Phase 11 ist abgeschlossen. Tote Konstanten, doppelte Bezeichner, Testimport-Fallbacks, obsolete Runtime-Aliase, v1-/Legacy-Persistenzpfade, alte Geräteidentitäten und nicht kanonische Testverträge sind entfernt. Die Integration akzeptiert ausschließlich Config-Entry-Version 2 und vollständige Optionen des aktuellen Schemas; ältere Installationen müssen neu eingerichtet und Sender erneut gelernt werden. Dokumentation, Review-Unterlagen, Roadmap und Testanleitung bilden diese Neuinstallationsgrenze konsistent ab. 119 Python-Tests und `git diff --check` sind grün.
-- Phase 12 (`NOT_STARTED`) führt danach das dokumentierte Delta-Review gegen Baseline `2bb55c03e438021289037a62048ed96860945901` durch. Die Integration wird ab Phase 10 als bewusst frische Installation behandelt. Davon getrennt bleiben die ausdrücklich dokumentierten späteren beziehungsweise hardwareabhängigen Meilensteine offen.
+**Nächster Schritt:** Phase 12 ist freigegeben; neue Arbeiten nur als separat dokumentierte spätere Meilensteine beginnen.

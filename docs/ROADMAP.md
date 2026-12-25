@@ -35,7 +35,7 @@ The current Python baseline is **119 passing tests**. The ESPHome 433 and 868 ex
 | 9 — Final review | Done | All FR-001 through FR-011 findings are resolved; Python and both ESPHome configurations passed final validation. |
 | 10 — Remove historical `itv1.py` collector | Done | Hooks, weather payloads, and protocol-0 fallback now use dedicated modules; legacy collector and frame confirmer are removed. |
 | 11 — Legacy and import cleanup | Done | Dead constants, import fallbacks, runtime aliases, legacy persistence paths, and noncanonical identity handling are removed; documentation now states the fresh-install boundary. |
-| 12 — Phase 10/11 delta review | Not started | Reproducible delta review from baseline `2bb55c03e438021289037a62048ed96860945901`. |
+| 12 — Phase 10/11 delta review | Done | Reviewed baseline `2bb55c03e438021289037a62048ed96860945901`; FR-012 through FR-014 are resolved and 123 Python tests pass. |
 
 The detailed phase checklist in `REFACTORING_PLAN.md` is authoritative. This roadmap now matches its current Phase 8 through Phase 12 state.
 
@@ -70,7 +70,7 @@ The final review must be conducted as an ordered process:
 5. run final Python and available ESPHome validation — complete;
 6. record accepted or deferred risks and the release decision — complete.
 
-Phase 9 is complete. Phase 10 removed the historical collector, and no runtime references to it remain. Phase 11 is complete: the code and documentation now target the current canonical schema without legacy persistence or registry compatibility. The next work is the Phase 12 delta review against the recorded baseline.
+Phase 9 is complete. Phase 10 removed the historical collector, and no runtime references to it remain. Phase 11 is complete: the code and documentation now target the current canonical schema without legacy persistence or registry compatibility. Phase 12 is complete: the bounded delta review resolved FR-012 through FR-014, and the corrected worktree passes 123 Python tests, `compileall`, and `git diff --check`. Further work proceeds only through separately scheduled milestones from the deferred list.
 
 ## Fresh-install persistence boundary
 

@@ -6,13 +6,16 @@ from typing import Any
 
 from .const import (
     CONF_APPROVED_DEVICES,
+    CONF_GATEWAY_CAN_RECEIVE,
+    CONF_GATEWAY_CAN_TRANSMIT,
+    CONF_GATEWAY_FREQUENCY_HZ,
     CONF_LEARNING_DURATION,
     CONF_OPTIONS_SCHEMA_VERSION,
     CONF_PENDING_DEVICES,
     CONF_PROTOCOL_WHITELIST,
+    CONF_SOURCE_ID,
     OPTIONS_SCHEMA_VERSION,
 )
-
 
 _REQUIRED_DEVICE_FIELDS = {
     "protocol_id",
@@ -26,13 +29,38 @@ _REQUIRED_DEVICE_FIELDS = {
 }
 
 
+def gateway_data_matches_current_schema(data: dict[str, Any]) -> bool:
+    """Return whether config-entry data matches the current gateway schema."""
+    source_id = data.get(CONF_SOURCE_ID)
+    frequency_hz = data.get(CONF_GATEWAY_FREQUENCY_HZ)
+    return (
+        isinstance(source_id, str)
+        and bool(source_id.strip())
+        and type(frequency_hz) is int
+        and frequency_hz > 0
+        and type(data.get(CONF_GATEWAY_CAN_RECEIVE)) is bool
+        and type(data.get(CONF_GATEWAY_CAN_TRANSMIT)) is bool
+    )
+
+
 def options_match_current_schema(options: dict[str, Any]) -> bool:
     """Return whether persisted options already match the current schema."""
+    from .protocols import PROTOCOL_REGISTRY
+
+    whitelist = options.get(CONF_PROTOCOL_WHITELIST)
+    learning_duration = options.get(CONF_LEARNING_DURATION)
     if options.get(CONF_OPTIONS_SCHEMA_VERSION) != OPTIONS_SCHEMA_VERSION:
         return False
-    if not isinstance(options.get(CONF_PROTOCOL_WHITELIST), list):
+    if not isinstance(whitelist, list):
         return False
-    if not isinstance(options.get(CONF_LEARNING_DURATION), int):
+    if any(
+        not isinstance(protocol_id, str) or protocol_id not in PROTOCOL_REGISTRY
+        for protocol_id in whitelist
+    ):
+        return False
+    if len(set(whitelist)) != len(whitelist):
+        return False
+    if type(learning_duration) is not int or learning_duration <= 0:
         return False
     return _valid_devices(options.get(CONF_PENDING_DEVICES)) and _valid_devices(
         options.get(CONF_APPROVED_DEVICES)
@@ -41,11 +69,36 @@ def options_match_current_schema(options: dict[str, Any]) -> bool:
 
 def _valid_devices(devices: Any) -> bool:
     """Validate canonical pending or approved device maps."""
+    from .protocols import PROTOCOL_REGISTRY
+
     if not isinstance(devices, dict):
         return False
-    return all(
-        isinstance(device_key, str)
-        and isinstance(device, dict)
-        and _REQUIRED_DEVICE_FIELDS.issubset(device)
-        for device_key, device in devices.items()
-    )
+    for device_key, device in devices.items():
+        if (
+            not isinstance(device_key, str)
+            or not isinstance(device, dict)
+            or not _REQUIRED_DEVICE_FIELDS.issubset(device)
+        ):
+            return False
+
+        protocol_id = device.get("protocol_id")
+        encoding = device.get("encoding")
+        address = device.get("address")
+        spec = PROTOCOL_REGISTRY.get(protocol_id) if isinstance(protocol_id, str) else None
+        if spec is None or not isinstance(encoding, str) or encoding not in spec.encodings:
+            return False
+        if not isinstance(address, str) or not address:
+            return False
+        if device_key != f"{encoding}_{address}":
+            return False
+        if not all(isinstance(device.get(field), str) for field in (
+            "command",
+            "raw_bits",
+        )):
+            return False
+        if not all(
+            value is None or isinstance(value, str)
+            for value in (device.get("name"), device.get("role"), device.get("area_id"))
+        ):
+            return False
+    return True

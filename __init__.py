@@ -6,20 +6,13 @@ from homeassistant.helpers import device_registry as dr
 from .const import (
     CONF_APPROVED_DEVICES,
     CONF_GATEWAY_CAN_RECEIVE,
-    CONF_GATEWAY_CAN_TRANSMIT,
-    CONF_GATEWAY_FREQUENCY_HZ,
-    CONF_LEARNING_DURATION,
-    CONF_OPTIONS_SCHEMA_VERSION,
-    CONF_PENDING_DEVICES,
-    CONF_PROTOCOL_WHITELIST,
     CONF_SOURCE_ID,
-    DEFAULT_LEARNING_DURATION,
-    DEFAULT_GATEWAY_FREQUENCY_HZ,
     DOMAIN,
-    OPTIONS_SCHEMA_VERSION,
 )
-from .migrations import options_match_current_schema
-from .protocols import DEFAULT_PROTOCOL_IDS
+from .migrations import (
+    gateway_data_matches_current_schema,
+    options_match_current_schema,
+)
 from .notifications import fire_activity
 from .device_options import (
     platform_reload_signature,
@@ -53,26 +46,19 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Reject config entries outside the current, non-legacy schema."""
     if entry.version != 2:
         return False
-    return options_match_current_schema(dict(entry.options))
+    return (
+        gateway_data_matches_current_schema(dict(entry.data))
+        and options_match_current_schema(dict(entry.options))
+    )
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    gateway_data = dict(entry.data)
-    gateway_data.setdefault(CONF_GATEWAY_FREQUENCY_HZ, DEFAULT_GATEWAY_FREQUENCY_HZ)
-    gateway_data.setdefault(CONF_GATEWAY_CAN_RECEIVE, True)
-    gateway_data.setdefault(CONF_GATEWAY_CAN_TRANSMIT, False)
-    if gateway_data != dict(entry.data):
-        hass.config_entries.async_update_entry(entry, data=gateway_data)
-
-    options = dict(entry.options)
-    options.setdefault(CONF_OPTIONS_SCHEMA_VERSION, OPTIONS_SCHEMA_VERSION)
-    options.setdefault(CONF_PROTOCOL_WHITELIST, list(DEFAULT_PROTOCOL_IDS))
-    options.setdefault(CONF_LEARNING_DURATION, DEFAULT_LEARNING_DURATION)
-    options.setdefault(CONF_PENDING_DEVICES, {})
-    options.setdefault(CONF_APPROVED_DEVICES, {})
-
-    if options != dict(entry.options):
-        hass.config_entries.async_update_entry(entry, options=options)
+    if not (
+        entry.version == 2
+        and gateway_data_matches_current_schema(dict(entry.data))
+        and options_match_current_schema(dict(entry.options))
+    ):
+        return False
 
     existing_runtime = getattr(entry, "runtime_data", None)
     runtime = SignalDuinoRuntimeData()

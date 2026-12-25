@@ -148,18 +148,6 @@ class DecodeITV1Tests(unittest.TestCase):
         self.assertTrue(frames[0].address.startswith("doorbell_400_"))
         self.assertEqual(frames[0].command, message.split("D=", 1)[1].split(";", 1)[0])
 
-    def moved_captured_doorbell_ms_is_generic_ring_frame(self) -> None:
-        message = (
-            "MS;P0=412;P1=-9568;P2=-1996;P3=-4558;"
-            "D=01020202030302020303020303020202020202030302030203020303020102020203030202030302030302020202020203030203020302030302010202020303020203030203030202020202020303020302030203030201020202030302020303020303020202020202030302030203020303020102020203030202030302;"
-            "CP=0;SP=1;O;"
-        )
-
-        frames = decode_doorbell_ms(message)
-
-        self.assertEqual(len(frames), 1)
-        self.assertEqual(frames[0].encoding, "doorbell")
-
     def test_real_klingel_ms_without_sync_is_generic_ring_frame(self) -> None:
         message = (
             "MS;P0=-7624;P1=1743;P2=-595;P3=2542;P4=-2164;P5=965;P6=10000;"
@@ -184,16 +172,6 @@ class DecodeITV1Tests(unittest.TestCase):
             "doorbell_1700_0_012341232541",
         )
 
-    def _moved_raw_burst_without_sync_is_forwarded_as_generic_frame(self) -> None:
-        message = (
-            "MS;P0=300;P1=-9300;P2=900;P3=-300;"
-            "D=0123456789ABCDEF0123456789ABCDEF;"
-            "CP=0;SP=1;"
-        )
 
-        frames = decode_doorbell_ms(message)
-
-        self.assertEqual(len(frames), 1)
-        self.assertEqual(frames[0].encoding, "doorbell")
-        self.assertEqual(frames[0].address, "doorbell_300_0_01234567")
-        self.assertEqual(frames[0].command, "89ABCDEF")
+if __name__ == "__main__":
+    unittest.main()

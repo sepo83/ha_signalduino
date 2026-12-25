@@ -38,7 +38,10 @@ from .const import (
     CONF_SELECTED_CANDIDATE,
     CONF_SOURCE_ID,
     DEFAULT_GATEWAY_FREQUENCY_HZ,
+    DEFAULT_LEARNING_DURATION,
     DOMAIN,
+    OPTIONS_SCHEMA_VERSION,
+    CONF_OPTIONS_SCHEMA_VERSION,
 )
 from .protocols import (
     DEFAULT_PROTOCOL_IDS,
@@ -91,6 +94,13 @@ class SignalDuinoConfigFlow(ConfigFlow, domain=DOMAIN):
                     CONF_GATEWAY_CAN_TRANSMIT: bool(
                         user_input[CONF_GATEWAY_CAN_TRANSMIT]
                     ),
+                },
+                options={
+                    CONF_OPTIONS_SCHEMA_VERSION: OPTIONS_SCHEMA_VERSION,
+                    CONF_PROTOCOL_WHITELIST: list(DEFAULT_PROTOCOL_IDS),
+                    CONF_LEARNING_DURATION: DEFAULT_LEARNING_DURATION,
+                    CONF_PENDING_DEVICES: {},
+                    CONF_APPROVED_DEVICES: {},
                 },
             )
 
