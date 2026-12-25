@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from time import monotonic
 from typing import Any, Literal
 
@@ -30,6 +30,7 @@ class ReceptionResult:
     message: SignalDuinoMessage
     frames: tuple[DecodedFrame, ...]
     duplicate: bool = False
+    frequency_mismatch: bool = False
 
 
 FrameDestination = Literal["payload", "event"]
@@ -40,7 +41,7 @@ def decode_registered_message(message: SignalDuinoMessage) -> tuple[DecodedFrame
     if message.message_type is not MessageType.MS:
         return ()
 
-    for spec in decoder_specs():
+    for spec in decoder_specs(message.gateway_frequency_hz):
         if spec.id == "0" or spec.device_identity is None:
             continue
         frames = decode_protocol_frames(spec, message)
@@ -101,6 +102,7 @@ def receive_signalduino_event(
     expected_source_id: str,
     recent_receptions: dict[tuple[str, str, str], float] | None = None,
     now: float | None = None,
+    expected_frequency_hz: int | None = None,
 ) -> ReceptionResult | None:
     """Route, parse, and decode an ESPHome event for one configured gateway."""
     if data.get("source_id") != expected_source_id:
@@ -112,14 +114,26 @@ def receive_signalduino_event(
             f"Unsupported SignalDuino message type: {message.message_type.value}"
         )
 
+    frequency_mismatch = (
+        expected_frequency_hz is not None
+        and message.gateway_frequency_hz is not None
+        and message.gateway_frequency_hz != expected_frequency_hz
+    )
+    if frequency_mismatch:
+        message = replace(message, gateway_frequency_hz=expected_frequency_hz)
+
     if recent_receptions is not None and reception_is_duplicate(
         message,
         recent_receptions,
         monotonic() if now is None else now,
     ):
-        return ReceptionResult(message, (), duplicate=True)
+        return ReceptionResult(message, (), duplicate=True, frequency_mismatch=frequency_mismatch)
 
-    return ReceptionResult(message, decode_registered_message(message))
+    return ReceptionResult(
+        message,
+        decode_registered_message(message),
+        frequency_mismatch=frequency_mismatch,
+    )
 
 
 def frame_has_payload_decoder(frame: DecodedFrame) -> bool:

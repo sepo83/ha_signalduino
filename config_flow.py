@@ -144,7 +144,10 @@ class SignalDuinoOptionsFlow(OptionsFlow):
             return result
 
         pending_candidates = current_options.get(CONF_PENDING_DEVICES, {})
-        protocol_labels = localized_protocols(self.hass.config.language)
+        protocol_labels = localized_protocols(
+            self.hass.config.language,
+            self.config_entry.data.get(CONF_GATEWAY_FREQUENCY_HZ),
+        )
         duration_labels = localized_duration_labels(self.hass.config.language)
         schema: dict[vol.Marker, Any] = {
             vol.Required(

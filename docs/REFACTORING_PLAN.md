@@ -432,14 +432,17 @@ Status: `IN_PROGRESS`
   - Gateway-`frequency_hz`, RX- und TX-Fähigkeiten sind in `GatewayConfig` und Config-Entry-Daten modelliert.
   - Neue Einträge erfassen diese Werte im Config Flow; bestehende Einträge erhalten kompatible 433,92-MHz-/RX-Defaults.
   - Die Übersetzungsdateien enthalten die neuen Gateway-Felder.
-- [ ] Mehrere Gateways mit gleicher oder unterschiedlicher `source_id` sicher behandeln.
-- [ ] UI-Protokolle anhand bekannter Frequenzen priorisieren.
-- [ ] Lernmodus, Whitelist und Diagnose pro Gateway isolieren.
+- [x] Mehrere Gateways mit gleicher oder unterschiedlicher `source_id` sicher behandeln.
+- [x] UI-Protokolle anhand bekannter Frequenzen priorisieren.
+  - `known_freqs_hz` verschiebt passende Protokolle in Decoder- und UI-Reihenfolge nach vorn, ohne andere Protokolle hart auszuschließen.
+- [x] Lernmodus, Whitelist und Diagnose pro Gateway isolieren.
+  - Routing bleibt primär an `source_id` gebunden; Laufzeit, Deduplizierung, Lernmodus, Whitelist, Payloads und Diagnose sind bereits Config-Entry-spezifisch.
+  - Abweichungen zwischen Event- und konfigurierter Gateway-Frequenz werden diagnostiziert, blockieren aber den Empfang nicht.
 - [ ] ESPHome-Beispiele für 433,92 und 868,35 MHz erstellen.
 - [ ] Tests für identische Adressen auf mehreren Gateways ergänzen.
 - [ ] Optionale spätere Cross-Gateway-Deduplizierung nur als separaten Meilenstein entwerfen.
 
-**Stand 2026-12-25:** Phase 7 ist mit persistierten Gateway-Frequenzen und RX/TX-Fähigkeiten gestartet. `GatewayConfig.from_dict` normalisiert vorhandene Daten, neue Gateways erfassen Frequenz und Fähigkeiten im Config Flow, bestehende Einträge werden bei Setup migrationskompatibel ergänzt. Modelltests decken 433-/868-MHz- sowie ungültige Frequenzwerte ab. 102 Python-Tests sind grün. Als Nächstes werden sichere `source_id`-Übergänge, frequenzabhängige Protokollpriorisierung und pro-Gateway-ESPHome-Beispiele umgesetzt.
+**Stand 2026-12-25:** Phase 7 ist mit persistierten Gateway-Frequenzen und RX/TX-Fähigkeiten gestartet. `GatewayConfig.from_dict` normalisiert vorhandene Daten, neue Gateways erfassen Frequenz und Fähigkeiten im Config Flow, bestehende Einträge werden bei Setup migrationskompatibel ergänzt. Routing und Deduplizierung bleiben `source_id`-bezogen, sodass gleiche RF-Adressen mehrerer Gateways nicht zusammenlaufen. Decoder- und UI-Protokollreihenfolge priorisieren bekannte Frequenzen, filtern aber weiterhin nicht hart. Frequenzabweichungen zwischen ESPHome-Event und Config Entry werden als Diagnose vermerkt und lokal mit der konfigurierten Frequenz weiterverarbeitet. Modell- und Receiver-Regressionen decken 433/868 MHz, isolierte Gateways, Mehrdeutigkeit und Fehlkonfiguration ab. 104 Python-Tests sind grün. Als Nächstes folgen gleichzeitige Gateways mit gleicher Adresse und getrennte ESPHome-Beispiele für 433,92 und 868,35 MHz.
 
 ### Phase 8 — Dokumentation und Wartbarkeit
 

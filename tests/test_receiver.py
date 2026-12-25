@@ -13,6 +13,7 @@ from receiver import (
     reception_is_duplicate,
 )
 from message import parse_signalduino_event_strict
+from protocols import protocols_for_frequency
 
 
 class ReceiverTests(unittest.TestCase):
@@ -173,6 +174,33 @@ class ReceiverTests(unittest.TestCase):
 
         self.assertEqual(destination, "payload")
         self.assertIsNotNone(runtime.payload_readings.get(frame.device_key))
+
+    def test_frequency_prioritizes_but_does_not_remove_protocols(self) -> None:
+        prioritized = protocols_for_frequency(868_350_000)
+
+        self.assertEqual(set(prioritized), {"0", "0.1", "0.4", "3", "32.1", "41"})
+        self.assertEqual(prioritized[-1], "0")
+
+    def test_frequency_mismatch_is_non_fatal_and_reports_configured_frequency(self) -> None:
+        message = (
+            "MS;P0=300;P1=-9300;P2=900;P3=-300;"
+            "D=01" + "23" * 24 + ";CP=0;SP=1;"
+        )
+        result = receive_signalduino_event(
+            {
+                "source_id": "gateway",
+                "message_type": "MS",
+                "gateway_frequency_hz": 868_350_000,
+                "message": message,
+            },
+            "gateway",
+            expected_frequency_hz=433_920_000,
+        )
+
+        assert result is not None
+        self.assertTrue(result.frequency_mismatch)
+        self.assertEqual(result.message.gateway_frequency_hz, 433_920_000)
+        self.assertTrue(result.frames)
 
 
 if __name__ == "__main__":

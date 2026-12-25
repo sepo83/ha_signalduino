@@ -15,6 +15,7 @@ from .const import (
     CONF_APPROVED_DEVICES,
     CONF_PROTOCOL_WHITELIST,
     CONF_SOURCE_ID,
+    CONF_GATEWAY_FREQUENCY_HZ,
     ESPHOME_MS_EVENT,
 )
 from .models import DecodedFrame
@@ -76,6 +77,7 @@ async def async_setup_entry(
                 entry.data[CONF_SOURCE_ID],
                 entry.runtime_data.recent_receptions,
                 monotonic(),
+                entry.data.get(CONF_GATEWAY_FREQUENCY_HZ),
             )
         except UnsupportedMessageTypeError as err:
             _LOGGER.debug("Ignoring unsupported SignalDuino event: %s (%s)", event_data, err.code)
@@ -87,6 +89,14 @@ async def async_setup_entry(
             _record_rf_diagnostics(hass, entry, **diagnostics)
             return
         if reception is None:
+            return
+        if reception.frequency_mismatch:
+            _record_rf_diagnostics(
+                hass,
+                entry,
+                frequency_mismatch=True,
+                last_error="gateway_frequency_mismatch",
+            )
             return
         if reception.duplicate:
             _LOGGER.debug("Ignoring duplicate SignalDuino reception: %s", message)

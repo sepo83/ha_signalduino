@@ -188,9 +188,22 @@ def protocol_spec_for_id(protocol_id: str) -> ProtocolSpec | None:
     return PROTOCOL_REGISTRY.get(protocol_id)
 
 
-def decoder_specs() -> tuple[ProtocolSpec, ...]:
-    """Return registry definitions in explicit decoder priority order."""
-    return tuple(sorted(PROTOCOL_REGISTRY.values(), key=lambda spec: spec.decoder_priority))
+def decoder_specs(frequency_hz: int | None = None) -> tuple[ProtocolSpec, ...]:
+    """Return decoder order, prioritizing protocols known for a gateway frequency."""
+    def priority(spec: ProtocolSpec) -> tuple[bool, int]:
+        frequency_match = bool(
+            frequency_hz is not None
+            and spec.known_freqs_hz
+            and frequency_hz in spec.known_freqs_hz
+        )
+        return (not frequency_match, spec.decoder_priority)
+
+    return tuple(sorted(PROTOCOL_REGISTRY.values(), key=priority))
+
+
+def protocols_for_frequency(frequency_hz: int | None) -> tuple[str, ...]:
+    """Return protocol IDs with known-frequency matches before other protocols."""
+    return tuple(spec.id for spec in decoder_specs(frequency_hz))
 
 
 def protocol_ui_ids() -> tuple[str, ...]:
@@ -217,13 +230,20 @@ def roles_for_encoding(encoding: str) -> dict[str, str]:
     return {role: DEVICE_ROLES[role] for role in roles if role in DEVICE_ROLES}
 
 
-def localized_protocols(language: str) -> dict[str, str]:
+def localized_protocols(
+    language: str, frequency_hz: int | None = None
+) -> dict[str, str]:
     """Return protocol labels for the active Home Assistant language."""
     labels = _PROTOCOLS_DE if language.startswith("de") else PROTOCOLS
+    specs = (
+        decoder_specs(frequency_hz)
+        if frequency_hz is not None
+        else tuple(PROTOCOL_REGISTRY.values())
+    )
     return {
         protocol_id: labels.get(protocol_id, spec.name)
-        for protocol_id in protocol_ui_ids()
-        if (spec := PROTOCOL_REGISTRY[protocol_id])
+        for spec in specs
+        if (protocol_id := spec.id)
     }
 
 
