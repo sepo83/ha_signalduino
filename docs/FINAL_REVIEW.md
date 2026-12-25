@@ -106,7 +106,7 @@ Per the refactoring plan, findings are collected and documented before any remed
 ### FR-009 — Home Assistant behavior lacks executable lifecycle coverage
 
 - **Severity:** Medium
-- **Status:** Collected
+- **Status:** Resolved
 - **Affected:** `tests/`, `docs/REFACTORING_PLAN.md`, `docs/TESTING.md`
 - **Observation:** The current Python suite exercises pure models, parsing, protocol logic, and helper functions but not actual Home Assistant platform/entity lifecycle behavior.
 - **Evidence:** FR-001 is immediately reachable from `async_added_to_hass()` and is not detected. Config-flow approval, entity addition/removal, reload/unload, and device-registry deletion are not executed by the suite.
@@ -173,7 +173,7 @@ This order is confirmed for the remediation stage. No implementation change has 
 
 ## Remediation record
 
-FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, and FR-007 have been remediated and validated by regression tests. Other findings remain unmodified.
+FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, and FR-009 have been remediated and validated by regression tests. Other findings remain unmodified.
 
 - **FR-001 change:** `Weather0_1Sensor` now initializes `_area_id` from the persisted approved-device data, matching the event-entity lifecycle.
 - **FR-001 regression:** `test_weather_entities_initialize_stored_area` failed before the fix and passes afterward.
@@ -191,4 +191,6 @@ FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, and FR-007 have been remediated 
 - **FR-007 regression:** `test_sender_approval_emits_exactly_one_activity` verifies one approval call in the approval branch and no approval call in the rejection branch.
 - **FR-008 change:** `detect_sync_pattern` now accepts a qualifying pattern occurring once and scans every adjacent pair in the retained pulse sequence instead of stopping after the former `sequence_count - 40`/120-position window.
 - **FR-008 regression:** `test_esphome_sync_contract_covers_single_and_late_occurrences` verifies the C++ contract for single and late syncs and parses corresponding 40- and 160-pulse MS messages through Python.
-- **Validation:** 113 Python tests pass; `git diff --check` passes. ESPHome `config` rerun remains pending because temporary test secrets are not present in this session.
+- **FR-009 change:** `tests/test_lifecycle.py` provides a local minimal Home Assistant API harness and executes platform setup/unload, every active entity add/remove lifecycle, options approval/rejection, and device-registry removal without requiring a Home Assistant installation.
+- **FR-009 regression:** six lifecycle tests verify capability-aware forwarding, listener cleanup, significant-change reload behavior, event-only receive-disabled setup, one approval activity, and approved-device removal from options and runtime.
+- **Validation:** 119 Python tests pass; `git diff --check` passes. ESPHome `config` rerun remains pending because temporary test secrets are not present in this session.

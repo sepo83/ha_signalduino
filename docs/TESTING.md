@@ -56,6 +56,7 @@ The suite uses standard-library `unittest` and direct-import fallbacks in produc
 | `test_models.py` | Gateway, message, frame, candidate, approved-device, and runtime models. |
 | `test_migrations.py` | Options migration, normalization, and preservation of user values. |
 | `test_translations.py` | Source/translation structure, placeholders, and entity translation keys. |
+| `test_lifecycle.py` | Executable Home Assistant-style entity lifecycle, platform setup/unload, options approval/rejection, and device-registry removal using a local minimal harness. |
 
 ## Shared message fixtures
 
@@ -215,7 +216,7 @@ Treat `hass` diagnostics as potentially logged or exported. A new dynamic map ke
 | Learning/approval options | learning, migrations, models, translations, full Python suite. |
 | Device identity or removal | learning, scoped identity, reload, migration, full Python suite. |
 | Diagnostics/redaction | learning/receiver tests and representative diagnostics review. |
-| Entity or translation key | translation tests, relevant setup/dispatch tests, full Python suite. |
+| Entity or translation key | lifecycle tests, translation tests, relevant setup/dispatch tests, full Python suite. |
 | Config entry or migration | migration, models, routing, full Python suite. |
 
 ## Pre-commit checklist
@@ -234,8 +235,8 @@ Treat `hass` diagnostics as potentially logged or exported. A new dynamic map ke
 ## Known validation limits
 
 - No host-side C++ test executable directly consumes `signalduino_messages.json`.
-- The integration test suite is primarily pure Python and Home Assistant-independent; live ESPHome API delivery and real hardware timing still require manual commissioning.
-- Full Home Assistant runtime UI/entity behavior is not covered by an end-to-end browser or real-config-entry test suite.
+- The integration test suite now executes platform setup/unload, entity add/remove, options-flow approval/rejection, and device-registry removal against a minimal Home Assistant API harness. It remains independent of a full Home Assistant installation.
+- Full Home Assistant runtime UI behavior, live ESPHome API delivery, and real hardware timing still require manual commissioning.
 - ESPHome compile availability depends on the local toolchain and cached platform dependencies.
 
 A successful unit suite is necessary but is not a substitute for validating a changed radio formatter against real hardware captures.

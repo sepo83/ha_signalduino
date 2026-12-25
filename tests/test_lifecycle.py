@@ -1,0 +1,436 @@
+"""Executable Home Assistant lifecycle tests using a minimal local harness."""
+
+from __future__ import annotations
+
+import asyncio
+import importlib.util
+from pathlib import Path
+import sys
+from types import ModuleType, SimpleNamespace
+import unittest
+
+
+ROOT = Path(__file__).parents[1]
+PACKAGE = "ha_signalduino_lifecycle_test"
+
+
+class FakeBus:
+    def __init__(self) -> None:
+        self.listeners = []
+        self.events = []
+
+    def async_listen(self, event_type, callback):
+        unsubscribe = lambda: self.listeners.remove((event_type, callback))
+        self.listeners.append((event_type, callback))
+        return unsubscribe
+
+    def async_fire(self, event_type, data):
+        self.events.append(SimpleNamespace(type=event_type, data=data))
+        for listened_type, callback in tuple(self.listeners):
+            if listened_type == event_type:
+                callback(self.events[-1])
+
+
+class FakeConfigEntries:
+    def __init__(self) -> None:
+        self.forwarded = []
+        self.unloaded = []
+        self.updated = []
+        self.reloaded = []
+
+    async def async_forward_entry_setups(self, entry, platforms):
+        self.forwarded.append((entry, tuple(platforms)))
+
+    async def async_unload_platforms(self, entry, platforms):
+        self.unloaded.append((entry, tuple(platforms)))
+        return True
+
+    def async_update_entry(self, entry, **changes):
+        self.updated.append((entry, changes))
+        for key, value in changes.items():
+            if key == "options":
+                entry.options = value
+            elif key == "data":
+                entry.data = value
+            else:
+                setattr(entry, key, value)
+
+    async def async_reload(self, entry_id):
+        self.reloaded.append(entry_id)
+
+
+class FakeHass:
+    def __init__(self) -> None:
+        self.bus = FakeBus()
+        self.config_entries = FakeConfigEntries()
+        self.config = SimpleNamespace(language="en")
+        self.data = {}
+
+
+class FakeEntity:
+    def __init__(self) -> None:
+        self.hass = None
+        self.state_writes = 0
+        self.triggered = []
+
+    async def async_added_to_hass(self):
+        return None
+
+    async def async_will_remove_from_hass(self):
+        return None
+
+    def async_write_ha_state(self):
+        self.state_writes += 1
+
+    def _trigger_event(self, event_type, data):
+        self.triggered.append((event_type, data))
+
+
+class FakeEntry:
+    def __init__(self, *, receive=True, approved=None, options=None):
+        self.entry_id = "entry-1"
+        self.version = 2
+        self.data = {
+            "source_id": "rf-gateway-433",
+            "gateway_frequency_hz": 433_920_000,
+            "gateway_can_receive": receive,
+            "gateway_can_transmit": False,
+        }
+        self.options = options or {
+            "options_schema_version": 2,
+            "protocol_whitelist": ["3", "32.1", "41"],
+            "learning_duration": 30,
+            "pending_devices": {},
+            "approved_devices": approved or {},
+        }
+        self.runtime_data = None
+        self.unload_callbacks = []
+        self.update_listeners = []
+
+    def async_on_unload(self, callback):
+        self.unload_callbacks.append(callback)
+
+    def add_update_listener(self, callback):
+        self.update_listeners.append(callback)
+        return lambda: self.update_listeners.remove(callback)
+
+
+class FakeRegistry:
+    def __init__(self) -> None:
+        self.devices = {}
+        self.updates = []
+
+    def async_get_device(self, identifiers):
+        return self.devices.get(frozenset(identifiers))
+
+    def async_update_device(self, device_id, **changes):
+        self.updates.append((device_id, changes))
+
+
+REGISTRY = FakeRegistry()
+
+
+def _module(name: str, **attributes) -> ModuleType:
+    module = ModuleType(name)
+    module.__dict__.update(attributes)
+    sys.modules[name] = module
+    return module
+
+
+def _install_homeassistant_stubs() -> None:
+    _module("homeassistant")
+    _module("homeassistant.components")
+    _module("homeassistant.helpers")
+    _module("homeassistant.config_entries")
+    _module("homeassistant.core")
+    _module("homeassistant.const")
+
+    config_entries = sys.modules["homeassistant.config_entries"]
+
+    class ConfigFlow:
+        def __init_subclass__(cls, **kwargs):
+            return super().__init_subclass__()
+
+        def async_show_form(self, **kwargs):
+            return {"type": "form", **kwargs}
+
+        def async_create_entry(self, **kwargs):
+            return {"type": "create_entry", **kwargs}
+
+        async def async_set_unique_id(self, unique_id):
+            self.unique_id = unique_id
+
+        def _abort_if_unique_id_configured(self):
+            return None
+
+    class ConfigEntry:
+        pass
+
+    class OptionsFlow(ConfigFlow):
+        pass
+
+    config_entries.ConfigEntry = ConfigEntry
+    config_entries.ConfigFlow = ConfigFlow
+    config_entries.OptionsFlow = OptionsFlow
+    config_entries.ConfigFlowResult = dict
+
+    core = sys.modules["homeassistant.core"]
+    core.HomeAssistant = FakeHass
+    core.Event = object
+    core.callback = lambda function: function
+
+    const = sys.modules["homeassistant.const"]
+    const.PERCENTAGE = "%"
+    const.EntityCategory = SimpleNamespace(CONFIG="config", DIAGNOSTIC="diagnostic")
+    const.Platform = SimpleNamespace(
+        BUTTON="button", SWITCH="switch", EVENT="event", SENSOR="sensor"
+    )
+    const.UnitOfTime = SimpleNamespace(SECONDS="s")
+    const.UnitOfTemperature = SimpleNamespace(CELSIUS="°C")
+
+    _module(
+        "homeassistant.components.persistent_notification",
+        async_dismiss=lambda *args, **kwargs: None,
+        async_create=lambda *args, **kwargs: None,
+    )
+    sys.modules["homeassistant.components"].persistent_notification = sys.modules[
+        "homeassistant.components.persistent_notification"
+    ]
+
+    _module("homeassistant.components.event", EventEntity=FakeEntity,
+            EventDeviceClass=SimpleNamespace(BUTTON="button", DOORBELL="doorbell"))
+    _module("homeassistant.components.sensor", SensorEntity=FakeEntity,
+            SensorDeviceClass=SimpleNamespace(TEMPERATURE="temperature", HUMIDITY="humidity", ENUM="enum"),
+            SensorStateClass=SimpleNamespace(MEASUREMENT="measurement"))
+    _module("homeassistant.components.switch", SwitchEntity=FakeEntity)
+    _module("homeassistant.components.button", ButtonEntity=FakeEntity)
+
+    device_registry = _module("homeassistant.helpers.device_registry")
+    device_registry.DeviceEntryType = SimpleNamespace(SERVICE="service")
+    device_registry.DeviceInfo = lambda **kwargs: SimpleNamespace(**kwargs)
+    device_registry.DeviceEntry = object
+    device_registry.async_get = lambda hass: REGISTRY
+    sys.modules["homeassistant.helpers"].device_registry = device_registry
+
+    entity_platform = _module("homeassistant.helpers.entity_platform")
+    entity_platform.AddConfigEntryEntitiesCallback = object
+    event_helpers = _module("homeassistant.helpers.event")
+    event_helpers.async_track_time_interval = lambda *args, **kwargs: lambda: None
+
+    selector_names = [
+        "AreaSelector", "BooleanSelector", "NumberSelector", "SelectSelector",
+        "TextSelector",
+    ]
+    selectors = _module("homeassistant.helpers.selector")
+    for name in selector_names:
+        setattr(selectors, name, type(name, (), {"__init__": lambda self, *args, **kwargs: None}))
+    selectors.NumberSelectorConfig = type("NumberSelectorConfig", (), {
+        "__init__": lambda self, *args, **kwargs: self.__dict__.update(kwargs)
+    })
+    selectors.NumberSelectorMode = SimpleNamespace(BOX="box")
+    selectors.SelectSelectorMode = SimpleNamespace(LIST="list", DROPDOWN="dropdown")
+
+
+def _load_package():
+    if PACKAGE in sys.modules:
+        return sys.modules[PACKAGE]
+    _install_homeassistant_stubs()
+    spec = importlib.util.spec_from_file_location(
+        PACKAGE,
+        ROOT / "__init__.py",
+        submodule_search_locations=[str(ROOT)],
+    )
+    assert spec is not None and spec.loader is not None
+    package = importlib.util.module_from_spec(spec)
+    sys.modules[PACKAGE] = package
+    spec.loader.exec_module(package)
+    return package
+
+
+class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.integration = _load_package()
+
+    async def test_receive_capability_controls_setup_and_unload(self):
+        hass = FakeHass()
+        entry = FakeEntry(receive=False)
+
+        self.assertTrue(await self.integration.async_setup_entry(hass, entry))
+        self.assertEqual(
+            tuple(platform.value if hasattr(platform, "value") else platform
+                  for platform in hass.config_entries.forwarded[-1][1]),
+            ("event",),
+        )
+        self.assertTrue(await self.integration.async_unload_entry(hass, entry))
+        self.assertEqual(
+            tuple(platform.value if hasattr(platform, "value") else platform
+                  for platform in hass.config_entries.unloaded[-1][1]),
+            ("event",),
+        )
+
+    async def test_config_entry_reload_only_follows_significant_changes(self):
+        hass = FakeHass()
+        entry = FakeEntry()
+        entry.runtime_data = self.integration.SignalDuinoRuntimeData()
+        entry.runtime_data.reload_signature = self.integration._reload_signature(entry)
+
+        await self.integration.async_reload_entry(hass, entry)
+        self.assertEqual(hass.config_entries.reloaded, [])
+
+        entry.options["approved_devices"] = {
+            "ev1527_101010": {"protocol_id": "3", "encoding": "ev1527"}
+        }
+        await self.integration.async_reload_entry(hass, entry)
+        self.assertEqual(hass.config_entries.reloaded, [entry.entry_id])
+
+    async def test_weather_entity_add_remove_updates_listeners_and_area(self):
+        from importlib import import_module
+
+        weather = import_module(f"{PACKAGE}.entities.weather")
+        device_key = "weather0.1_P0.1#10011001"
+        entry = FakeEntry(approved={device_key: {}})
+        entry.options["approved_devices"] = {
+            device_key: {
+                "protocol_id": "0.1",
+                "encoding": "weather0.1",
+                "address": "P0.1#10011001",
+                "command": "0" * 24,
+                "raw_bits": "0" * 24,
+                "name": "Garden",
+                "role": "weather",
+                "area_id": None,
+            }
+        }
+        entry.runtime_data = self.integration.SignalDuinoRuntimeData()
+        entity = weather.Weather0_1Sensor(
+            entry, device_key, entry.options["approved_devices"][device_key], "temperature"
+        )
+        entity.hass = FakeHass()
+
+        await entity.async_added_to_hass()
+        self.assertIn(entity._update_reading, entry.runtime_data.payload_listeners)
+        await entity.async_will_remove_from_hass()
+        self.assertNotIn(entity._update_reading, entry.runtime_data.payload_listeners)
+
+    async def test_all_platform_entities_complete_add_remove_lifecycle(self):
+        from importlib import import_module
+
+        platform_names = ("button", "switch", "event", "sensor")
+        device_key = "ev1527_101010"
+        approved = {
+            device_key: {
+                "protocol_id": "3",
+                "encoding": "ev1527",
+                "address": "101010",
+                "command": "0001",
+                "raw_bits": "1010100001",
+                "name": "Remote",
+                "role": "button",
+                "area_id": None,
+            }
+        }
+        entry = FakeEntry(approved=approved)
+        entry.runtime_data = self.integration.SignalDuinoRuntimeData()
+        hass = FakeHass()
+        produced = []
+
+        for platform_name in platform_names:
+            platform = import_module(f"{PACKAGE}.{platform_name}")
+            await platform.async_setup_entry(
+                hass, entry, lambda entities: produced.extend(entities)
+            )
+
+        self.assertTrue(produced)
+        self.assertGreaterEqual(len(produced), 7)
+        for entity in produced:
+            entity.hass = hass
+            await entity.async_added_to_hass()
+        for entity in reversed(produced):
+            await entity.async_will_remove_from_hass()
+
+        self.assertFalse(entry.runtime_data.learning_listeners)
+        self.assertFalse(entry.runtime_data.rf_diagnostic_listeners)
+        self.assertFalse(entry.runtime_data.payload_listeners)
+
+    async def test_approval_emits_exactly_one_activity_and_rejection_none(self):
+        from importlib import import_module
+
+        flows = import_module(f"{PACKAGE}.config_flow")
+        candidate_key = "ev1527_101010"
+        candidate = {
+            "protocol_id": "3",
+            "encoding": "ev1527",
+            "address": "101010",
+            "command": "0001",
+            "raw_bits": "1010100001",
+        }
+        hass = FakeHass()
+        entry = FakeEntry(options={
+            "pending_devices": {candidate_key: candidate},
+            "approved_devices": {},
+        })
+        flow = flows.SignalDuinoOptionsFlow()
+        flow.hass = hass
+        flow.config_entry = entry
+        flow._draft_options = dict(entry.options)
+        flow._selected_candidate = candidate_key
+        flow._candidate = candidate
+
+        await flow.async_step_confirm_device({
+            "approve_candidate": True,
+            "device_name": "Remote",
+            "role": "button",
+        })
+        approved_events = [
+            event for event in hass.bus.events
+            if event.data["activity"] == "sender_approved"
+        ]
+        self.assertEqual(len(approved_events), 1)
+
+        rejected_hass = FakeHass()
+        flow.hass = rejected_hass
+        flow._draft_options = dict(entry.options)
+        await flow.async_step_confirm_device({
+            "approve_candidate": False,
+            "device_name": "Remote",
+        })
+        self.assertFalse(any(
+            event.data["activity"] == "sender_approved"
+            for event in rejected_hass.bus.events
+        ))
+
+    async def test_device_registry_removal_updates_runtime_and_options(self):
+        device_key = "ev1527_101010"
+        entry = FakeEntry(approved={device_key: {}})
+        entry.options["approved_devices"] = {
+            device_key: {
+                "protocol_id": "3",
+                "encoding": "ev1527",
+                "address": "101010",
+                "name": "Remote",
+            }
+        }
+        entry.runtime_data = self.integration.SignalDuinoRuntimeData()
+        entry.runtime_data.payload_readings[device_key] = object()
+        hass = FakeHass()
+        identifier = self.integration.gateway_device_identifier(
+            "rf-gateway-433", device_key
+        )
+        device = SimpleNamespace(
+            identifiers={("ha_signalduino", identifier)},
+            id="device-id",
+        )
+
+        self.assertTrue(await self.integration.async_remove_config_entry_device(
+            hass, entry, device
+        ))
+        self.assertNotIn(device_key, entry.options["approved_devices"])
+        self.assertNotIn(device_key, entry.runtime_data.payload_readings)
+        self.assertTrue(any(
+            event.data["activity"] == "sender_removed" for event in hass.bus.events
+        ))
+
+
+if __name__ == "__main__":
+    unittest.main()
