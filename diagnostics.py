@@ -1,4 +1,6 @@
-"""Pure helpers for RF reception diagnostics."""
+"""RF reception diagnostics and redacted config-entry diagnostics."""
+
+from __future__ import annotations
 
 from typing import Any
 
@@ -52,4 +54,53 @@ def reception_diagnostics(message: Any) -> ReceptionDiagnostics:
         pattern_count=pattern_count,
         sync_found=sync_found,
         overflow=overflow,
+    )
+
+
+_DIAGNOSTIC_REDACTIONS = {
+    "address",
+    "command",
+    "raw_bits",
+    "source_id",
+    "name",
+}
+
+
+def redact_diagnostics(value: Any) -> Any:
+    """Recursively redact identifiers and RF payload details."""
+    if isinstance(value, dict):
+        return {
+            key: "**REDACTED**" if str(key) in _DIAGNOSTIC_REDACTIONS else redact_diagnostics(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, (list, tuple)):
+        return [redact_diagnostics(item) for item in value]
+    return value
+
+
+def config_entry_diagnostics(
+    entry_data: dict[str, Any],
+    options: dict[str, Any],
+    runtime_diagnostics: dict[str, Any],
+) -> dict[str, Any]:
+    """Build the stable, redacted shape exposed by Home Assistant diagnostics."""
+    return redact_diagnostics(
+        {
+            "config_entry": {
+                "data": dict(entry_data),
+                "options": dict(options),
+            },
+            "runtime": {
+                "rf_diagnostics": dict(runtime_diagnostics),
+            },
+        }
+    )
+
+
+async def async_get_config_entry_diagnostics(hass, entry) -> dict[str, Any]:
+    """Return redacted diagnostics for one SignalDuino gateway entry."""
+    return config_entry_diagnostics(
+        dict(entry.data),
+        dict(entry.options),
+        entry.runtime_data.rf_diagnostics,
     )

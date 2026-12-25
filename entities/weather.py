@@ -11,7 +11,7 @@ from ..const import CONF_SOURCE_ID
 from ..device_options import approved_device_frame
 from ..itv1 import Weather0_1Reading, Weather0_4Reading
 from ..receiver import decode_frame_payload
-from .device_info import sender_device_info
+from .device_info import apply_sender_area, sender_device_info
 
 
 class Weather0_1Sensor(SensorEntity):
@@ -22,6 +22,7 @@ class Weather0_1Sensor(SensorEntity):
 
     def __init__(self, entry: ConfigEntry, device_key: str, device: dict, kind: str) -> None:
         self._entry = entry
+        self._source_id = entry.data[CONF_SOURCE_ID]
         self._device_key = device_key
         self._kind = kind
         self._reading: Weather0_1Reading | Weather0_4Reading | None = None
@@ -57,6 +58,9 @@ class Weather0_1Sensor(SensorEntity):
         if cached_reading is not None:
             self._reading = cached_reading
             self.async_write_ha_state()
+        apply_sender_area(
+            self.hass, self._source_id, self._device_key, self._area_id
+        )
 
     async def async_will_remove_from_hass(self) -> None:
         self._entry.runtime_data.payload_listeners.discard(self._update_reading)

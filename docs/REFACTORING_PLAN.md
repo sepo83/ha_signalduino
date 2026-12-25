@@ -410,11 +410,14 @@ Status: `IN_PROGRESS`
 - [x] Reload-Signatur und Optionen robust behandeln.
   - Die Signatur ist unabhängig von Whitelist- und Dictionary-Reihenfolge und betrachtet Gateway-ID, Whitelist, Lernzeit und freigegebene Geräte.
   - Änderungen an reinen Kandidatenoptionen lösen keinen Plattform-Reload aus.
-- [ ] Gerätebereich weiterhin über Device Registry setzen.
-- [ ] Diagnoseplattform mit redigierten Werten ergänzen.
+- [x] Gerätebereich weiterhin über Device Registry setzen.
+  - `apply_sender_area` setzt gespeicherte Bereiche für Event- und Wetter-Sender nach Entity-Erzeugung über die Device Registry.
+- [x] Diagnoseplattform mit redigierten Werten ergänzen.
+  - `async_get_config_entry_diagnostics` liefert Entry-, Options- und RF-Runtime-Diagnosen.
+  - `source_id`, Namen, Adressen, Kommandos und Rohbits werden rekursiv redigiert; Qualitäts- und Protokollmetadaten bleiben nutzbar.
 - [ ] Übersetzungen über `strings.json`/`translations` konsistent halten.
 
-**Stand 2026-12-25:** Gemeinsame `DeviceInfo`-Erzeugung für Gateway- und Sender-Devices ist implementiert. Gateway-Controls, Diagnose, Aktivitätsereignisse und Learning-Switch verwenden ein gemeinsames Service Device. Sender-Event- und Wettersensor-Entities verwenden konsistente gateway-spezifische Identifier; Event-DeviceInfo wurde dabei von der früheren ungescopten Identität korrigiert. Der gespeicherte Gerätebereich wird beim Event-Setup weiter über die Device Registry angewendet. Lern-, Event-, Wetter- und Diagnoseentities liegen getrennt unter `entities/`; `event.py`, `sensor.py` und `switch.py` sind auf schlanke Plattform-Setups beziehungsweise Orchestrierung reduziert. Die vorhandenen Learning-Buttons wurden bewusst registriert und verhalten sich bezüglich Aktivitätsereignissen konsistent zum Switch. Die Reload-Signatur ist kanonisch und ignoriert Reihenfolgen- sowie Kandidatenänderungen. 96 Python-Tests sind grün. Als Nächstes werden Gerätebereich und Diagnoseplattform weiter gehärtet.
+**Stand 2026-12-25:** Gemeinsame `DeviceInfo`-Erzeugung für Gateway- und Sender-Devices ist implementiert. Gateway-Controls, Diagnose, Aktivitätsereignisse und Learning-Switch verwenden ein gemeinsames Service Device. Sender-Event- und Wettersensor-Entities verwenden konsistente gateway-spezifische Identifier; Event-DeviceInfo wurde dabei von der früheren ungescopten Identität korrigiert. Gespeicherte Gerätebereiche werden für Event- und Wetter-Entities gemeinsam über die Device Registry angewendet. Lern-, Event-, Wetter- und Diagnoseentities liegen getrennt unter `entities/`; `event.py`, `sensor.py` und `switch.py` sind auf schlanke Plattform-Setups beziehungsweise Orchestrierung reduziert. Die vorhandenen Learning-Buttons wurden bewusst registriert und verhalten sich bezüglich Aktivitätsereignissen konsistent zum Switch. Die Reload-Signatur ist kanonisch und ignoriert Reihenfolgen- sowie Kandidatenänderungen. Die Config-Entry-Diagnoseplattform liefert redigierte Entry-, Options- und RF-Laufzeitdaten, ohne Adressen, Kommandos oder Rohbits offenzulegen. 97 Python-Tests sind grün. Offen bleibt die Konsistenzprüfung der Übersetzungen.
 
 **Akzeptanz:** Setup, Reload, Unload, Löschung und Neustart funktionieren pro Gateway stabil.
 

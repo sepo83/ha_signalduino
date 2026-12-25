@@ -11,7 +11,7 @@ from device_options import (
     removable_device_key,
     remove_approved_device,
 )
-from diagnostics import ms_diagnostics, reception_diagnostics
+from diagnostics import config_entry_diagnostics, ms_diagnostics, reception_diagnostics
 from learning import (
     expire_learning,
     process_decoded_frame,
@@ -334,6 +334,32 @@ class LearningMetadataTests(unittest.TestCase):
             platform_reload_signature("gateway-a", first),
             platform_reload_signature("gateway-b", first),
         )
+
+    def test_config_entry_diagnostics_redact_rf_identifiers(self) -> None:
+        diagnostics = config_entry_diagnostics(
+            {"source_id": "private-gateway"},
+            {
+                "protocol_whitelist": ["3"],
+                "approved_devices": {
+                    "private": {
+                        "protocol_id": "3",
+                        "address": "101010",
+                        "command": "0101",
+                        "raw_bits": "1010100101",
+                        "name": "Kitchen",
+                    }
+                },
+            },
+            {"status": "ok", "last_protocol": "3", "quality": 100},
+        )
+
+        self.assertEqual(
+            diagnostics["config_entry"]["data"]["source_id"], "**REDACTED**"
+        )
+        device = diagnostics["config_entry"]["options"]["approved_devices"]["private"]
+        self.assertEqual(device["address"], "**REDACTED**")
+        self.assertEqual(device["protocol_id"], "3")
+        self.assertEqual(diagnostics["runtime"]["rf_diagnostics"]["quality"], 100)
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+from homeassistant.helpers import device_registry as dr
 
 from ..const import DOMAIN
 from ..device_options import (
@@ -41,3 +42,17 @@ def sender_device_info(
         model=model,
         via_device=(DOMAIN, gateway_service_device_identifier(source_id)),
     )
+
+
+def apply_sender_area(
+    hass, source_id: str, device_key: str, area_id: str | None
+) -> None:
+    """Apply a stored area to an existing gateway-scoped sender device."""
+    if not area_id:
+        return
+    registry = dr.async_get(hass)
+    device_entry = registry.async_get_device(
+        identifiers={(DOMAIN, gateway_device_identifier(source_id, device_key))}
+    )
+    if device_entry is not None:
+        registry.async_update_device(device_entry.id, area_id=area_id)

@@ -19,7 +19,7 @@ from ..device_options import gateway_device_identifier
 from ..models import DecodedFrame
 from ..notifications import ACTIVITY_EVENT
 from ..protocols import format_frame_address, protocol_name_for_id
-from .device_info import gateway_device_info, sender_device_info
+from .device_info import apply_sender_area, gateway_device_info, sender_device_info
 
 
 def display_address(frame: DecodedFrame) -> str:
@@ -41,8 +41,9 @@ class IntertechnoButtonEvent(EventEntity):
         self._protocol_id = str(device.get("protocol_id") or first_frame.protocol_id)
         device_name = device.get("name")
         self._device_key = first_frame.device_key
+        self._source_id = entry.data[CONF_SOURCE_ID]
         self._device_identifier = gateway_device_identifier(
-            entry.data[CONF_SOURCE_ID], self._device_key
+            self._source_id, self._device_key
         )
         self._area_id = device.get("area_id")
 
@@ -86,13 +87,9 @@ class IntertechnoButtonEvent(EventEntity):
             self.publish_frame(frame)
         self._pending_frames.clear()
 
-        if self._area_id:
-            registry = dr.async_get(self.hass)
-            device_entry = registry.async_get_device(
-                identifiers={(DOMAIN, self._device_identifier)}
-            )
-            if device_entry is not None:
-                registry.async_update_device(device_entry.id, area_id=self._area_id)
+        apply_sender_area(
+            self.hass, self._source_id, self._device_key, self._area_id
+        )
 
     @callback
     def queue_frame(self, frame: DecodedFrame) -> None:
