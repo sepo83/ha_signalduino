@@ -446,9 +446,7 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         entry.runtime_data = self.integration.SignalDuinoRuntimeData()
         entry.runtime_data.payload_readings[device_key] = object()
         hass = FakeHass()
-        identifier = self.integration.gateway_device_identifier(
-            "rf-gateway-433", device_key
-        )
+        identifier = f"sender:rf-gateway-433:{device_key}"
         device = SimpleNamespace(
             identifiers={("ha_signalduino", identifier)},
             id="device-id",
@@ -462,6 +460,17 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(any(
             event.data["activity"] == "sender_removed" for event in hass.bus.events
         ))
+
+    async def test_config_entry_migration_accepts_only_current_schema(self):
+        entry = FakeEntry()
+
+        self.assertTrue(
+            await self.integration.async_migrate_entry(FakeHass(), entry)
+        )
+        entry.version = 1
+        self.assertFalse(
+            await self.integration.async_migrate_entry(FakeHass(), entry)
+        )
 
 
 if __name__ == "__main__":

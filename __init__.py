@@ -18,11 +18,10 @@ from .const import (
     DOMAIN,
     OPTIONS_SCHEMA_VERSION,
 )
-from .migrations import migrate_options_v1_to_v2
+from .migrations import options_match_current_schema
 from .protocols import DEFAULT_PROTOCOL_IDS
 from .notifications import fire_activity
 from .device_options import (
-    gateway_device_identifier,
     platform_reload_signature,
     remove_approved_device,
     removable_device_key,
@@ -46,49 +45,15 @@ def _reload_signature(entry: ConfigEntry) -> tuple:
     )
 
 
-def _migrate_device_registry_identifiers(
-    hass: HomeAssistant, entry: ConfigEntry
-) -> None:
-    """Scope legacy sender identifiers to their gateway when safe."""
-    registry = dr.async_get(hass)
-    source_id = entry.data[CONF_SOURCE_ID]
-    approved = entry.options.get(CONF_APPROVED_DEVICES, {})
-    for device_key in approved:
-        legacy_device = registry.async_get_device(
-            identifiers={(DOMAIN, device_key)}
-        )
-        if legacy_device is None:
-            continue
-        if legacy_device.config_entries != {entry.entry_id}:
-            continue
-        scoped_identifier = gateway_device_identifier(source_id, device_key)
-        if registry.async_get_device(
-            identifiers={(DOMAIN, scoped_identifier)}
-        ) is not None:
-            continue
-        registry.async_update_device(
-            legacy_device.id,
-            new_identifiers={(DOMAIN, scoped_identifier)},
-        )
-
-
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     return True
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Migrate SignalDuino config entries to the current version."""
-    if entry.version > 2:
+    """Reject config entries outside the current, non-legacy schema."""
+    if entry.version != 2:
         return False
-    if entry.version == 2:
-        options = migrate_options_v1_to_v2(dict(entry.options))
-        if options != dict(entry.options):
-            hass.config_entries.async_update_entry(entry, options=options)
-        return True
-
-    options = migrate_options_v1_to_v2(dict(entry.options))
-    hass.config_entries.async_update_entry(entry, options=options, version=2)
-    return True
+    return options_match_current_schema(dict(entry.options))
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -117,8 +82,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         runtime.rf_diagnostics = existing_runtime.rf_diagnostics
     runtime.reload_signature = _reload_signature(entry)
     entry.runtime_data = runtime
-
-    _migrate_device_registry_identifiers(hass, entry)
 
     await hass.config_entries.async_forward_entry_setups(
         entry, list(_entry_platforms(entry))

@@ -59,54 +59,32 @@ def removable_device_key(
     approved: dict[str, dict[str, Any]],
     identifiers: set[tuple[str, str]],
     domain: str,
-    source_id: str | None = None,
+    source_id: str,
 ) -> str | None:
-    """Return an approved sender key from scoped or legacy identifiers."""
+    """Return an approved sender key from its gateway-scoped identifier."""
     for identifier_domain, identifier in identifiers:
         if identifier_domain != domain or identifier.startswith("gateway_"):
             continue
-        if identifier in approved:
-            return identifier
-        if source_id is not None:
-            for device_key in approved:
-                if identifier == gateway_device_identifier(source_id, device_key):
-                    return device_key
+        for device_key in approved:
+            if identifier == gateway_device_identifier(source_id, device_key):
+                return device_key
     return None
 
 
 def matching_approved_device_key(
-    approved: dict[str, dict[str, Any]],
-    device_key: str,
-    encoding: str,
-    bits: str,
+    approved: dict[str, dict[str, Any]], device_key: str
 ) -> str | None:
-    """Return the matching key, including legacy weather sensor identities."""
-    if device_key in approved:
-        return device_key
-    if encoding != "weather0.4":
-        return None
-    sensor_bits = bits[:8]
-    for approved_key, device in approved.items():
-        if device.get("encoding") != "weather0.4":
-            continue
-        old_address = str(device.get("address") or "")
-        if old_address.startswith(f"P0.4#{sensor_bits}"):
-            return approved_key
-    return None
+    """Return a directly matching canonical sender key."""
+    return device_key if device_key in approved else None
 
 
 def approved_device_frame(device: dict[str, Any]) -> DecodedFrame:
     """Reconstruct the stable frame identity from persisted approved options."""
-    encoding = str(device.get("encoding") or "unknown")
-    protocol_id = device.get("protocol_id")
-    if not protocol_id:
-        from .protocols import protocol_id_for_encoding
-
-        protocol_id = protocol_id_for_encoding(encoding)
+    protocol_id = device["protocol_id"]
     return DecodedFrame(
         protocol_id=str(protocol_id),
         bits=str(device.get("raw_bits") or ""),
-        encoding=encoding,
+        encoding=str(device.get("encoding") or "unknown"),
         address=str(device.get("address") or ""),
         command=str(device.get("command") or ""),
     )

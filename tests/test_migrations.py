@@ -1,4 +1,4 @@
-"""Tests for config entry and options migrations."""
+"""Tests for current config-entry options schema validation."""
 
 import unittest
 
@@ -8,15 +8,13 @@ from ha_signalduino.const import (
     CONF_OPTIONS_SCHEMA_VERSION,
     CONF_PENDING_DEVICES,
     CONF_PROTOCOL_WHITELIST,
-    DEFAULT_LEARNING_DURATION,
     OPTIONS_SCHEMA_VERSION,
 )
-from ha_signalduino.migrations import migrate_options_v1_to_v2
-from ha_signalduino.protocols import DEFAULT_PROTOCOL_IDS
+from ha_signalduino.migrations import options_match_current_schema
 
 
-class OptionsMigrationTests(unittest.TestCase):
-    def test_migrates_existing_devices_without_losing_user_data(self) -> None:
+class OptionsSchemaTests(unittest.TestCase):
+    def test_accepts_complete_current_options(self) -> None:
         device = {
             "protocol_id": "0.4",
             "encoding": "weather0.4",
@@ -27,45 +25,38 @@ class OptionsMigrationTests(unittest.TestCase):
             "role": "weather",
             "area_id": "outside",
         }
+        options = {
+            CONF_OPTIONS_SCHEMA_VERSION: OPTIONS_SCHEMA_VERSION,
+            CONF_PROTOCOL_WHITELIST: ["0.4"],
+            CONF_LEARNING_DURATION: 60,
+            CONF_PENDING_DEVICES: {},
+            CONF_APPROVED_DEVICES: {"weather0.4_P0.4#01011111": device},
+        }
 
-        migrated = migrate_options_v1_to_v2(
+        self.assertTrue(options_match_current_schema(options))
+
+    def test_rejects_legacy_or_incomplete_options(self) -> None:
+        valid = {
+            CONF_OPTIONS_SCHEMA_VERSION: OPTIONS_SCHEMA_VERSION,
+            CONF_PROTOCOL_WHITELIST: ["3"],
+            CONF_LEARNING_DURATION: 120,
+            CONF_PENDING_DEVICES: {},
+            CONF_APPROVED_DEVICES: {},
+        }
+
+        for options in (
+            {**valid, CONF_OPTIONS_SCHEMA_VERSION: 1},
+            {key: value for key, value in valid.items() if key != CONF_PENDING_DEVICES},
+            {**valid, CONF_PROTOCOL_WHITELIST: "3"},
             {
-                CONF_PROTOCOL_WHITELIST: ["0.4"],
-                CONF_LEARNING_DURATION: "60",
-                CONF_PENDING_DEVICES: {},
-                CONF_APPROVED_DEVICES: {"weather0.4_P0.4#01011111": device},
-            }
-        )
-
-        self.assertEqual(
-            migrated[CONF_OPTIONS_SCHEMA_VERSION], OPTIONS_SCHEMA_VERSION
-        )
-        self.assertEqual(migrated[CONF_LEARNING_DURATION], 60)
-        self.assertEqual(
-            migrated[CONF_APPROVED_DEVICES]["weather0.4_P0.4#01011111"],
-            device,
-        )
-
-    def test_fills_defaults_and_normalizes_legacy_missing_fields(self) -> None:
-        migrated = migrate_options_v1_to_v2(
-            {
-                CONF_PENDING_DEVICES: {"legacy": {"encoding": "ev1527"}},
-                CONF_APPROVED_DEVICES: {"invalid": "not-a-device"},
-                CONF_LEARNING_DURATION: "invalid",
-            }
-        )
-
-        self.assertEqual(
-            migrated[CONF_PROTOCOL_WHITELIST], list(DEFAULT_PROTOCOL_IDS)
-        )
-        self.assertEqual(migrated[CONF_LEARNING_DURATION], DEFAULT_LEARNING_DURATION)
-        self.assertEqual(migrated[CONF_APPROVED_DEVICES], {})
-        candidate = migrated[CONF_PENDING_DEVICES]["legacy"]
-        self.assertEqual(candidate["address"], "legacy")
-        self.assertEqual(candidate["raw_bits"], "")
-        self.assertIsNone(candidate["name"])
-        self.assertIsNone(candidate["role"])
-        self.assertIsNone(candidate["area_id"])
+                **valid,
+                CONF_APPROVED_DEVICES: {
+                    "legacy": {"encoding": "ev1527", "address": "legacy"}
+                },
+            },
+        ):
+            with self.subTest(options=options):
+                self.assertFalse(options_match_current_schema(options))
 
 
 if __name__ == "__main__":

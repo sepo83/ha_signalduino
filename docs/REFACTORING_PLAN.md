@@ -570,7 +570,7 @@ Mit der bestätigten Neuinstallation können Altformate und reine Kompatibilitä
    - `weather_listeners` und `weather_readings` aus `SignalDuinoRuntimeData` entfernen.
    - Alle verbliebenen Aufrufer auf `payload_listeners` und `payload_readings` umstellen.
    - `__init__.py` nur noch über die aktuellen typisierten Runtime-Felder migrieren.
-4. [ ] Persistenz- und Registry-Altpfade entfernen.
+4. [x] Persistenz- und Registry-Altpfade entfernen.
    - Die v1-Optionsmigration und Normalisierung alter, unvollständiger Geräteformate entfernen oder auf eine explizite aktuelle-Schema-Validierung reduzieren.
    - `matching_approved_device_key` nicht mehr für alte Wetter-0.4-Schlüssel auslegen; nur kanonische Geräteidentitäten akzeptieren.
    - Legacy-Device-Identifier und den Start-Migrationsschritt `_migrate_device_registry_identifiers` entfernen.
@@ -722,4 +722,4 @@ Jede Agent- oder Entwicklungssession muss:
 - Phase 11 ist in Bearbeitung: Tote Legacy-, Import-, Runtime- und Persistenzpfade werden mit bestätigter Neuinstallationsgrenze entfernt.
 - Phase 12 führt danach das dokumentierte Delta-Review gegen Baseline `2bb55c03e438021289037a62048ed96860945901` durch. Die Integration wird ab Phase 10 als bewusst frische Installation behandelt. Davon getrennt bleiben die ausdrücklich dokumentierten späteren beziehungsweise hardwareabhängigen Meilensteine offen.
 
-**Stand 2026-12-25:** Die Phasen 0 bis 10 sind abgeschlossen. Phase 10 entfernte `itv1.py`; 118 aktuelle Python-Tests sind grün. Beide ESPHome-Konfigurationsvalidierungen sind aus der vorherigen Phase weiterhin erfolgreich. Phase 11 ist `IN_PROGRESS`; Konstanten-, Bezeichner-, Import- und Runtime-Alias-Bereinigung sind abgeschlossen. Als Nächstes werden Persistenz- und Registry-Altpfade entfernt. Phase 12 (`NOT_STARTED`) führt danach das dokumentierte Delta-Review gegen Baseline `2bb55c03e438021289037a62048ed96860945901` durch. Die Integration wird ab Phase 10 als bewusst frische Installation behandelt. Davon getrennt bleiben die ausdrücklich dokumentierten späteren beziehungsweise hardwareabhängigen Meilensteine offen.
+**Stand 2026-12-25:** Die Phasen 0 bis 10 sind abgeschlossen. Phase 10 entfernte `itv1.py`; 118 aktuelle Python-Tests sind grün. Beide ESPHome-Konfigurationsvalidierungen sind aus der vorherigen Phase weiterhin erfolgreich. Phase 11 ist `IN_PROGRESS`; Konstanten-, Bezeichner-, Import-, Runtime-, Persistenz- und Registry-Altpfade sind bereinigt. Als Nächstes werden die Tests nach Protokoll-, Hook- und Wetterfachbereichen geordnet. Phase 12 (`NOT_STARTED`) führt danach das dokumentierte Delta-Review gegen Baseline `2bb55c03e438021289037a62048ed96860945901` durch. Die Integration wird ab Phase 10 als bewusst frische Installation behandelt. Davon getrennt bleiben die ausdrücklich dokumentierten späteren beziehungsweise hardwareabhängigen Meilensteine offen.

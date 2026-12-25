@@ -193,7 +193,7 @@ class LearningMetadataTests(unittest.TestCase):
         typed = reception_diagnostics(message)
         self.assertEqual(typed.as_dict(), decoded)
 
-    def test_gateway_cannot_be_removed_but_approved_sender_can(self) -> None:
+    def test_gateway_cannot_be_removed_but_scoped_sender_can(self) -> None:
         device_key = "weather0.1_P0.1#10011001"
         approved = {device_key: {"name": "Wetter"}}
 
@@ -202,18 +202,28 @@ class LearningMetadataTests(unittest.TestCase):
                 approved,
                 {("ha_signalduino", "gateway_rf-gateway-433")},
                 "ha_signalduino",
+                "rf-gateway-433",
             )
         )
-        self.assertEqual(
+        self.assertIsNone(
             removable_device_key(
                 approved,
                 {("ha_signalduino", device_key)},
                 "ha_signalduino",
-            ),
-            device_key,
+                "rf-gateway-433",
+            )
         )
         first_gateway_id = gateway_device_identifier("rf-gateway-433", device_key)
         second_gateway_id = gateway_device_identifier("rf-gateway-868", device_key)
+        self.assertEqual(
+            removable_device_key(
+                approved,
+                {("ha_signalduino", first_gateway_id)},
+                "ha_signalduino",
+                "rf-gateway-433",
+            ),
+            device_key,
+        )
         self.assertNotEqual(first_gateway_id, second_gateway_id)
         self.assertNotEqual(
             gateway_service_device_identifier("rf-gateway-433"),
@@ -227,52 +237,9 @@ class LearningMetadataTests(unittest.TestCase):
         device_key = "weather0.1_P0.1#10011001"
         approved = {device_key: {"name": "Wetter"}}
 
-        self.assertEqual(
-            matching_approved_device_key(
-                approved,
-                device_key,
-                "weather0.1",
-                "1001100110110000001111010110",
-            ),
-            device_key,
-        )
+        self.assertEqual(matching_approved_device_key(approved, device_key), device_key)
         self.assertIsNone(
-            matching_approved_device_key(
-                approved,
-                "weather0.1_unknown",
-                "weather0.1",
-                "1001100110110000001111010110",
-            )
-        )
-
-    def test_matching_approved_device_key_supports_legacy_weather(self) -> None:
-        legacy_key = "legacy_weather_0_4"
-        approved = {
-            legacy_key: {
-                "encoding": "weather0.4",
-                "address": "P0.4#01011111",
-            }
-        }
-
-        self.assertEqual(
-            matching_approved_device_key(
-                approved,
-                "weather0.4_P0.4#01011111",
-                "weather0.4",
-                "01011111000000000000000000000000",
-            ),
-            legacy_key,
-        )
-        self.assertEqual(
-            matching_approved_device_key(
-                {"direct": {}}, "direct", "ev1527", "0" * 24
-            ),
-            "direct",
-        )
-        self.assertIsNone(
-            matching_approved_device_key(
-                approved, "unknown", "weather0.4", "1" * 32
-            )
+            matching_approved_device_key(approved, "weather0.1_unknown")
         )
 
     def test_learning_runtime_transitions_notify_listeners_once(self) -> None:
@@ -452,7 +419,7 @@ class LearningMetadataTests(unittest.TestCase):
             "sender_rejected",
         )
 
-    def test_approved_frame_uses_legacy_compatible_match(self) -> None:
+    def test_approved_frame_rejects_legacy_persisted_key(self) -> None:
         frame = DecodedFrame(
             protocol_id="0.4",
             encoding="weather0.4",
@@ -474,8 +441,8 @@ class LearningMetadataTests(unittest.TestCase):
             frame, options, SignalDuinoRuntimeData(), 10
         )
 
-        self.assertEqual(decision.disposition, "approved")
-        self.assertEqual(decision.matched_device_key, "legacy")
+        self.assertEqual(decision.disposition, "ignored")
+        self.assertIsNone(decision.matched_device_key)
 
     def test_reload_signature_is_order_independent(self) -> None:
         approved = {

@@ -124,6 +124,7 @@ class ReceiverTests(unittest.TestCase):
     def test_device_path_reconstructs_approved_frame(self) -> None:
         frame = approved_device_frame(
             {
+                "protocol_id": "3",
                 "encoding": "ev1527",
                 "address": "1" * 20,
                 "command": "0100",

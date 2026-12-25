@@ -71,7 +71,7 @@ def process_decoded_frame(
     """Classify a frame as approved, candidate, or inactive/unknown."""
     approved = dict(options.get(CONF_APPROVED_DEVICES, {}))
     matched_key = matching_approved_device_key(
-        approved, frame.device_key, frame.encoding, frame.bits
+        approved, frame.device_key
     )
     if matched_key is not None:
         return LearningDecision("approved", matched_device_key=matched_key)
