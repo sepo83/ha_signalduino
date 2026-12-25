@@ -94,7 +94,10 @@ async def async_setup_entry(
         message = event_data.get("message")
         try:
             reception = receive_signalduino_event(
-                event_data, entry.data[CONF_SOURCE_ID]
+                event_data,
+                entry.data[CONF_SOURCE_ID],
+                entry.runtime_data.recent_receptions,
+                monotonic(),
             )
         except UnsupportedMessageTypeError as err:
             _LOGGER.debug("Ignoring unsupported SignalDuino event: %s (%s)", event_data, err.code)
@@ -106,6 +109,9 @@ async def async_setup_entry(
             _record_rf_diagnostics(hass, entry, **diagnostics)
             return
         if reception is None:
+            return
+        if reception.duplicate:
+            _LOGGER.debug("Ignoring duplicate SignalDuino reception: %s", message)
             return
 
         message = reception.message.raw

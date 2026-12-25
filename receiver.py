@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from time import monotonic
 from typing import Any
 
 try:
@@ -28,7 +29,7 @@ class ReceptionResult:
 
     message: SignalDuinoMessage
     frames: tuple[DecodedFrame, ...]
-
+    duplicate: bool = False
 
 
 def decode_registered_message(message: SignalDuinoMessage) -> tuple[DecodedFrame, ...]:
@@ -59,9 +60,44 @@ def decode_registered_message(message: SignalDuinoMessage) -> tuple[DecodedFrame
     )
 
 
+def _reception_key(message: SignalDuinoMessage) -> tuple[str, str, str]:
+    """Build a gateway/type-specific fingerprint, excluding transient RSSI."""
+    patterns = ",".join(
+        f"{index}:{duration}" for index, duration in sorted(message.patterns.items())
+    )
+    structure = (
+        f"{patterns}|D={message.data}|CP={message.clock_pattern}|"
+        f"SP={message.sync_pattern}|O={int(message.overflow)}"
+    )
+    return (message.source_id or "", message.message_type.value, structure)
+
+
+def reception_is_duplicate(
+    message: SignalDuinoMessage,
+    recent_receptions: dict[tuple[str, str, str], float],
+    now: float,
+    window_seconds: float = 0.4,
+) -> bool:
+    """Return whether the same gateway/type structure arrived in the window."""
+    expired = [
+        key
+        for key, observed_at in recent_receptions.items()
+        if now - observed_at >= window_seconds
+    ]
+    for key in expired:
+        recent_receptions.pop(key, None)
+
+    key = _reception_key(message)
+    observed_at = recent_receptions.get(key)
+    recent_receptions[key] = now
+    return observed_at is not None and now - observed_at < window_seconds
+
 
 def receive_signalduino_event(
-    data: Mapping[str, Any], expected_source_id: str
+    data: Mapping[str, Any],
+    expected_source_id: str,
+    recent_receptions: dict[tuple[str, str, str], float] | None = None,
+    now: float | None = None,
 ) -> ReceptionResult | None:
     """Route, parse, and decode an ESPHome event for one configured gateway."""
     if data.get("source_id") != expected_source_id:
@@ -73,8 +109,14 @@ def receive_signalduino_event(
             f"Unsupported SignalDuino message type: {message.message_type.value}"
         )
 
-    return ReceptionResult(message, decode_registered_message(message))
+    if recent_receptions is not None and reception_is_duplicate(
+        message,
+        recent_receptions,
+        monotonic() if now is None else now,
+    ):
+        return ReceptionResult(message, (), duplicate=True)
 
+    return ReceptionResult(message, decode_registered_message(message))
 
 
 def frame_has_payload_decoder(frame: DecodedFrame) -> bool:

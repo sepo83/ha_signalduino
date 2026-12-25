@@ -7,7 +7,9 @@ from receiver import (
     decode_frame_payload,
     frame_has_payload_decoder,
     receive_signalduino_event,
+    reception_is_duplicate,
 )
+from message import parse_signalduino_event_strict
 
 
 class ReceiverTests(unittest.TestCase):
@@ -68,6 +70,52 @@ class ReceiverTests(unittest.TestCase):
         self.assertEqual(frame.protocol_id, "0.4")
         self.assertTrue(frame_has_payload_decoder(frame))
         self.assertIsNotNone(decode_frame_payload(frame))
+
+    def test_deduplicates_equal_structure_within_window(self) -> None:
+        recent = {}
+        first = {
+            "source_id": "gateway",
+            "message_type": "MS",
+            "message": "MS;P0=300;D=01;CP=0;SP=-1;R=10;",
+        }
+        second = {**first, "message": first["message"].replace("R=10", "R=20")}
+
+        first_result = receive_signalduino_event(first, "gateway", recent, 10.0)
+        second_result = receive_signalduino_event(second, "gateway", recent, 10.2)
+
+        assert first_result is not None and second_result is not None
+        self.assertFalse(first_result.duplicate)
+        self.assertTrue(second_result.duplicate)
+
+    def test_duplicate_tracking_expires(self) -> None:
+        recent = {}
+        data = {
+            "source_id": "gateway",
+            "message_type": "MS",
+            "message": "MS;P0=300;D=01;CP=0;SP=-1;",
+        }
+
+        receive_signalduino_event(data, "gateway", recent, 10.0)
+        result = receive_signalduino_event(data, "gateway", recent, 10.4)
+
+        assert result is not None
+        self.assertFalse(result.duplicate)
+
+    def test_duplicate_tracking_is_gateway_and_type_scoped(self) -> None:
+        recent = {}
+        first = parse_signalduino_event_strict(
+            {"source_id": "gateway-a", "message": "MS;P0=300;D=01;CP=0;"}
+        )
+        other_gateway = parse_signalduino_event_strict(
+            {"source_id": "gateway-b", "message": "MS;P0=300;D=01;CP=0;"}
+        )
+        other_type = parse_signalduino_event_strict(
+            {"source_id": "gateway-a", "message": "MU;P0=300;D=01;CP=0;"}
+        )
+
+        self.assertFalse(reception_is_duplicate(first, recent, 10.0))
+        self.assertFalse(reception_is_duplicate(other_gateway, recent, 10.1))
+        self.assertFalse(reception_is_duplicate(other_type, recent, 10.2))
 
 
 if __name__ == "__main__":
