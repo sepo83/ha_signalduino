@@ -19,7 +19,7 @@ Use the specialized documents when changing a specific area:
 ## Work rules
 
 - Continue phases in the order defined by the refactoring plan.
-- Keep every intermediate change runnable and migration-safe.
+- Keep every intermediate change runnable, and validate persistence changes explicitly against the current schema.
 - Do not mark a phase complete based only on code presence; verify its acceptance criteria and tests.
 - Update the detailed plan and `ROADMAP.md` when status or scope changes.
 - Keep all new developer and user documentation in English.
@@ -131,11 +131,13 @@ Any change to `signalduino_ms.cpp`, event metadata, `message.py`, or `SignalDuin
 
 `MU` and `MC` are modelled but not active reception formats. Enabling one requires a documented wire contract and decoder behavior, not parser support alone.
 
-## Persistence and migration
+## Persistence and current-schema boundary
 
-Options and config-entry schema changes require a migration and regression tests. Preserve valid user-provided names, roles, areas, protocol choices, candidates, and approved devices.
+The integration is treated as a fresh installation from the refactored schema onward. `async_migrate_entry` accepts config entry version 2 only, and `migrations.py` validates complete current options instead of converting legacy structures. A schema change must update the validator, config flow, models, and regression tests together; old persisted entries are intentionally unsupported.
 
-Device registry identifiers and sender keys are compatibility surfaces. Prefer additive normalization and accept supported legacy representations. Do not migrate a shared or ambiguous registry entry without evidence of exclusive ownership.
+Device registry identifiers and sender keys use the current gateway-scoped canonical format only. Device options must contain the complete required fields for pending and approved devices. Do not reintroduce fallback key matching, partial-device normalization, or legacy registry migration without a separately approved migration milestone.
+
+Document this boundary when changing setup, persistence, device identity, or removal behavior. User-facing instructions must direct unsupported installations to recreate the config entry and relearn approved senders rather than imply automatic migration.
 
 ## Diagnostics and privacy
 
@@ -197,4 +199,4 @@ Prefer a delta review for routine work and a full review at final acceptance. Wh
 
 ## Current validation status
 
-The current Python baseline is 118 passing tests. The count decreased after Phase 10 removed the two obsolete `FrameConfirmer`-only tests together with their dead helper. The 433.92 MHz and 868.35 MHz ESPHome configurations have both passed `esphome config` validation with temporary secrets. Firmware compile status and any host C++ fixture-runner limitations must be recorded explicitly rather than inferred from configuration validation.
+The current Python baseline is 119 passing tests after the Phase 11 canonical-schema and cleanup work. The 433.92 MHz and 868.35 MHz ESPHome configurations have both passed `esphome config` validation with temporary secrets. Firmware compile status and any host C++ fixture-runner limitations must be recorded explicitly rather than inferred from configuration validation.

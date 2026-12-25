@@ -50,49 +50,45 @@ ESP32/CC1101
 ```text
 custom_components/ha_signalduino/
 ├── __init__.py
-├── const.py
-├── models.py
-├── runtime.py
-├── migrations.py
-├── gateway.py
-├── receiver.py
-├── message.py
-├── diagnostics.py
-├── learning.py
-├── device_options.py
-├── notifications.py
-├── protocols/
-│   ├── __init__.py
-│   ├── model.py
-│   ├── registry.py
-│   ├── engine.py
-│   ├── filters.py
-│   ├── post_demodulation.py
-│   └── definitions/
-│       ├── itv1.py
-│       ├── freetec_32_1.py
-│       ├── doorbell_41.py
-│       ├── weather_0_1.py
-│       └── weather_0_4.py
-├── entities/
-│   ├── __init__.py
-│   ├── device_info.py
-│   ├── events.py
-│   ├── weather.py
-│   ├── learning.py
-│   └── diagnostics.py
+├── button.py
 ├── config_flow.py
+├── const.py
+├── device_options.py
+├── diagnostics.py
+├── errors.py
 ├── event.py
+├── learning.py
+├── manifest.json
+├── message.py
+├── migrations.py
+├── models.py
+├── notifications.py
+├── protocol_engine.py
+├── protocol_fallback.py
+├── protocol_hooks.py
+├── protocol_model.py
+├── protocols.py
+├── receiver.py
 ├── sensor.py
-└── switch.py
+├── switch.py
+├── weather0_1.py
+├── weather0_4.py
+└── entities/
+    ├── __init__.py
+    ├── device_info.py
+    ├── diagnostics.py
+    ├── events.py
+    ├── learning.py
+    └── weather.py
 
 esphome/
 ├── signalduino_rx.yaml
+├── signalduino_rx_433.yaml
+├── signalduino_rx_868.yaml
 └── components/signalduino_ms/
     ├── __init__.py
     ├── signalduino_ms.h
-    ├── signalduino_ms.cpp
-    └── tests/                         # später einrichten
+    └── signalduino_ms.cpp
 
 docs/
 ├── DEVELOPMENT.md
@@ -102,6 +98,7 @@ docs/
 ├── PROTOCOLS.md
 ├── MULTI_GATEWAY.md
 ├── TESTING.md
+├── FINAL_REVIEW.md
 ├── ROADMAP.md
 └── REFACTORING_PLAN.md                # diese Datei
 ```
@@ -554,7 +551,7 @@ Die Integration wird ab Phase 10 als Neuinstallation behandelt. Rückwärtskompa
 
 ### Phase 11 — Legacy-, Import- und Altbestand-Bereinigung
 
-Status: `IN_PROGRESS`
+Status: `DONE`
 
 Mit der bestätigten Neuinstallation können Altformate und reine Kompatibilitätsmechanismen entfernt werden. Diese Phase darf bewusst brechen, muss jedoch das aktuelle Schema, die aktuelle Registry und den vollständigen frischen Setup-/Reload-/Lernpfad konsistent halten.
 
@@ -577,22 +574,22 @@ Mit der bestätigten Neuinstallation können Altformate und reine Kompatibilitä
    - Gerätelöschung nur für aktuelle gateway-bezogene Identifier behandeln.
    - `ConfigEntry`-Version und `OPTIONS_SCHEMA_VERSION` auf das weiterhin verwendete aktuelle Schema ausrichten; tote Migrationsversionen entfernen.
 5. [x] Tests nach fachlichen Bereichen ordnen.
-   - `test_itv1.py` nach Abschluss von Phase 10 in fachliche Protokoll-, Hook- und Fallback-Tests umbenennen oder aufteilen.
+   - `test_itv1.py` auf Registry-/ITv1-Fachtests begrenzen; Hook-, Fallback- und weitere Protokollfälle liegen in eigenen Modulen.
    - Gemeinsam getestete Wetter-0.1-/0.4-Fälle auf `test_weather0_1.py` und `test_weather0_4.py` trennen.
    - Tests für bewusst entfernte Altformate nicht als Kompatibilitätsvertrag weiterführen; stattdessen neue frische Schemas und kanonische Identitäten testen.
-6. [ ] Dokumentation und neue Installationsgrenze aktualisieren.
-   - `README.md` und `docs/` nur noch das aktuelle Schema und aktuelle Modulstruktur beschreiben.
-   - Historische Migrationen nicht länger als unterstütztes Verhalten ankündigen.
-   - `docs/FINAL_REVIEW.md` um die bewusste Entscheidung „Neuinstallation ohne Rückwärtskompatibilität“ ergänzen.
-   - Alle verbliebenen späteren Meilensteine wie C++-Fixture-Runner, TX, `MU`/`MC`, Cross-Gateway-Deduplizierung und Hardwarevalidierung getrennt lassen.
+6. [x] Dokumentation und neue Installationsgrenze aktualisieren.
+   - `README.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md`, `docs/PROTOCOLS.md`, `docs/MESSAGE_FORMATS.md`, `docs/TESTING.md` und `docs/ROADMAP.md` beschreiben ausschließlich das aktuelle kanonische Schema und die aktuelle Modulstruktur.
+   - Historische Migrationen werden nicht mehr als unterstütztes Verhalten angekündigt; alte unvollständige Einträge werden ausdrücklich als nicht migriert dokumentiert.
+   - `docs/FINAL_REVIEW.md` hält die bewusste Entscheidung „Neuinstallation ohne Rückwärtskompatibilität“ sowie die ausstehende Phase-12-Delta-Prüfung fest.
+   - C++-Fixture-Runner, TX, `MU`/`MC`, Cross-Gateway-Deduplizierung und Hardwarevalidierung bleiben getrennte spätere Meilensteine.
 
-**Stand 2026-12-25:** Die erste Phase-11-Arbeitseinheit ist abgeschlossen: Die nicht verwendeten Konstanten `DATA_RUNTIME`, `LEARNING_WINDOW_SECONDS` und `REQUIRED_LEARNING_FRAMES` sind entfernt; `device_options.py` verwendet ausschließlich `CONF_APPROVED_DEVICES` und `CONF_PENDING_DEVICES` aus `const.py`. Vorherige Nutzungsuchen bestätigten die toten Konstanten, anschließend sind 118 Python-Tests sowie `git diff --check` grün. Nächste Arbeitseinheit ist die Vereinheitlichung der Importstruktur und das Entfernen reiner Top-Level-Testimport-Fallbacks.
+**Stand 2026-12-25:** Phase 11 ist abgeschlossen. Tote Konstanten, doppelte Bezeichner, Testimport-Fallbacks, obsolete Runtime-Aliase, v1-/Legacy-Persistenzpfade, alte Geräteidentitäten und nicht kanonische Testverträge sind entfernt. Die Integration akzeptiert ausschließlich Config-Entry-Version 2 und vollständige Optionen des aktuellen Schemas; ältere Installationen müssen neu eingerichtet und Sender erneut gelernt werden. Dokumentation, Review-Unterlagen, Roadmap und Testanleitung bilden diese Neuinstallationsgrenze konsistent ab. 119 Python-Tests und `git diff --check` sind grün. Als Nächstes beginnt Phase 12 mit dem Delta-Review gegen Baseline `2bb55c03e438021289037a62048ed96860945901`.
 
 **Akzeptanz:** Produktionscode enthält keine toten Runtime-, Import- oder Registry-Kompatibilitätspfade. Tests und Dokumentation verwenden ausschließlich aktuelle kanonische Identitäten und das aktuelle Schema. Ein frischer Config Entry kann eingerichtet, gelernt, freigegeben, neu geladen, entladen und entfernt werden. Die vollständige Testbasis bleibt grün; alte Installationen oder persistierte Altformate gelten ausdrücklich als nicht unterstützt.
 
 ### Spätere optionale Strukturmigration
 
-Nach Phase 11 kann als eigener Meilenstein geprüft werden, ob die noch flachen Dateien `protocols.py`, `protocol_engine.py` und `protocol_model.py` in das ursprünglich dokumentierte Paket `protocols/` mit `model.py`, `registry.py`, `engine.py` und `definitions/` überführt werden. Diese Migration ist keine Voraussetzung für Phasen 10 und 11 und darf nicht mit ihrer Aufräumarbeit vermischt werden.
+Nach Phase 11 kann als eigener Meilenstein geprüft werden, ob die flachen Dateien `protocols.py`, `protocol_engine.py` und `protocol_model.py` in das ursprünglich dokumentierte Paket `protocols/` mit `model.py`, `registry.py`, `engine.py` und `definitions/` überführt werden. Diese Migration ist keine Voraussetzung für Phase 11 oder 12 und darf nicht mit deren Aufräum- beziehungsweise Review-Arbeit vermischt werden.
 
 ### Phase 12 — Delta-Review der Phasen 10 und 11
 
@@ -630,7 +627,7 @@ Für Phase 12 wird bewusst ein **Delta-Review**, kein weiteres primäres Vollrev
 
 **Akzeptanz:** Der vollständige Delta zwischen dem dokumentierten Stand vor Phase 10 und dem validierten Stand nach Phase 11 wurde auf unbeabsichtigte Änderungen, entfernte Kompatibilitätsreste, Importprobleme, Regressionen und Dokumentationsdrift geprüft. Alle kritischen Findings sind behoben; verbleibende Risiken sind bewusst dokumentiert. Die Review-Baseline und Zielrevision sind reproduzierbar.
 
-**Nächster Schritt:** Vor Implementierungsbeginn von Phase 10 den Baseline-Commit oder Tag festhalten. Nach Phase 11 ausschließlich gegen diese dokumentierte Baseline reviewen.
+**Nächster Schritt:** Phase 12 als separates Delta-Review gegen Baseline `2bb55c03e438021289037a62048ed96860945901` beginnen und den vollständigen Zielstand einschließlich unstaged/staged Arbeitsbaum erfassen.
 
 ## 9. Vorgehen pro Protokoll
 
@@ -719,7 +716,5 @@ Jede Agent- oder Entwicklungssession muss:
 - Phase 8 ist abgeschlossen. Der historische deutschsprachige Plan bleibt als dokumentierte Sprach-Ausnahme die verbindliche Detailquelle.
 - Phase 9 ist abgeschlossen; FR-001 bis FR-011 sind verifiziert behoben, und die finale Freigabe ist in `docs/FINAL_REVIEW.md` dokumentiert.
 - Phase 10 ist abgeschlossen: Der historische `itv1.py`-Sammelpfad wurde fachlich aufgeteilt und entfernt.
-- Phase 11 ist in Bearbeitung: Tote Legacy-, Import-, Runtime- und Persistenzpfade werden mit bestätigter Neuinstallationsgrenze entfernt.
-- Phase 12 führt danach das dokumentierte Delta-Review gegen Baseline `2bb55c03e438021289037a62048ed96860945901` durch. Die Integration wird ab Phase 10 als bewusst frische Installation behandelt. Davon getrennt bleiben die ausdrücklich dokumentierten späteren beziehungsweise hardwareabhängigen Meilensteine offen.
-
-**Stand 2026-12-25:** Die Phasen 0 bis 10 sind abgeschlossen. Phase 10 entfernte `itv1.py`; 119 aktuelle Python-Tests sind grün. Beide ESPHome-Konfigurationsvalidierungen sind aus der vorherigen Phase weiterhin erfolgreich. Phase 11 ist `IN_PROGRESS`; Konstanten-, Bezeichner-, Import-, Runtime-, Persistenz-, Registry- und Testfachbereich-Bereinigung sind abgeschlossen. Als Nächstes werden die Dokumentation und Review-Unterlagen auf die bewusste Neuinstallationsgrenze ausgerichtet. Phase 12 (`NOT_STARTED`) führt danach das dokumentierte Delta-Review gegen Baseline `2bb55c03e438021289037a62048ed96860945901` durch. Die Integration wird ab Phase 10 als bewusst frische Installation behandelt. Davon getrennt bleiben die ausdrücklich dokumentierten späteren beziehungsweise hardwareabhängigen Meilensteine offen.
+- Phase 11 ist abgeschlossen. Tote Konstanten, doppelte Bezeichner, Testimport-Fallbacks, obsolete Runtime-Aliase, v1-/Legacy-Persistenzpfade, alte Geräteidentitäten und nicht kanonische Testverträge sind entfernt. Die Integration akzeptiert ausschließlich Config-Entry-Version 2 und vollständige Optionen des aktuellen Schemas; ältere Installationen müssen neu eingerichtet und Sender erneut gelernt werden. Dokumentation, Review-Unterlagen, Roadmap und Testanleitung bilden diese Neuinstallationsgrenze konsistent ab. 119 Python-Tests und `git diff --check` sind grün.
+- Phase 12 (`NOT_STARTED`) führt danach das dokumentierte Delta-Review gegen Baseline `2bb55c03e438021289037a62048ed96860945901` durch. Die Integration wird ab Phase 10 als bewusst frische Installation behandelt. Davon getrennt bleiben die ausdrücklich dokumentierten späteren beziehungsweise hardwareabhängigen Meilensteine offen.

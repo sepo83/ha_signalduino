@@ -198,3 +198,22 @@ FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, and FR-0
 - **FR-011 change:** `ROADMAP.md`, `REFACTORING_PLAN.md`, `DEVELOPMENT.md`, and `TESTING.md` now report Phase 8 complete, Phase 9 in final validation, the 120-test baseline, and one synchronized immediate next action.
 - **FR-011 regression:** documentation consistency search found no obsolete Phase 8/9, baseline, or next-step status outside historical finding observations.
 - **Validation:** 120 Python tests pass; `git diff --check` passes; ESPHome `config` passes for both 433.92 MHz and 868.35 MHz wrappers using temporary test secrets, which were removed afterward. A host C++ fixture runner and real-hardware validation remain documented bounded non-findings.
+
+## Post-review architecture boundary (Phases 10–11)
+
+The original Phase 9 release acceptance remains the reviewed state for FR-001 through FR-011. Subsequent structural cleanup introduced an explicit fresh-install boundary and requires its own Phase 12 delta review against baseline `2bb55c03e438021289037a62048ed96860945901`.
+
+Decision: starting with the Phase 10 refactored schema, existing pre-refactor config entries, incomplete options, legacy weather/device keys, and unscoped sender registry identifiers are intentionally unsupported. They are rejected rather than migrated or normalized. A user of an older persisted installation must recreate the config entry and relearn/approve senders.
+
+Phase 11 removed the remaining compatibility mechanisms from production code and tests:
+
+- dead runtime and option constants;
+- production test-import fallbacks;
+- obsolete weather runtime aliases;
+- legacy options normalization and registry identifier migration;
+- legacy sender-key matching and unscoped removal handling;
+- obsolete protocol/helper test paths.
+
+This decision is a product boundary, not an unresolved finding. It must be verified as part of the planned Phase 12 delta review so that no accidental compatibility shim, mixed schema, or misleading documentation remains.
+
+## Finding collection and prioritized remediation are complete.

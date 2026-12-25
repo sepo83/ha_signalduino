@@ -237,7 +237,7 @@ To remain stable:
 - exclude button/command values for multi-button remotes;
 - normalize the representation once in the identity hook;
 - do not use display formatting or translated names as storage identity;
-- make the address parseable by migrations and formatting helpers if a special prefix is needed.
+- make the address stable and unambiguous for current formatting, lookup, and diagnostics helpers if a special prefix is needed.
 
 For protocols with one stable address and changing commands, emit the changing portion as `command`. For measurement protocols, preserve the full bits for payload interpretation but use only the sensor identifier as address.
 

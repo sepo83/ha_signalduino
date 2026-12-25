@@ -10,7 +10,7 @@ This document describes the current architecture of the `ha_signalduino` Home As
 - Keep protocol definitions declarative where the SIGNALduino/RFFHEM model permits it.
 - Separate decoding, payload interpretation, learning, persistence, and entity updates.
 - Give each gateway isolated runtime state and distinct device identities.
-- Preserve existing captures, options, approvals, and registry devices through migrations.
+- Preserve the known capture contracts while accepting only the current canonical persistence schema.
 
 ## System data flow
 
@@ -67,7 +67,7 @@ Persisted gateway data includes:
 - `gateway_can_receive`;
 - `gateway_can_transmit`.
 
-`GatewayConfig` normalizes this data into a typed model. Legacy entries receive compatible defaults during setup or migration.
+`GatewayConfig` normalizes this data into a typed model. Fresh setup writes the current config-entry fields; unsupported legacy entry versions are rejected by `async_migrate_entry` rather than converted.
 
 A gateway creates one Home Assistant service device with identifier `gateway_<source_id>`. Sender devices link to that gateway and use scoped identifiers:
 
@@ -191,7 +191,7 @@ After decoding, the integration separates sender discovery from entity updates.
 
 `learning.py` classifies a `DecodedFrame`:
 
-1. Match an approved sender using canonical and legacy keys.
+1. Match an approved sender using its canonical key.
 2. If no approval exists, accept the frame only during an active learning window.
 3. Store a candidate in `pending_devices` without creating an entity.
 4. Notify the user and fire discovery activity for a new candidate.
@@ -212,7 +212,7 @@ The options flow lets the user:
 
 Approvals are stored in `approved_devices` per config entry. Options also store the protocol whitelist, learning duration, pending devices, and schema version.
 
-`migrations.py` normalizes version-2 options while preserving valid user choices. Registry identifiers are migrated from legacy device keys to scoped gateway identifiers only when the ownership is unambiguous. Shared or ambiguous entries are left untouched.
+`migrations.py` is a current-schema validator, not a legacy migration layer. Config entries must already use version 2 and the current complete options schema. Incomplete options, older schema versions, and legacy or ambiguous device records are rejected so that a fresh installation remains deterministic.
 
 ### Dispatch
 
@@ -264,7 +264,7 @@ Changes to the logical approval, protocol filter, or learning duration trigger r
 
 When a sender device is removed through Home Assistant's device registry, the integration:
 
-1. resolves the sender's scoped or compatible legacy identifier;
+1. resolves the sender's current gateway-scoped identifier;
 2. removes its approval;
 3. removes matching pending state;
 4. clears cached payload state;
@@ -288,7 +288,7 @@ When extending the integration, prefer this order:
 3. add positive, negative, and live-capture fixtures;
 4. verify decoding and stable device identity independently;
 5. route payload or events through existing generic paths;
-6. document behavior and migration impact;
+6. document behavior and any current-schema impact;
 7. update the refactoring plan and roadmap after validation.
 
 ## Related documents

@@ -1,0 +1,8 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "/^python -m unittest discover -s tests -t \\. -p 'test_\\*\\.py' && git diff --check && git --no-pager diff --stat$/": {
+            "approve": true,
+            "matchCommandLine": true
+        }
+    }
+}

@@ -6,7 +6,7 @@ This roadmap summarizes the current implementation status and the order of remai
 
 The integration has completed the core refactoring work:
 
-- typed configuration, runtime, and migration models;
+- typed configuration, runtime, and current-schema validation models;
 - a shared Python message parser and explicit ESPHome event metadata;
 - a protocol registry and generic pulse demodulation engine;
 - migration of the existing ITv1, FreeTec 32.1, Protocol 41, Weather 0.1, and Weather 0.4 decoders;
@@ -17,14 +17,14 @@ The integration has completed the core refactoring work:
 - isolated multi-gateway behavior and optional future cross-gateway-correlation design.
 - protocol hooks and payload decoders separated from the removed historical `itv1.py` collector.
 
-The current Python baseline is **118 passing tests**. The ESPHome 433 and 868 example configurations have been validated successfully; the documented firmware compile path remains dependent on the available local toolchain and temporary secrets.
+The current Python baseline is **119 passing tests**. The ESPHome 433 and 868 example configurations have been validated successfully; the documented firmware compile path remains dependent on the available local toolchain and temporary secrets.
 
 ## Phase summary
 
 | Phase | Status | Result |
 | --- | --- | --- |
 | 0 — Baseline | Done | Live regressions, current schemas, and legacy behavior inventoried. |
-| 1 — Models, runtime, migration | Done | Typed models, `runtime_data`, options v2, and scoped device identity. |
+| 1 — Models, runtime, migration | Done | Typed models, `runtime_data`, the original options-v2 milestone, and scoped device identity. Later Phase 11 cleanup replaced migration compatibility with current-schema validation. |
 | 2 — Parser and ESPHome boundary | Implementation complete; C++ fixture runner pending | Shared parser, event metadata, typed errors, serial fixtures, and refactored C++ formatter. |
 | 3 — Registry and engine | Done | Declarative registry, generic demodulation, priorities, and ambiguity output. |
 | 4 — Existing protocols | Done | All five existing protocol families use the registry and generic engine. |
@@ -34,7 +34,7 @@ The current Python baseline is **118 passing tests**. The ESPHome 433 and 868 ex
 | 8 — Documentation and maintainability | Done | English user and technical documentation is complete, with the historical plan retained as the documented language exception. |
 | 9 — Final review | Done | All FR-001 through FR-011 findings are resolved; Python and both ESPHome configurations passed final validation. |
 | 10 — Remove historical `itv1.py` collector | Done | Hooks, weather payloads, and protocol-0 fallback now use dedicated modules; legacy collector and frame confirmer are removed. |
-| 11 — Legacy and import cleanup | Not started | Fresh-install assumption permits removal of dead constants, direct-import fallbacks, runtime aliases, and persistence compatibility. |
+| 11 — Legacy and import cleanup | Done | Dead constants, import fallbacks, runtime aliases, legacy persistence paths, and noncanonical identity handling are removed; documentation now states the fresh-install boundary. |
 | 12 — Phase 10/11 delta review | Not started | Reproducible delta review from baseline `2bb55c03e438021289037a62048ed96860945901`. |
 
 The detailed phase checklist in `REFACTORING_PLAN.md` is authoritative. This roadmap now matches its current Phase 8 through Phase 12 state.
@@ -70,7 +70,11 @@ The final review must be conducted as an ordered process:
 5. run final Python and available ESPHome validation — complete;
 6. record accepted or deferred risks and the release decision — complete.
 
-Phase 9 is complete. Phase 10 removed the historical collector, and no runtime references to it remain. The next implementation work is Phase 11, followed by the Phase 12 delta review against the recorded baseline.
+Phase 9 is complete. Phase 10 removed the historical collector, and no runtime references to it remain. Phase 11 is complete: the code and documentation now target the current canonical schema without legacy persistence or registry compatibility. The next work is the Phase 12 delta review against the recorded baseline.
+
+## Fresh-install persistence boundary
+
+From Phase 10 onward, the supported deployment target is a fresh installation. Config entry version 2 and complete schema-versioned options are mandatory. Unsupported versions, incomplete pending or approved device records, old sender keys, and unscoped registry identifiers are not migrated. Users of an earlier persisted installation must recreate the entry and relearn/approve senders. No compatibility shim is retained for those installations.
 
 ## Explicitly deferred work
 
@@ -127,7 +131,7 @@ All new milestones should preserve these rules:
 - user approval remains necessary before entity creation;
 - RF payloads are not treated as authenticated identity;
 - every behavior change has positive and negative regression coverage;
-- every schema or identity change is migration-safe;
+- every schema or identity change updates the current-schema validator and tests; legacy persistence conversion is not implied;
 - sensitive raw bits, addresses, commands, and gateway identifiers remain redacted from diagnostics as required.
 
 ## Status update rule

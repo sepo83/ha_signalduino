@@ -14,7 +14,7 @@ For protocol changes, test the data path separately:
 4. payload interpretation;
 5. learning and approval;
 6. event or sensor dispatch;
-7. persistence, migration, reload, and removal where affected.
+7. current-schema persistence, reload, and removal where affected.
 
 A protocol must not be considered tested merely because the registry contains a definition or the parser accepts a string.
 
@@ -58,7 +58,7 @@ The suite uses standard-library `unittest` and a small package bootstrap in `tes
 | `test_learning.py` | Learning windows, candidate handling, approvals, reload signatures, diagnostics, and scoped devices. |
 | `test_overflow_learning.py` | Generic fallback behavior for an overflowed live capture. |
 | `test_models.py` | Gateway, message, frame, candidate, approved-device, and runtime models. |
-| `test_migrations.py` | Options migration, normalization, and preservation of user values. |
+| `test_migrations.py` | Current options-schema acceptance and deterministic rejection of legacy or incomplete data. |
 | `test_translations.py` | Source/translation structure, placeholders, and entity translation keys. |
 | `test_lifecycle.py` | Executable Home Assistant-style entity lifecycle, platform setup/unload, options approval/rejection, and device-registry removal using a local minimal harness. |
 
@@ -135,10 +135,10 @@ Changes to options or device state should verify:
 - unknown frames are ignored outside learning;
 - valid frames become candidates only during an active learning window;
 - pending candidates do not create sender entities;
-- existing approvals are recognized through canonical and supported legacy keys;
-- approval, rejection, deletion, and re-learning preserve expected state;
-- migration retains existing user names, roles, areas, and addresses;
-- invalid legacy data is normalized or dropped deterministically;
+- existing approvals are recognized through their current canonical keys only;
+- approval, rejection, deletion, and re-learning preserve expected current state;
+- complete version-2 options are accepted with all user names, roles, areas, and addresses intact;
+- unsupported schema versions, missing option maps, wrong value types, and incomplete device records are rejected without normalization;
 - candidate-only option updates do not reload platforms unnecessarily;
 - approval, whitelist, or learning-duration changes do affect reload behavior as designed.
 
@@ -201,7 +201,7 @@ The tests verify:
 
 ## Diagnostics and redaction tests
 
-Test parsed diagnostics as typed models and legacy dictionary output. Validate:
+Test parsed diagnostics as typed models and dictionary output. Validate:
 
 - sync, overflow, patterns, pulse count, and quality basis;
 - protocol status and last error;
@@ -217,11 +217,11 @@ Treat `hass` diagnostics as potentially logged or exported. A new dynamic map ke
 | Parser or message field | `test_message.py`, shared fixtures, all Python tests, ESPHome config. |
 | `signalduino_ms.cpp` or shared YAML | shared fixture review, both ESPHome configs, compile if available, all Python tests. |
 | `ProtocolSpec` or protocol hook | protocol-specific tests, engine tests, receiver tests, full Python suite. |
-| Learning/approval options | learning, migrations, models, translations, full Python suite. |
-| Device identity or removal | learning, scoped identity, reload, migration, full Python suite. |
+| Learning/approval options | learning, current-schema validation, models, translations, full Python suite. |
+| Device identity or removal | learning, scoped identity, reload, current-schema validation, full Python suite. |
 | Diagnostics/redaction | learning/receiver tests and representative diagnostics review. |
 | Entity or translation key | lifecycle tests, translation tests, relevant setup/dispatch tests, full Python suite. |
-| Config entry or migration | migration, models, routing, full Python suite. |
+| Config entry or persistence schema | current-schema validation, models, routing, full Python suite. |
 
 ## Pre-commit checklist
 

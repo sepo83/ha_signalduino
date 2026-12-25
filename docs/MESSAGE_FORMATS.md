@@ -216,4 +216,4 @@ When adding or changing a message type or field:
 5. add event-envelope metadata tests if the field belongs to ESPHome events;
 6. implement decoder semantics before allowing runtime reception;
 7. update shared Python/C++ fixtures or C++ tests where applicable;
-8. document the compatibility and migration impact here.
+8. document compatibility, contract changes, and any required current-schema update here.
