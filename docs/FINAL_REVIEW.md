@@ -1,5 +1,16 @@
 # Final Review
 
+> **Archived release-review record.** This document records completed reviews and is not a source for current roadmap status. Current implementation boundaries live in `ARCHITECTURE.md`, `DEVELOPMENT.md`, and `ROADMAP.md`.
+
+## Reviewed revisions
+
+| Review | Scope at collection / baseline | Accepted revision | Result |
+| --- | --- | --- | --- |
+| Phase 9 full review (FR-001–FR-011) | Finding collection began with `9a5cbcb`; the complete working system was reviewed through the final remediation series. | `a840174` | Accepted with 120 Python tests and both ESPHome configuration validations passing. |
+| Phase 12 delta review (FR-012–FR-014) | Baseline `2bb55c03e438021289037a62048ed96860945901`; collected target `38be0b7f51822bd91ba5751ba716cc244dbdb350`, including the clean target worktree. | `261c432` | Accepted with all three findings resolved and 123 Python tests passing. |
+
+The Phase 12 collection target is the implementation state before FR-012–FR-014 remediation. The accepted revision is the validated post-remediation state. The present archival move changes documentation paths only and does not change the reviewed implementation.
+
 This document records the Phase 9 final-review findings for `ha_signalduino`.
 
 ## Review state

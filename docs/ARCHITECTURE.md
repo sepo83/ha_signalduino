@@ -302,4 +302,4 @@ When extending the integration, prefer this order:
 - [DEVELOPMENT.md](DEVELOPMENT.md) — validation and contributor entry point.
 - [ROADMAP.md](ROADMAP.md) — current status and separately scheduled future milestones.
 - [MULTI_GATEWAY.md](MULTI_GATEWAY.md) — routing, isolation, frequency behavior, and future correlation.
-- [FINAL_REVIEW.md](FINAL_REVIEW.md) — historical release findings and acceptance evidence.
+- [FINAL_REVIEW.md](archive/FINAL_REVIEW.md) — archived release findings and acceptance evidence.

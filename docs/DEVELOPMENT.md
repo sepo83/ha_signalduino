@@ -7,7 +7,7 @@ This is the primary developer entry point for contributors and AI coding agents.
 1. [ARCHITECTURE.md](ARCHITECTURE.md) — runtime boundaries and end-to-end data flow.
 2. [ROADMAP.md](ROADMAP.md) — completed status and remaining milestones.
 3. [TESTING.md](TESTING.md) — required validation by change type.
-4. [FINAL_REVIEW.md](FINAL_REVIEW.md) — historical release findings and final acceptance evidence.
+4. [FINAL_REVIEW.md](archive/FINAL_REVIEW.md) — archived release findings and final acceptance evidence.
 
 Use the specialized documents when changing a specific area:
 
@@ -156,7 +156,7 @@ When behavior, architecture, protocol boundaries, or test commands change:
 5. update `ROADMAP.md` if status or scope changed;
 6. keep `README.md` user-focused rather than duplicating internal details.
 
-Phase 9 is a distinct review workflow. Findings must first be collected and recorded in `docs/FINAL_REVIEW.md`; do not mix initial finding collection with untracked fixes.
+Phase 9 is a distinct review workflow. Findings must first be collected in a new review record; the archived [`FINAL_REVIEW.md`](archive/FINAL_REVIEW.md) is historical evidence and must not be overwritten for unrelated future work.
 
 ## Review workflows
 

@@ -15,4 +15,4 @@ Apply these rules to all agent edits in this repository:
 
 ## Current documentation
 
-For multi-step implementation, read `docs/DEVELOPMENT.md`, `docs/ARCHITECTURE.md`, and `docs/ROADMAP.md` before editing. Use `docs/FINAL_REVIEW.md` only as the historical release-review record; update current architecture and status documents after validated work.
+For multi-step implementation, read `docs/DEVELOPMENT.md`, `docs/ARCHITECTURE.md`, and `docs/ROADMAP.md` before editing. Use `docs/archive/FINAL_REVIEW.md` only as the historical release-review record; update current architecture and status documents after validated work.

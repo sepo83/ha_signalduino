@@ -1,6 +1,6 @@
 # Roadmap
 
-This roadmap is the current status and future-work source of truth. Completed refactoring details and review evidence remain available in `FINAL_REVIEW.md`.
+This roadmap is the current status and future-work source of truth. Completed refactoring details and review evidence remain available in [`archive/FINAL_REVIEW.md`](archive/FINAL_REVIEW.md).
 
 ## Current position
 
@@ -37,7 +37,7 @@ The current Python baseline is **123 passing tests**. The ESPHome 433 and 868 ex
 | 11 — Legacy and import cleanup | Done | Dead constants, import fallbacks, runtime aliases, legacy persistence paths, and noncanonical identity handling are removed; documentation now states the fresh-install boundary. |
 | 12 — Phase 10/11 delta review | Done | Reviewed baseline `2bb55c03e438021289037a62048ed96860945901`; FR-012 through FR-014 are resolved and 123 Python tests pass. |
 
-The completed phase record and separately scheduled future milestones are maintained in this roadmap; `FINAL_REVIEW.md` preserves the release audit trail.
+The completed phase record and separately scheduled future milestones are maintained in this roadmap; `archive/FINAL_REVIEW.md` preserves the release audit trail.
 
 ## Immediate milestones
 
@@ -64,7 +64,7 @@ Verified at closure:
 The final review must be conducted as an ordered process:
 
 1. inspect architecture, data flow, compatibility, migrations, runtime, and ESPHome as one system — complete;
-2. record all findings in `docs/FINAL_REVIEW.md` before fixing them — complete;
+2. record all findings in a new review record; the archived [`archive/FINAL_REVIEW.md`](archive/FINAL_REVIEW.md) remains historical evidence — complete;
 3. prioritize and confirm the remediation plan — complete;
 4. fix each confirmed finding independently with regression coverage — complete;
 5. run final Python and available ESPHome validation — complete;
@@ -141,5 +141,5 @@ When a milestone changes:
 1. update the corresponding roadmap phase or deferred item;
 2. update the relevant architecture, protocol, ESPHome, multi-gateway, or testing document;
 3. run the complete Python suite and applicable ESPHome validation;
-4. record release findings and final acceptance in `FINAL_REVIEW.md` when a formal review is performed;
+4. record release findings and final acceptance in a review record; preserve completed records under `docs/archive/`.
 5. do not mark work complete based only on code presence; verify acceptance criteria and known limitations.
