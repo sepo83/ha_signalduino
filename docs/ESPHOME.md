@@ -1,0 +1,227 @@
+# ESPHome Gateway
+
+This document describes the ESPHome side of `ha_signalduino`: hardware setup, configuration selection, event formatting, secrets, and validation. Protocol decoding and Home Assistant device creation deliberately remain outside ESPHome; see [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Supported gateway model
+
+One Home Assistant config entry represents one ESPHome RF gateway. The examples target:
+
+| File | Source ID | Frequency | Typical receiver |
+| --- | --- | --- | --- |
+| `esphome/signalduino_rx_433.yaml` | `rf-gateway-433` | 433.92 MHz | 433 MHz ASK/OOK devices |
+| `esphome/signalduino_rx_868.yaml` | `rf-gateway-868` | 868.35 MHz | 868 MHz ASK/OOK devices |
+
+Both files are thin package wrappers around `esphome/signalduino_rx.yaml`. Copy and customize a wrapper when adding another gateway. Every physical or independently managed radio path needs its own unique `signalduino_source_id` and matching Home Assistant config entry.
+
+See [MULTI_GATEWAY.md](MULTI_GATEWAY.md) for routing and isolation behavior.
+
+## Prerequisites
+
+The supplied configuration expects:
+
+- ESP32 development board supported as `esp32dev`;
+- CC1101 module;
+- ESP-IDF framework through ESPHome;
+- Home Assistant with native ESPHome API connectivity;
+- matching Wi-Fi and API encryption secrets;
+- local copy of `esphome/components/signalduino_ms`.
+
+The CC1101 must support the selected frequency and ASK/OOK modulation. The 868 MHz example requires radio hardware and an antenna suitable for that band.
+
+## Wiring
+
+The supplied package uses the following pins:
+
+| CC1101 signal | ESP32 GPIO | Purpose |
+| --- | --- | --- |
+| SCK | GPIO18 | SPI clock |
+| MOSI / SI | GPIO23 | SPI data to CC1101 |
+| MISO / SO | GPIO19 | SPI data from CC1101 |
+| CSN | GPIO5 | SPI chip select |
+| GDO0 | GPIO16 | transmit data to `remote_transmitter` |
+| GDO2 | GPIO17 | receive data from `remote_receiver` |
+| VCC | 3.3 V | power |
+| GND | GND | common ground |
+
+GPIO5 is a classic ESP32 strapping pin. If the board does not boot reliably with the module attached, inspect the CSN wiring and boot pin level before changing software.
+
+Board header labels are not standardized. Verify GPIO numbers against the board schematic or silkscreen. Use only 3.3 V logic and do not connect a 5 V signal to the CC1101.
+
+## Configuration structure
+
+### Shared base
+
+`signalduino_rx.yaml` configures:
+
+- ESP32 and ESP-IDF;
+- API, Wi-Fi, OTA, logger, and diagnostic sensors;
+- SPI;
+- CC1101 frequency and modulation;
+- receive and transmit paths;
+- the local `signalduino_ms` formatter component;
+- the native Home Assistant event;
+- experimental `radio_frequency` entities.
+
+The radio starts in receive mode on boot. Transmission switches the CC1101 to TX and returns it to RX when transmission completes.
+
+### Frequency wrappers
+
+The wrapper substitutions define:
+
+```yaml
+node_name: rf-gateway-433
+friendly_name: RF Gateway 433
+signalduino_source_id: rf-gateway-433
+signalduino_frequency: 433.92MHz
+signalduino_frequency_hz: "433920000"
+```
+
+Keep `signalduino_frequency` and `signalduino_frequency_hz` consistent. The human-readable ESPHome value configures the CC1101; the integer Hertz value is sent with each Home Assistant event.
+
+When using ESPHome Builder from `/config/esphome/`, the integration component may be stored outside the node directory. Adjust `external_components.path` to the location of the copied component. The shared YAML contains an example:
+
+```text
+../custom_components/ha_signalduino/esphome/components
+```
+
+## Required secrets
+
+Create an ignored `esphome/secrets.yaml` with:
+
+```yaml
+wifi_ssid: "your-wifi-name"
+wifi_password: "your-wifi-password"
+api_encryption_key: "your-base64-api-key"
+```
+
+For test-only configuration validation, use placeholder values such as those documented in [DEVELOPMENT.md](DEVELOPMENT.md). Never commit real credentials, generated secrets, or device-specific keys.
+
+The 433 and 868 nodes may be deployed from separate ESPHome project directories with separate secret files. Their Wi-Fi credentials can be shared, but the Home Assistant API encryption key and `source_id` configuration should be managed per node.
+
+## Event contract
+
+The base configuration emits `esphome.signalduino_ms` through:
+
+```yaml
+source_id: ${signalduino_source_id}
+message_type: !lambda return x.substr(0, 2);
+message: !lambda return x;
+gateway_frequency_hz: ${signalduino_frequency_hz}
+```
+
+Home Assistant requires all four fields for complete routing and metadata validation. `source_id` must exactly match the config entry. A frequency mismatch is diagnosed but processing continues with the config-entry frequency.
+
+The message payload currently begins with `MS`. `MU` and `MC` are modelled in Python but are not accepted by the active reception pipeline.
+
+## `signalduino_ms` formatter
+
+The local external component listens to `remote_receiver` raw timings and returns `false` from the listener callback, allowing other receiver listeners to continue observing the capture.
+
+Its current processing rules are:
+
+- discard pulses below 90 µs;
+- retain up to 254 pulses;
+- mark captures exceeding 254 pulses with overflow `O`;
+- allow at most eight pulse patterns;
+- require at least 40 retained pulses and two patterns;
+- group durations within a 20% threshold while keeping pulse signs separate;
+- detect the shortest frequent positive pulse as the clock candidate;
+- detect a negative sync pattern using SIGNALduino-style duration and occurrence constraints;
+- emit `CP` and `SP` pattern indices in the serialized message;
+- emit `SP=-1` when a stable clock exists but no acceptable sync was detected.
+
+A serialized result has the general form:
+
+```text
+MS;P0=300;P1=-9300;P2=900;P3=-300;D=...;CP=0;SP=1;O;
+```
+
+Interpretation of `D`, protocol timing, stable device identity, payloads, learning, and Home Assistant entities belongs to Python. ESPHome only normalizes the pulse stream.
+
+The shared Python fixtures in `tests/fixtures/signalduino_messages.json` define serialized contract cases. They are currently consumed by Python parser tests; there is no host-side C++ fixture runner yet.
+
+## Receiver tuning
+
+The base package intentionally uses:
+
+```yaml
+tolerance: 25%
+filter: 80us
+idle: 10ms
+dump: raw
+```
+
+These values are a starting point, not universal protocol guarantees:
+
+- `filter` must stay low enough to retain short valid pulses;
+- `idle` determines when a burst is considered complete;
+- `tolerance` is the ESPHome receiver tolerance and is separate from protocol tolerances in the Python registry;
+- `dump: raw` is useful during commissioning but produces noisy logs and may be removed after verification;
+- CC1101 filter bandwidth and modulation must match the installed radio and target devices.
+
+Compare a real capture with the expected protocol definition before changing timing limits. Do not tune the formatter to accept unrelated noise as a valid sync.
+
+## Commissioning
+
+1. Choose the 433 or 868 wrapper and customize its substitutions.
+2. Verify board pins and CC1101 supply voltage.
+3. Create the local, ignored secrets file.
+4. Validate the ESPHome configuration.
+5. Install the generated firmware using the normal ESPHome workflow.
+6. Confirm the node connects through the native API.
+7. Verify the configured Home Assistant gateway entry uses the same `source_id` and frequency.
+8. Transmit a known sender and inspect the `SignalDuino:` debug log.
+9. Confirm the event reaches Home Assistant and that the intended protocol is enabled.
+10. Enable learning temporarily and approve the candidate explicitly.
+
+An event that is visible in ESPHome raw logs but has no Home Assistant device may be expected: unknown senders are ignored outside learning, disabled protocols are filtered, and unapproved candidates cannot create entities.
+
+## Validation commands
+
+Run from the integration root:
+
+```sh
+esphome config esphome/signalduino_rx_433.yaml
+esphome config esphome/signalduino_rx_868.yaml
+```
+
+For firmware builds:
+
+```sh
+esphome compile esphome/signalduino_rx_433.yaml
+esphome compile esphome/signalduino_rx_868.yaml
+```
+
+Create temporary secrets before these commands and remove them afterward. See [DEVELOPMENT.md](DEVELOPMENT.md) for the test placeholders and cleanup instruction.
+
+## Transmit boundary
+
+The sample exposes `remote_transmitter` and switches the CC1101 into TX during ESPHome transmissions. The `GatewayConfig` model records `gateway_can_transmit`, but the Home Assistant integration currently provides no runtime transmit command or protocol encoder. Enabling the capability does not itself make a sender controllable from Home Assistant.
+
+## Troubleshooting
+
+### No formatted message
+
+Check raw receiver activity, wiring, frequency, modulation, antenna, supply, and `filter`. The formatter intentionally drops captures below 40 retained pulses or without a usable frequent positive clock.
+
+### `SP=-1`
+
+A burst may still be forwarded after a stable clock is found without a qualifying sync. Known registered protocols generally require usable framing; protocol 0 is the only optional heuristic fallback and is disabled by default.
+
+### Messages reach another gateway entry
+
+Compare `signalduino_source_id` with Home Assistant `source_id`. Routing is source-based, before protocol decoding.
+
+### Frequency mismatch diagnostic
+
+Make the wrapper frequency, `signalduino_frequency_hz`, CC1101 tuning, and config-entry frequency agree. Processing is non-fatal, but a mismatch usually indicates configuration drift.
+
+### ESP32 boot failure on GPIO5
+
+GPIO5 participates in ESP32 boot strapping. Inspect CSN state and the module behavior during reset, and relocate CSN only after validating the alternative pin against the board.
+
+## Security and RF limitations
+
+RF addresses and commands are not authenticated. Two transmitters using the same protocol and address are indistinguishable from a payload perspective. Learning mode should be enabled only briefly in a controlled environment, and every candidate must be reviewed manually.
+
+Use encrypted native API communication. Keep Wi-Fi credentials, API keys, and generated node secrets out of source control and documentation examples.

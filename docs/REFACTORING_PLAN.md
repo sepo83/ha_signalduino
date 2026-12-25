@@ -460,7 +460,8 @@ Status: `IN_PROGRESS`
 - [ ] `docs/DEVELOPMENT.md` als KI- und Entwickler-Einstieg anlegen.
 - [x] `ARCHITECTURE.md` erstellen.
   - Die englische Dokumentation beschreibt Datenfluss, ESPHome-Grenze, Gateway-Routing, Runtime, Registry/Engine, Lern- und Freigabepfade, Entities, Migrationen, Diagnose sowie aktuelle Grenzen und Erweiterungsregeln.
-- [ ] `ESPHOME.md` erstellen.
+- [x] `ESPHOME.md` erstellen.
+  - Die englische Gateway-Anleitung beschreibt Hardware, Verdrahtung, gemeinsame und frequenzspezifische YAML-Konfigurationen, Secrets, Formatter, Eventvertrag, Tuning, Inbetriebnahme, Validierung, TX-Grenze und Fehlerbehebung.
 - [ ] `MESSAGE_FORMATS.md` für `MS`/`MU`/`MC` erstellen.
 - [ ] `PROTOCOLS.md` mit Copy-and-Paste-Anleitung erstellen.
 - [x] `MULTI_GATEWAY.md` erstellen.
