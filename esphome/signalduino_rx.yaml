@@ -26,7 +26,7 @@ esp32:
     type: esp-idf
 
 logger:
-  level: DEBUG
+  level: INFO
   baud_rate: 0
 
 api:
@@ -73,15 +73,11 @@ remote_receiver:
   tolerance: 25%
   filter: 80us
   idle: 10ms
-  dump: raw
 
 signalduino_ms:
   receiver_id: rf_receiver
   on_message:
     then:
-      - logger.log:
-          format: "SignalDuino: %s"
-          args: [x.c_str()]
       - homeassistant.event:
           event: esphome.signalduino_ms
           data:

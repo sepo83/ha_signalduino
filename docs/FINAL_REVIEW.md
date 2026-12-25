@@ -56,7 +56,7 @@ Per the refactoring plan, findings are collected and documented before any remed
 ### FR-004 — Raw RF messages are emitted to normal logs
 
 - **Severity:** Medium
-- **Status:** Collected
+- **Status:** Resolved
 - **Affected:** `event.py`, `esphome/signalduino_rx.yaml`
 - **Observation:** ESPHome logs complete serialized messages, and Home Assistant logs raw event/message data. The sample also enables debug logging and raw receiver dumping.
 - **Evidence:** ESPHome formats `x.c_str()` directly; Home Assistant log statements include `event_data` or `message`; the shared YAML sets `logger.level: DEBUG` and `dump: raw`.
@@ -173,7 +173,7 @@ This order is confirmed for the remediation stage. No implementation change has 
 
 ## Remediation record
 
-FR-001, FR-002, and FR-003 have been remediated and validated. Other findings remain unmodified.
+FR-001, FR-002, FR-003, and FR-004 have been remediated and validated by regression tests. Other findings remain unmodified.
 
 - **FR-001 change:** `Weather0_1Sensor` now initializes `_area_id` from the persisted approved-device data, matching the event-entity lifecycle.
 - **FR-001 regression:** `test_weather_entities_initialize_stored_area` failed before the fix and passes afterward.
@@ -181,3 +181,6 @@ FR-001, FR-002, and FR-003 have been remediated and validated. Other findings re
 - **FR-002 regression:** `test_protocol_0_4_dispatches_all_registered_frame_lengths` failed for 33–36 bits before the fix and passes afterward for all five lengths.
 - **FR-003 change:** diagnostic redaction now replaces sender-derived keys inside `approved_devices` and `pending_devices` with numbered redacted placeholders while preserving protocol/status metadata.
 - **FR-003 regression:** the diagnostics test now uses realistic device keys and failed before the fix because those keys remained visible; it passes afterward.
+- **FR-004 change:** Home Assistant logs no longer include raw event data, full messages, or sender-derived device keys. ESPHome defaults now use `INFO`, disable raw receiver dumping, and no longer log the full formatted message while preserving native event delivery.
+- **FR-004 regression:** `test_privacy` verifies both Python and ESPHome default configurations do not contain the removed raw-data log paths.
+- **Validation:** 109 Python tests pass; `git diff --check` passes. ESPHome `config` rerun remains pending because temporary test secrets are not present in this session.

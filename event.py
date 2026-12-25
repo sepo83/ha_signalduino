@@ -80,10 +80,12 @@ async def async_setup_entry(
                 entry.data.get(CONF_GATEWAY_FREQUENCY_HZ),
             )
         except UnsupportedMessageTypeError as err:
-            _LOGGER.debug("Ignoring unsupported SignalDuino event: %s (%s)", event_data, err.code)
+            _LOGGER.debug(
+                "Ignoring unsupported SignalDuino event type (%s)", err.code
+            )
             return
         except SignalDuinoError as err:
-            _LOGGER.debug("Ignoring malformed SignalDuino event payload: %s", event_data)
+            _LOGGER.debug("Ignoring malformed SignalDuino event payload (%s)", err.code)
             diagnostics = ms_diagnostics(message)
             diagnostics["last_error"] = err.code
             _record_rf_diagnostics(hass, entry, **diagnostics)
@@ -98,13 +100,19 @@ async def async_setup_entry(
                 last_error="gateway_frequency_mismatch",
             )
         if reception.duplicate:
-            _LOGGER.debug("Ignoring duplicate SignalDuino reception: %s", message)
+            _LOGGER.debug(
+                "Ignoring duplicate SignalDuino reception (%s)",
+                reception.message.message_type.value,
+            )
             return
 
         message = reception.message.raw
         frames = reception.frames
         if not frames:
-            _LOGGER.warning("SignalDuino MS frame not decoded: %s", message)
+            _LOGGER.warning(
+                "SignalDuino %s frame not decoded",
+                reception.message.message_type.value,
+            )
             diagnostics = ms_diagnostics(message)
             diagnostics["status"] = "decode_failed"
             diagnostics["last_error"] = "unsupported_frame"
@@ -131,10 +139,9 @@ async def async_setup_entry(
                 )
                 log = _LOGGER.warning if learning_active else _LOGGER.debug
                 log(
-                    "Ignoring decoded protocol %s frame during %s: protocol is not enabled (%s)",
+                    "Ignoring decoded protocol %s frame during %s: protocol is not enabled",
                     protocol_id,
                     "learning" if learning_active else "normal operation",
-                    frame.device_key,
                 )
                 continue
 

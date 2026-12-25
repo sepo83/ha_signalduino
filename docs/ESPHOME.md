@@ -148,16 +148,15 @@ The base package intentionally uses:
 tolerance: 25%
 filter: 80us
 idle: 10ms
-dump: raw
 ```
+
+Raw receiver dumps are not enabled by default because they expose complete RF captures. Add `dump: raw` and lower log levels only temporarily during controlled local commissioning, then remove the diagnostic setting before normal operation.
 
 These values are a starting point, not universal protocol guarantees:
 
 - `filter` must stay low enough to retain short valid pulses;
 - `idle` determines when a burst is considered complete;
 - `tolerance` is the ESPHome receiver tolerance and is separate from protocol tolerances in the Python registry;
-- `dump: raw` is useful during commissioning but produces noisy logs and may be removed after verification;
-- CC1101 filter bandwidth and modulation must match the installed radio and target devices.
 
 Compare a real capture with the expected protocol definition before changing timing limits. Do not tune the formatter to accept unrelated noise as a valid sync.
 
