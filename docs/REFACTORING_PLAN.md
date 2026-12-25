@@ -495,8 +495,8 @@ Diese Phase beginnt nach Abschluss der vorherigen Phasen und ist der verbindlich
 4. [ ] Bestätigte Findings einzeln und testgetrieben abarbeiten.
     - Pro Finding Regressionstest, Korrektur, Validierung und aktualisierten Status dokumentieren.
     - Keine neue Review-Runde mit ungeprüften Mischänderungen zusammenfassen.
-   - FR-001 bis FR-007 sind korrigiert und in `docs/FINAL_REVIEW.md` validiert; 112 Python-Tests sind grün.
-   - Der nächste offene Punkt ist FR-008: ESPHome-Sync-Erkennung über den vollständigen gespeicherten Pulsbereich absichern.
+   - FR-001 bis FR-008 sind korrigiert und in `docs/FINAL_REVIEW.md` validiert; 113 Python-Tests sind grün.
+   - Der nächste offene Punkt ist FR-009: ausführbare Home-Assistant-Lifecycle-Abdeckung für Entities, Config Flow, Reload/Unload und Device-Registry ergänzen.
 5. [ ] Abschlussprüfung und Freigabe dokumentieren.
    - Vollständige Python-Testbasis und verfügbare ESPHome-Builds beziehungsweise -Tests ausführen.
    - Status aller Findings, verbleibende Risiken und die Freigabeentscheidung in `docs/FINAL_REVIEW.md` festhalten.

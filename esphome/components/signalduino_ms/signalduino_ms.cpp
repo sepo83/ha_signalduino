@@ -95,14 +95,12 @@ static int8_t detect_sync_pattern(const GroupedCapture &capture, int8_t clock_in
     const int32_t sync_duration = std::abs(pulse);
     if (pulse >= 0 || sync_duration >= SYNC_MAX_US || sync_duration / clock > SYNC_MAX_FACTOR ||
         sync_duration <= SYNC_MIN_FACTOR * clock ||
-        capture.patterns[pattern_index].count <= 1 ||
+        capture.patterns[pattern_index].count == 0 ||
         capture.patterns[pattern_index].count >= capture.sequence_count * 0.08f)
       continue;
 
-    const size_t sync_search_length =
-        std::min<size_t>(120, capture.sequence_count - MIN_PULSES);
     for (size_t sequence_index = 0;
-         sequence_index < sync_search_length && sequence_index + 1 < capture.sequence_count;
+         sequence_index + 1 < capture.sequence_count;
          sequence_index++) {
       if (capture.sequence[sequence_index] == static_cast<uint8_t>(clock_index) &&
           capture.sequence[sequence_index + 1] == static_cast<uint8_t>(pattern_index))

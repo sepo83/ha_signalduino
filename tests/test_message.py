@@ -146,6 +146,30 @@ class MessageParserTests(unittest.TestCase):
                 self.assertEqual(parsed.overflow, expected["overflow"])
                 self.assertEqual(parsed.rssi, expected["rssi"])
 
+    def test_esphome_sync_contract_covers_single_and_late_occurrences(self) -> None:
+        source = (
+            Path(__file__).parents[1]
+            / "esphome"
+            / "components"
+            / "signalduino_ms"
+            / "signalduino_ms.cpp"
+        ).read_text(encoding="utf-8")
+
+        self.assertNotIn("count <= 1", source)
+        self.assertNotIn("std::min<size_t>(120", source)
+        self.assertIn("sequence_index + 1 < capture.sequence_count", source)
+
+        for pulse_count in (40, 160):
+            with self.subTest(pulse_count=pulse_count):
+                data = "0" * (pulse_count - 1) + "1"
+                parsed = parse_ms_message(
+                    f"MS;P0=300;P1=-9300;D={data};CP=0;SP=1;"
+                )
+                self.assertIsNotNone(parsed)
+                assert parsed is not None
+                self.assertEqual(parsed.sync_pattern, 1)
+                self.assertEqual(parsed.data, data)
+
 
 if __name__ == "__main__":
     unittest.main()

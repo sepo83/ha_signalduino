@@ -96,7 +96,7 @@ Per the refactoring plan, findings are collected and documented before any remed
 ### FR-008 — ESPHome sync detection can miss valid sync positions
 
 - **Severity:** Medium
-- **Status:** Collected
+- **Status:** Resolved
 - **Affected:** `esphome/components/signalduino_ms/signalduino_ms.cpp`
 - **Observation:** A sync candidate is rejected when it occurs once, and the pair search is bounded by `sequence_count - 40` and a maximum of 120 positions rather than the full retained sequence.
 - **Evidence:** A valid grouped 40-pulse capture searches zero positions; a 50-pulse capture searches ten positions. A single qualifying sync occurrence is rejected by the occurrence-count condition.
@@ -189,4 +189,6 @@ FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, and FR-007 have been remediated 
 - **FR-006 regression:** `test_learning_burst_retains_multiple_new_candidates` proves that two distinct candidates from one burst remain in `pending_devices` and verifies the handler advances its options state.
 - **FR-007 change:** successful options-flow approval now emits exactly one `sender_approved` gateway activity with sender key, protocol, encoding, name, and role; rejection continues to emit only `sender_rejected`.
 - **FR-007 regression:** `test_sender_approval_emits_exactly_one_activity` verifies one approval call in the approval branch and no approval call in the rejection branch.
-- **Validation:** 112 Python tests pass; `git diff --check` passes. ESPHome `config` rerun remains pending because temporary test secrets are not present in this session.
+- **FR-008 change:** `detect_sync_pattern` now accepts a qualifying pattern occurring once and scans every adjacent pair in the retained pulse sequence instead of stopping after the former `sequence_count - 40`/120-position window.
+- **FR-008 regression:** `test_esphome_sync_contract_covers_single_and_late_occurrences` verifies the C++ contract for single and late syncs and parses corresponding 40- and 160-pulse MS messages through Python.
+- **Validation:** 113 Python tests pass; `git diff --check` passes. ESPHome `config` rerun remains pending because temporary test secrets are not present in this session.
