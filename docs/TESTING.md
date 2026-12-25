@@ -163,10 +163,11 @@ The ESPHome YAML uses local secrets. Before `config` or `compile`, create an ign
 ```yaml
 wifi_ssid: "test-wifi"
 wifi_password: "test-password"
-api_encryption_key: "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+rf_gateway_433_api_encryption_key: "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+rf_gateway_868_api_encryption_key: "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
 ```
 
-Validate both gateway wrappers:
+Validate both gateway examples:
 
 ```sh
 esphome config esphome/signalduino_rx_433.yaml

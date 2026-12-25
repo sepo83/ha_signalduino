@@ -36,7 +36,7 @@ ESPHome detects and serializes pulse patterns. Home Assistant decides which prot
 
 ### ESPHome and the native event API
 
-The shared `esphome/signalduino_rx.yaml` configuration connects the CC1101 and `remote_receiver` to the local `signalduino_ms` component.
+The complete 433.92 MHz and 868.35 MHz ESPHome examples connect the CC1101 and `remote_receiver` to the local `signalduino_ms` component.
 
 The C++ component:
 

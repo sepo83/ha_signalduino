@@ -5,5 +5,107 @@ substitutions:
   signalduino_frequency: 433.92MHz
   signalduino_frequency_hz: "433920000"
 
-packages:
-  signalduino: !include /config/custom_components/ha_signalduino/esphome/signalduino_rx.yaml
+external_components:
+  - source:
+      type: local
+      path: /config/custom_components/ha_signalduino/esphome/components
+
+esphome:
+  name: ${node_name}
+  friendly_name: ${friendly_name}
+  on_boot:
+    priority: -100
+    then:
+      - cc1101.begin_rx: cc1101_radio
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+  baud_rate: 0
+
+api:
+  encryption:
+    key: !secret rf_gateway_433_api_encryption_key
+  homeassistant_services: true
+
+ota:
+  - platform: esphome
+    encryption: {}
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+spi:
+  clk_pin: GPIO18
+  mosi_pin: GPIO23
+  miso_pin: GPIO19
+
+cc1101:
+  id: cc1101_radio
+  cs_pin: GPIO5
+  frequency: ${signalduino_frequency}
+  filter_bandwidth: 200kHz
+  modulation_type: ASK/OOK
+
+remote_transmitter:
+  id: rf_transmitter
+  pin: GPIO16
+  carrier_duty_percent: 100%
+  non_blocking: true
+  on_transmit:
+    then:
+      - cc1101.begin_tx: cc1101_radio
+  on_complete:
+    then:
+      - cc1101.begin_rx: cc1101_radio
+
+remote_receiver:
+  id: rf_receiver
+  pin:
+    number: GPIO17
+  tolerance: 25%
+  filter: 80us
+  idle: 10ms
+
+signalduino_ms:
+  receiver_id: rf_receiver
+  on_message:
+    then:
+      - homeassistant.event:
+          event: esphome.signalduino_ms
+          data:
+            source_id: ${signalduino_source_id}
+            message_type: !lambda return x.substr(0, 2);
+            message: !lambda return x;
+            gateway_frequency_hz: ${signalduino_frequency_hz}
+
+radio_frequency:
+  - platform: ir_rf_proxy
+    name: "${friendly_name} Receiver"
+    frequency: ${signalduino_frequency}
+    remote_receiver_id: rf_receiver
+  - platform: ir_rf_proxy
+    name: "${friendly_name} Transmitter"
+    frequency: ${signalduino_frequency}
+    remote_transmitter_id: rf_transmitter
+
+sensor:
+  - platform: wifi_signal
+    name: "${friendly_name} WiFi Signal"
+    update_interval: 60s
+  - platform: uptime
+    name: "${friendly_name} Uptime"
+    update_interval: 60s
+
+text_sensor:
+  - platform: version
+    name: "${friendly_name} ESPHome Version"
+
+switch:
+  - platform: restart
+    name: "${friendly_name} Restart"

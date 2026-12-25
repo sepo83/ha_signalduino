@@ -11,7 +11,7 @@ One Home Assistant config entry represents one ESPHome RF gateway. The examples 
 | `esphome/signalduino_rx_433.yaml` | `rf-gateway-433` | 433.92 MHz | 433 MHz ASK/OOK devices |
 | `esphome/signalduino_rx_868.yaml` | `rf-gateway-868` | 868.35 MHz | 868 MHz ASK/OOK devices |
 
-Both files are thin package wrappers around `esphome/signalduino_rx.yaml`. Copy and customize a wrapper when adding another gateway. Every physical or independently managed radio path needs its own unique `signalduino_source_id` and matching Home Assistant config entry.
+Both files are complete standalone examples for the ESPHome Device Builder. Copy and customize one file when adding another gateway. Every physical or independently managed radio path needs its own unique `signalduino_source_id` and matching Home Assistant config entry.
 
 See [MULTI_GATEWAY.md](MULTI_GATEWAY.md) for routing and isolation behavior.
 
@@ -49,9 +49,9 @@ Board header labels are not standardized. Verify GPIO numbers against the board 
 
 ## Configuration structure
 
-### Shared base
+### Complete frequency examples
 
-`signalduino_rx.yaml` configures:
+Each example configures:
 
 - ESP32 and ESP-IDF;
 - API, Wi-Fi, OTA, logger, and diagnostic sensors;
@@ -64,9 +64,7 @@ Board header labels are not standardized. Verify GPIO numbers against the board 
 
 The radio starts in receive mode on boot. Transmission switches the CC1101 to TX and returns it to RX when transmission completes.
 
-### Frequency wrappers
-
-The wrapper substitutions define:
+The substitutions define:
 
 ```yaml
 node_name: rf-gateway-433
@@ -80,14 +78,9 @@ Keep `signalduino_frequency` and `signalduino_frequency_hz` consistent. The huma
 
 ### ESPHome Device Builder
 
-If Home Assistant's ESPHome Device Builder stores node YAML files under `/config/esphome/`, copy only the frequency wrapper (`signalduino_rx_433.yaml` or `signalduino_rx_868.yaml`) into the builder. Keep `signalduino_rx.yaml` and `components/signalduino_ms/` in the installed integration directory.
+Copy the complete content of `signalduino_rx_433.yaml` or `signalduino_rx_868.yaml` into the node configuration in Home Assistant's ESPHome Device Builder. Keep `components/signalduino_ms/` in the installed integration directory.
 
-The wrappers refer to the shared package and component through these absolute Home Assistant paths:
-
-```yaml
-packages:
-  signalduino: !include /config/custom_components/ha_signalduino/esphome/signalduino_rx.yaml
-```
+The complete examples use the absolute component path:
 
 ```yaml
 external_components:
@@ -96,7 +89,7 @@ external_components:
       path: /config/custom_components/ha_signalduino/esphome/components
 ```
 
-This layout keeps the copied node file small and ensures component updates arrive with the integration. The copied wrapper must remain under `/config/` so the absolute integration path is available inside the ESPHome add-on/container. If the integration is installed at another custom-components path, adjust both paths in the wrapper and shared YAML.
+This lets the copied node file remain self-contained while component updates arrive with the integration. Adapt the external-component path if the integration is installed elsewhere. Secret names can be changed directly in the copied YAML. The examples use gateway-specific fixed API secret names so 433 MHz and 868 MHz gateways cannot accidentally share an API key.
 
 ## Required secrets
 
@@ -105,7 +98,8 @@ Create an ignored `esphome/secrets.yaml` with:
 ```yaml
 wifi_ssid: "your-wifi-name"
 wifi_password: "your-wifi-password"
-api_encryption_key: "your-base64-api-key"
+rf_gateway_433_api_encryption_key: "433-gateway-base64-api-key"
+rf_gateway_868_api_encryption_key: "868-gateway-base64-api-key"
 ```
 
 For test-only configuration validation, use placeholder values such as those documented in [DEVELOPMENT.md](DEVELOPMENT.md). Never commit real credentials, generated secrets, or device-specific keys.
@@ -176,7 +170,7 @@ Compare a real capture with the expected protocol definition before changing tim
 
 ## Commissioning
 
-1. Choose the 433 or 868 wrapper and customize its substitutions.
+1. Copy the complete 433 or 868 example and customize its substitutions and fixed secret names.
 2. Verify board pins and CC1101 supply voltage.
 3. Create the local, ignored secrets file.
 4. Validate the ESPHome configuration.
@@ -227,7 +221,7 @@ Compare `signalduino_source_id` with Home Assistant `source_id`. Routing is sour
 
 ### Frequency mismatch diagnostic
 
-Make the wrapper frequency, `signalduino_frequency_hz`, CC1101 tuning, and config-entry frequency agree. Processing is non-fatal, but a mismatch usually indicates configuration drift.
+Make the example frequency, `signalduino_frequency_hz`, CC1101 tuning, and config-entry frequency agree. Processing is non-fatal, but a mismatch usually indicates configuration drift.
 
 ### ESP32 boot failure on GPIO5
 

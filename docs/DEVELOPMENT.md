@@ -91,7 +91,8 @@ The checked-in 433 MHz and 868 MHz examples resolve these keys:
 ```yaml
 wifi_ssid: "test-wifi"
 wifi_password: "test-password"
-api_encryption_key: "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+rf_gateway_433_api_encryption_key: "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+rf_gateway_868_api_encryption_key: "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
 ```
 
 These values are only validation placeholders. Use real credentials only in a local, untracked `secrets.yaml`.

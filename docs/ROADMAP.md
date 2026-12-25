@@ -30,7 +30,7 @@ The current Python baseline is **123 passing tests**. The ESPHome 433 and 868 ex
 | 4 — Existing protocols | Done | All five existing protocol families use the registry and generic engine. |
 | 5 — Receive, learn, device processing | Implementation complete | Protocol-neutral orchestration, learning state, deduplication, payload dispatch, and independent tests. |
 | 6 — Home Assistant adaptation | Done | Service gateway, separated entities, scoped devices, diagnostics, translations, and robust reload behavior. |
-| 7 — Multi-gateway and 868 MHz | Done | Frequency/capability data, 433/868 wrappers, isolated state, and future-correlation design. |
+| 7 — Multi-gateway and 868 MHz | Done | Frequency/capability data, complete 433/868 examples, isolated state, and future-correlation design. |
 | 8 — Documentation and maintainability | Done | English user and technical documentation is complete. |
 | 9 — Final review | Done | All FR-001 through FR-011 findings are resolved; Python and both ESPHome configurations passed final validation. |
 | 10 — Remove historical `itv1.py` collector | Done | Hooks, weather payloads, and protocol-0 fallback now use dedicated modules; legacy collector and frame confirmer are removed. |
@@ -120,13 +120,13 @@ Payload interpretation is registry-driven, but Home Assistant entity setup is st
 
 ### Single-source gateway frequency
 
-ESPHome wrappers currently require both `signalduino_frequency` (for example `433.92MHz`) for CC1101 configuration and `signalduino_frequency_hz` (for example `433920000`) for Home Assistant event metadata. This avoids relying on ESPHome substitution arithmetic, but duplicates the frequency and permits mismatched wrapper values.
+ESPHome examples currently require both `signalduino_frequency` (for example `433.92MHz`) for CC1101 configuration and `signalduino_frequency_hz` (for example `433920000`) for Home Assistant event metadata. This avoids relying on ESPHome substitution arithmetic, but duplicates the frequency and permits mismatched example values.
 
 A future improvement should accept one canonical frequency value and derive both the ESPHome radio value and numeric Hertz metadata from it. Before implementing this:
 
 - verify which unit formats the CC1101 component accepts in YAML and substitutions;
 - prefer numeric Hertz or one documented canonical representation;
-- validate 433.92 MHz and 868.35 MHz wrappers against `esphome config`;
+- validate 433.92 MHz and 868.35 MHz examples against `esphome config`;
 - add checks proving the radio configuration and emitted `gateway_frequency_hz` remain identical;
 - retain an explicit schema/error path for unsupported frequencies.
 

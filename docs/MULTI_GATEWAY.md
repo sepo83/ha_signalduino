@@ -15,7 +15,7 @@ Each config entry persists:
 
 Events emitted by a gateway must include `source_id`, `message_type`, `message`, and `gateway_frequency_hz`. A config entry ignores an event whose `source_id` does not match before parsing its payload.
 
-The examples in `esphome/signalduino_rx_433.yaml` and `esphome/signalduino_rx_868.yaml` use separate source IDs and frequencies while sharing the protocol-neutral base configuration in `esphome/signalduino_rx.yaml`.
+The examples in `esphome/signalduino_rx_433.yaml` and `esphome/signalduino_rx_868.yaml` use separate source IDs, frequencies, and API encryption secret names. Both are complete standalone ESPHome configurations using the same protocol-neutral C++ component.
 
 ## Frequency behavior
 

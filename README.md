@@ -51,9 +51,9 @@ Use one of the supplied examples:
 - [433.92 MHz gateway](esphome/signalduino_rx_433.yaml)
 - [868.35 MHz gateway](esphome/signalduino_rx_868.yaml)
 
-Each example includes the shared [gateway configuration](esphome/signalduino_rx.yaml). Review the board, GPIO pins, radio frequency, source ID, and local external-component path before building firmware.
+Both files are complete standalone examples intended for copying into ESPHome Device Builder. Review the board, GPIO pins, radio frequency, source ID, external-component path, and fixed secret names before building firmware.
 
-Create an ignored `esphome/secrets.yaml` with your Wi-Fi credentials and API encryption key. Then install the node through ESPHome and confirm that it connects to Home Assistant.
+Create an ignored `esphome/secrets.yaml` with your Wi-Fi credentials and gateway-specific API encryption keys. The examples use `rf_gateway_433_api_encryption_key` and `rf_gateway_868_api_encryption_key`. Then install the node through ESPHome and confirm that it connects to Home Assistant.
 
 For wiring, substitutions, secrets, tuning, and validation commands, see [ESPHome setup](docs/ESPHOME.md).
 
