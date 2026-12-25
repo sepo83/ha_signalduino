@@ -29,7 +29,9 @@ from .itv1 import (
     decode_itv1_ms,
     decode_doorbell41_ms,
     decode_freetec32_1_ms,
-    decode_weather0_1_ms,
+)
+from .weather0_1 import decode_weather0_1_ms
+from .itv1 import (
     decode_weather0_1_payload,
     decode_weather0_4_ms,
     decode_weather0_4_payload,

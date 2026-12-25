@@ -343,7 +343,11 @@ Migration in dieser Reihenfolge:
    - Overflow bleibt protokollkonform als negativer Frame-Filter konfiguriert.
    - `doorbell41_device_identity` trennt `P41#`-Adresse und 16-Bit-Kommando vom generischen Bitpfad.
    - Synthetischer Positivfall, Overflow, Bitlänge und Parität zum Legacy-Decoder sind getestet.
-4. [ ] Wetter 0.1
+4. [x] Wetter 0.1
+   - `weather0_1.py` kapselt den Engine-Adapter und den stabilen Geräteidentitätshook.
+   - Der Runtime-Empfang verwendet `decode_protocol_frames` mit der deklarativen Registry-Definition; der bisherige Decoder in `itv1.py` bleibt als temporäre Paritätsreferenz erhalten.
+   - Payload-Auswertung und Geräteidentität sind als getrennte Registry-Hooks registriert.
+   - Live-Capture, alle RFFHEM-Längen 24 bis 32 Bit, unbekannte Muster und stabile Geräteadressen sind gegen den Legacy-Decoder getestet.
 5. [ ] Wetter 0.4
 
 Je Protokoll:
@@ -358,7 +362,7 @@ Je Protokoll:
 
 **Akzeptanz:** Bestehende Ergebnisse bleiben kompatibel; `itv1.py` kann anschließend entfernt werden.
 
-**Stand 2026-12-24:** Protokoll 3 / ITv1, FreeTec 32.1 und Protokoll 41 nutzen die generische Engine mit separaten Geräteidentitätshooks. ITv1-Captures, FreeTec-Referenz und Protokoll-41-Synthetik sind bitgleich zu den temporär erhaltenen Legacy-Decodern; 69 Tests sind grün. Nächster Schritt ist die Migration von Wetter 0.1.
+**Stand 2026-12-25:** Protokoll 3 / ITv1, FreeTec 32.1, Protokoll 41 und Wetter 0.1 nutzen die generische Engine mit separaten Geräteidentitätshooks. ITv1-Captures, FreeTec-Referenz, Protokoll-41-Synthetik und Wetter-0.1-Captures sind bitgleich zu den temporär erhaltenen Legacy-Decodern; 74 Tests sind grün. Nächster Schritt ist die Migration von Wetter 0.4.
 
 ### Phase 5 — Empfang, Lernen und Geräteverarbeitung entkoppeln
 

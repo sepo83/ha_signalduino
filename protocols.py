@@ -7,14 +7,18 @@ try:
         doorbell41_device_identity,
         freetec32_1_device_identity,
         itv1_device_identity,
+        decode_weather0_1_payload,
     )
+    from .weather0_1 import weather0_1_device_identity
     from .protocol_model import ProtocolSpec
 except ImportError:  # pragma: no cover - direct unit-test imports
     from itv1 import (
         doorbell41_device_identity,
         freetec32_1_device_identity,
         itv1_device_identity,
+        decode_weather0_1_payload,
     )
+    from weather0_1 import weather0_1_device_identity
     from protocol_model import ProtocolSpec
 
 PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
@@ -41,6 +45,8 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         development_status="experimental",
         recommended_roles=("weather",),
         decoder_priority=200,
+        payload_decoder=decode_weather0_1_payload,
+        device_identity=weather0_1_device_identity,
     ),
     "0.4": ProtocolSpec(
         id="0.4",
