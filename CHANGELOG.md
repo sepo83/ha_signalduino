@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to `ha_signalduino` are documented here.
+
+## 0.2.0 — 2026-12-25
+
+### Added
+
+- Multi-gateway config entries with independent `source_id`, frequency, capabilities, runtime state, and diagnostics.
+- Declarative protocol registry and generic pulse demodulation engine for ITv1, FreeTec 32.1, Protocol 41, Weather 0.1, and Weather 0.4.
+- Gateway-scoped sender identifiers, device areas, service-device metadata, and redacted config-entry diagnostics.
+- Typed `MS`/`MU`/`MC` message models, strict parser errors, shared ESPHome/Python fixtures, and frequency-prioritized protocol selection.
+- Complete standalone ESPHome Device Builder examples for 433.92 MHz and 868.35 MHz, with gateway-specific API secret names.
+- Optional protocol-0 fallback, kept disabled by default.
+- Executable Home Assistant lifecycle tests and final delta-review coverage.
+
+### Changed
+
+- Protocol 0.1 is enabled for new config entries by default; Protocol 0.4 remains opt-in.
+- Learning is controlled by one automatable switch; the redundant start/stop buttons were removed.
+- Sender payload decoding and entity updates are separated from `event.py` through registry hooks and runtime listeners.
+- Existing protocol-specific logic was split into dedicated hook, weather, and fallback modules.
+- ESPHome `SignalDuino: MS;...` output is available at DEBUG level, while normal logging remains INFO and raw dumping remains opt-in.
+- The current gateway/service device cannot be removed through sender deletion; approved senders remain individually removable.
+
+### Fixed
+
+- Weather entity lifecycle and stable device-area initialization.
+- Payload decoding for all registered Weather 0.4 frame lengths.
+- Loss of candidates learned from multi-frame bursts.
+- Privacy leakage through diagnostics keys and normal raw RF logging.
+- Receive-capability enforcement, sender approval activity, repeated learning-stop events, and ESPHome late/single sync detection.
+- Translation consistency, reload signatures, scoped device deletion, and current-schema rejection without partial normalization.
+- Invalid payloads are diagnosed as `payload_decode_failed` instead of appearing successfully dispatched.
+
+### Validation
+
+- 126 Python tests pass.
+- Both ESPHome frequency examples pass `esphome config` validation.
+- The available ESPHome firmware compile path was validated during the review.
+- `git diff --check` passes.
+
+### Breaking change
+
+Version 0.2.0 intentionally supports the refactored fresh-install schema. Pre-refactor config-entry versions, incomplete options, legacy weather keys, and unscoped sender identifiers are not migrated. Existing unsupported installations must recreate the config entry and relearn/approve senders.
+
+See [docs/archive/FINAL_REVIEW.md](docs/archive/FINAL_REVIEW.md) for the completed review record and [docs/ROADMAP.md](docs/ROADMAP.md) for separately scheduled future work.
