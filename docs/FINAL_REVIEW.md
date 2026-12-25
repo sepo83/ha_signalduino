@@ -45,12 +45,13 @@ Per the refactoring plan, findings are collected and documented before any remed
 ### FR-003 — Diagnostics redaction leaks device keys
 
 - **Severity:** Medium
-- **Status:** Collected
+- **Status:** Resolved
 - **Affected:** `diagnostics.py`, `device_options.py`, tests for diagnostics
 - **Observation:** Redaction checks dictionary values by field name, but pending and approved devices are keyed by `device_key`, which includes the stable sender address.
 - **Evidence:** Keys such as `ev1527_<binary address>` or `weather0.4_P0.4#<sensor id>` remain unchanged. Existing tests use generic map keys and do not detect this exposure.
 - **Risk:** Exported diagnostics can disclose stable RF identifiers despite the documented privacy requirement.
 - **Acceptance criterion:** Diagnostics contain no sender-derived map key or stable address in pending/approved device representations, while protocol and non-sensitive status metadata remain available.
+- **Validation:** 107 Python tests pass; `git diff --check` passes.
 
 ### FR-004 — Raw RF messages are emitted to normal logs
 
@@ -172,10 +173,11 @@ This order is confirmed for the remediation stage. No implementation change has 
 
 ## Remediation record
 
-FR-001 and FR-002 have been remediated and validated. Other findings remain unmodified.
+FR-001, FR-002, and FR-003 have been remediated and validated. Other findings remain unmodified.
 
 - **FR-001 change:** `Weather0_1Sensor` now initializes `_area_id` from the persisted approved-device data, matching the event-entity lifecycle.
 - **FR-001 regression:** `test_weather_entities_initialize_stored_area` failed before the fix and passes afterward.
 - **FR-002 change:** Protocol 0.4 now decodes the first 32 payload bits for every registry-accepted 32–36-bit frame, preserving up to four additional frame bits without silently dropping the payload update.
 - **FR-002 regression:** `test_protocol_0_4_dispatches_all_registered_frame_lengths` failed for 33–36 bits before the fix and passes afterward for all five lengths.
-- **Validation:** 107 Python tests pass; `git diff --check` passes.
+- **FR-003 change:** diagnostic redaction now replaces sender-derived keys inside `approved_devices` and `pending_devices` with numbered redacted placeholders while preserving protocol/status metadata.
+- **FR-003 regression:** the diagnostics test now uses realistic device keys and failed before the fix because those keys remained visible; it passes afterward.

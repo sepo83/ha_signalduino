@@ -66,13 +66,24 @@ _DIAGNOSTIC_REDACTIONS = {
 }
 
 
-def redact_diagnostics(value: Any) -> Any:
+_DIAGNOSTIC_DEVICE_MAPS = {
+    "approved_devices",
+    "pending_devices",
+}
+
+
+def redact_diagnostics(value: Any, parent_key: str | None = None) -> Any:
     """Recursively redact identifiers and RF payload details."""
     if isinstance(value, dict):
-        return {
-            key: "**REDACTED**" if str(key) in _DIAGNOSTIC_REDACTIONS else redact_diagnostics(item)
-            for key, item in value.items()
-        }
+        redacted: dict[Any, Any] = {}
+        for index, (key, item) in enumerate(value.items()):
+            output_key = f"**REDACTED_DEVICE_{index + 1}**" if parent_key in _DIAGNOSTIC_DEVICE_MAPS else key
+            redacted[output_key] = (
+                "**REDACTED**"
+                if str(key) in _DIAGNOSTIC_REDACTIONS
+                else redact_diagnostics(item, str(key))
+            )
+        return redacted
     if isinstance(value, (list, tuple)):
         return [redact_diagnostics(item) for item in value]
     return value

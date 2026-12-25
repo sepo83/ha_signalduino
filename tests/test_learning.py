@@ -371,18 +371,23 @@ class LearningMetadataTests(unittest.TestCase):
         )
 
     def test_config_entry_diagnostics_redact_rf_identifiers(self) -> None:
+        device_key = "ev1527_" + "1010" * 5
+        candidate_key = "doorbell41_P41#" + "ABCD"
         diagnostics = config_entry_diagnostics(
             {"source_id": "private-gateway"},
             {
                 "protocol_whitelist": ["3"],
                 "approved_devices": {
-                    "private": {
+                    device_key: {
                         "protocol_id": "3",
                         "address": "101010",
                         "command": "0101",
                         "raw_bits": "1010100101",
                         "name": "Kitchen",
                     }
+                },
+                "pending_devices": {
+                    candidate_key: {"encoding": "doorbell41"}
                 },
             },
             {"status": "ok", "last_protocol": "3", "quality": 100},
@@ -391,7 +396,11 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertEqual(
             diagnostics["config_entry"]["data"]["source_id"], "**REDACTED**"
         )
-        device = diagnostics["config_entry"]["options"]["approved_devices"]["private"]
+        approved = diagnostics["config_entry"]["options"]["approved_devices"]
+        pending = diagnostics["config_entry"]["options"]["pending_devices"]
+        self.assertNotIn(device_key, approved)
+        self.assertNotIn(candidate_key, pending)
+        device = next(iter(approved.values()))
         self.assertEqual(device["address"], "**REDACTED**")
         self.assertEqual(device["protocol_id"], "3")
         self.assertEqual(diagnostics["runtime"]["rf_diagnostics"]["quality"], 100)
