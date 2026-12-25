@@ -2,6 +2,8 @@ substitutions:
   node_name: rf-gateway-433
   friendly_name: RF Gateway 433
   signalduino_source_id: rf-gateway-433
+  signalduino_frequency: 433.92MHz
+  signalduino_frequency_hz: "433920000"
 
 external_components:
   - source:
@@ -29,7 +31,7 @@ logger:
 
 api:
   encryption:
-    key: !secret rf_gateway_433__encryption_key
+    key: !secret api_encryption_key
   homeassistant_services: true
 
 ota:
@@ -48,7 +50,7 @@ spi:
 cc1101:
   id: cc1101_radio
   cs_pin: GPIO5
-  frequency: 433.92MHz
+  frequency: ${signalduino_frequency}
   filter_bandwidth: 200kHz
   modulation_type: ASK/OOK
 
@@ -86,16 +88,16 @@ signalduino_ms:
             source_id: ${signalduino_source_id}
             message_type: !lambda return x.substr(0, 2);
             message: !lambda return x;
-            gateway_frequency_hz: "433920000"
+            gateway_frequency_hz: ${signalduino_frequency_hz}
 
 radio_frequency:
   - platform: ir_rf_proxy
     name: "${friendly_name} Receiver"
-    frequency: 433.92MHz
+    frequency: ${signalduino_frequency}
     remote_receiver_id: rf_receiver
   - platform: ir_rf_proxy
     name: "${friendly_name} Transmitter"
-    frequency: 433.92MHz
+    frequency: ${signalduino_frequency}
     remote_transmitter_id: rf_transmitter
 
 sensor:

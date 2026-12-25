@@ -364,6 +364,31 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertEqual(device["protocol_id"], "3")
         self.assertEqual(diagnostics["runtime"]["rf_diagnostics"]["quality"], 100)
 
+    def test_identical_sender_address_is_scoped_per_gateway(self) -> None:
+        device_key = "ev1527_" + "1010" * 5
+        approved = {device_key: {"encoding": "ev1527", "address": "1010" * 5}}
+        first_id = gateway_device_identifier("rf-gateway-433", device_key)
+        second_id = gateway_device_identifier("rf-gateway-868", device_key)
+
+        self.assertNotEqual(first_id, second_id)
+        self.assertEqual(
+            removable_device_key(
+                approved,
+                {("ha_signalduino", first_id)},
+                "ha_signalduino",
+                "rf-gateway-433",
+            ),
+            device_key,
+        )
+        self.assertIsNone(
+            removable_device_key(
+                approved,
+                {("ha_signalduino", second_id)},
+                "ha_signalduino",
+                "rf-gateway-433",
+            )
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -438,11 +438,13 @@ Status: `IN_PROGRESS`
 - [x] Lernmodus, Whitelist und Diagnose pro Gateway isolieren.
   - Routing bleibt primär an `source_id` gebunden; Laufzeit, Deduplizierung, Lernmodus, Whitelist, Payloads und Diagnose sind bereits Config-Entry-spezifisch.
   - Abweichungen zwischen Event- und konfigurierter Gateway-Frequenz werden diagnostiziert, blockieren aber den Empfang nicht.
-- [ ] ESPHome-Beispiele für 433,92 und 868,35 MHz erstellen.
-- [ ] Tests für identische Adressen auf mehreren Gateways ergänzen.
+- [x] ESPHome-Beispiele für 433,92 und 868,35 MHz erstellen.
+  - `signalduino_rx_433.yaml` und `signalduino_rx_868.yaml` parametrisieren die gemeinsame Basis `signalduino_rx.yaml` mit separater `source_id`, Frequenz und Node-Name; `api_encryption_key` wird pro lokalem Gateway-`secrets.yaml` bereitgestellt.
+- [x] Tests für identische Adressen auf mehreren Gateways ergänzen.
+  - Gleiche Sender-Keys erzeugen unterschiedliche scoped Device-Identifier und können nicht über den Identifier eines anderen Gateways entfernt werden.
 - [ ] Optionale spätere Cross-Gateway-Deduplizierung nur als separaten Meilenstein entwerfen.
 
-**Stand 2026-12-25:** Phase 7 ist mit persistierten Gateway-Frequenzen und RX/TX-Fähigkeiten gestartet. `GatewayConfig.from_dict` normalisiert vorhandene Daten, neue Gateways erfassen Frequenz und Fähigkeiten im Config Flow, bestehende Einträge werden bei Setup migrationskompatibel ergänzt. Routing und Deduplizierung bleiben `source_id`-bezogen, sodass gleiche RF-Adressen mehrerer Gateways nicht zusammenlaufen. Decoder- und UI-Protokollreihenfolge priorisieren bekannte Frequenzen, filtern aber weiterhin nicht hart. Frequenzabweichungen zwischen ESPHome-Event und Config Entry werden als Diagnose vermerkt und lokal mit der konfigurierten Frequenz weiterverarbeitet. Modell- und Receiver-Regressionen decken 433/868 MHz, isolierte Gateways, Mehrdeutigkeit und Fehlkonfiguration ab. 104 Python-Tests sind grün. Als Nächstes folgen gleichzeitige Gateways mit gleicher Adresse und getrennte ESPHome-Beispiele für 433,92 und 868,35 MHz.
+**Stand 2026-12-25:** Phase 7 ist mit persistierten Gateway-Frequenzen und RX/TX-Fähigkeiten gestartet. `GatewayConfig.from_dict` normalisiert vorhandene Daten, neue Gateways erfassen Frequenz und Fähigkeiten im Config Flow, bestehende Einträge werden bei Setup migrationskompatibel ergänzt. Routing und Deduplizierung bleiben `source_id`-bezogen, sodass gleiche RF-Adressen mehrerer Gateways nicht zusammenlaufen. Decoder- und UI-Protokollreihenfolge priorisieren bekannte Frequenzen, filtern aber weiterhin nicht hart. Frequenzabweichungen zwischen ESPHome-Event und Config Entry werden als Diagnose vermerkt und lokal mit der konfigurierten Frequenz weiterverarbeitet. Explizite Tests belegen, dass identische Senderadressen auf 433- und 868-MHz-Gateways unterschiedliche Registry-Identifier erhalten und getrennt verwaltbar sind. Getrennte, dünne ESPHome-Beispiele für 433,92 und 868,35 MHz teilen eine parametrisierte Basis. 105 Python-Tests sind grün. `esphome config` ist mit temporären, anschließend entfernten Test-Secrets für beide Dateien erfolgreich; ESPHome meldet beide Konfigurationen als gültig und behält lediglich die bekannte GPIO5-Strapping-Warnung bei. Als Nächstes wird Cross-Gateway-Deduplizierung ausdrücklich als bewusst nicht automatische spätere Erweiterung dokumentiert und danach Phase 7 abgeschlossen.
 
 ### Phase 8 — Dokumentation und Wartbarkeit
 
@@ -479,7 +481,7 @@ Diese Phase beginnt erst nach Abschluss aller vorherigen Phasen und ist der verb
    - Keine Findings während der Sammelphase direkt beheben; größere Folgearbeiten werden als priorisierte Arbeitseinheiten dokumentiert.
 3. [ ] Findings priorisieren und einen bestätigten Abarbeitungsplan erstellen.
    - Kritische und migrationsrelevante Befunde zuerst behandeln.
-   - Bewusst akzeptierte Befunde oder spätere Erweiterungen getrennt als begründete Entscheidung dokumentieren.
+   - Bewusst akzeptierte befunde oder spätere Erweiterungen getrennt als begründete Entscheidung dokumentieren.
 4. [ ] Bestätigte Findings einzeln und testgetrieben abarbeiten.
    - Pro Finding Regressionstest, Korrektur, Validierung und aktualisierten Status dokumentieren.
    - Keine neue Review-Runde mit ungeprüften Mischänderungen zusammenfassen.
