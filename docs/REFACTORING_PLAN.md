@@ -318,10 +318,17 @@ Status: `DONE`
 - [x] Explizite Protokoll-Registry einführen.
   - `PROTOCOL_REGISTRY` ist die Quelle für IDs, Namen, Encodings, Frequenzen, Standardaktivierung und empfohlene Rollen.
   - Die bisherigen `PROTOCOLS`-, `DEFAULT_PROTOCOL_IDS`-, Encoding- und Rollen-APIs bleiben kompatibel und werden aus der Registry abgeleitet.
+- [x] Generische Demodulation, Priorität und Mehrdeutigkeitsauflösung umsetzen.
+  - `protocol_engine.py` verarbeitet Clock-/Toleranzprüfung, Musterpaare, Sync-Segmente, Bitlängen, Padding, Rekonstruktion und Hook-Nachbearbeitung.
+  - `demodulate_registered` und `resolve_registered` verwenden explizite Decoder-Prioritäten und stellen konkurrierende Protokoll-IDs dar.
+  - Der Receiver nutzt die Registry und den generischen Engine-Pfad; konkrete Runtime-Decoderketten verbleiben nicht in `event.py`.
+- [x] Registry- und Engine-Verhalten testgetrieben absichern.
+  - Tests decken deklarative ITv1-/FreeTec-Demodulation, Clock-/Längenfehler, Registry-Reihenfolge sowie Priorität und Mehrdeutigkeit ab.
+  - Registry-getriebene UI-, Encoding- und Rollenmetadaten sind ebenfalls getestet.
 
-**Akzeptanz:** Ein einfaches Protokoll benötigt primär eine Definition, Registry-Eintrag und Tests.
+**Akzeptanz:** Ein einfaches Protokoll benötigt primär eine Definition, Registry-Eintrag und Tests. Erfüllt.
 
-**Stand 2026-12-24:** `ProtocolSpec`, explizite Registry, generische Demodulation sowie Priorität und Mehrdeutigkeitsauflösung sind umgesetzt. Protokoll-UI-Listen werden aus der Registry erzeugt. Die fünf bekannten Legacy-Protokolle besitzen deklarative Timingfelder; ITv1 und FreeTec werden bereits durch Engine-Regressionen geprüft. Bestehende Runtime-Decoder bleiben bis Phase 4 unverändert aktiv. 67 Tests sind grün. Nächster Schritt ist die Migration der Protokolle in der in Phase 4 festgelegten Reihenfolge.
+**Stand 2026-12-25:** `ProtocolSpec`, explizite Registry, generische Demodulation sowie Priorität und Mehrdeutigkeitsauflösung sind umgesetzt und durch die nachfolgenden Phasen auch im Runtime-Empfang verwendet. Protokoll-UI-Listen und Metadaten werden aus der Registry erzeugt. Alle fünf bekannten Legacy-Protokolle besitzen deklarative Definitionen und wurden in Phase 4 vollständig migriert. Die Phase-3-Prüfung wurde gegen Registry, Engine, Receiver und Tests wiederholt; 95 Python-Tests sind grün. Phase 3 ist damit abschließend verifiziert.
 
 ### Phase 4 — Bestehende Protokolle migrieren
 
