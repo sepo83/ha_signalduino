@@ -18,7 +18,7 @@ from .const import (
     CONF_GATEWAY_FREQUENCY_HZ,
     ESPHOME_MS_EVENT,
 )
-from .models import DecodedFrame
+from .models import DecodedFrame, GatewayConfig
 from .errors import SignalDuinoError, UnsupportedMessageTypeError
 from .receiver import (
     dispatch_approved_frame,
@@ -53,9 +53,13 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Subscribe to ESPHome MS events and process approved or pending sender devices."""
+    async_add_entities([GatewayActivityEvent(entry)])
+    if not GatewayConfig.from_dict(entry.data).can_receive:
+        return
+
     entities: dict[str, IntertechnoButtonEvent] = {}
     approved = dict(entry.options.get(CONF_APPROVED_DEVICES, {}))
-    initial_entities: list[EventEntity] = [GatewayActivityEvent(entry)]
+    initial_entities: list[EventEntity] = []
     for device_key, device in approved.items():
         frame = approved_device_frame(device)
         if frame_has_payload_decoder(frame):

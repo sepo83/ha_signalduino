@@ -32,6 +32,13 @@ from .models import SignalDuinoRuntimeData
 PLATFORMS = [Platform.BUTTON, Platform.SWITCH, Platform.EVENT, Platform.SENSOR]
 
 
+def _entry_platforms(entry: ConfigEntry) -> tuple[Platform, ...]:
+    """Return platforms supported by the configured gateway capabilities."""
+    if not bool(entry.data.get(CONF_GATEWAY_CAN_RECEIVE, True)):
+        return (Platform.EVENT,)
+    return tuple(PLATFORMS)
+
+
 def _reload_signature(entry: ConfigEntry) -> tuple:
     """Return the persisted options that require platform recreation."""
     return platform_reload_signature(
@@ -113,13 +120,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     _migrate_device_registry_identifiers(hass, entry)
 
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await hass.config_entries.async_forward_entry_setups(
+        entry, list(_entry_platforms(entry))
+    )
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unloaded = await hass.config_entries.async_unload_platforms(
+        entry, list(_entry_platforms(entry))
+    )
     if unloaded:
         # Runtime remains available across platform reloads caused by config updates.
         pass

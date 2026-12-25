@@ -66,7 +66,7 @@ Per the refactoring plan, findings are collected and documented before any remed
 ### FR-005 — Persisted receive capability is not enforced
 
 - **Severity:** Medium
-- **Status:** Collected
+- **Status:** Resolved
 - **Affected:** `config_flow.py`, `models.py`, `event.py`, `sensor.py`
 - **Observation:** `gateway_can_receive` is collected and persisted but not consulted by reception setup or callback processing.
 - **Evidence:** Every entry registers the ESPHome listener and processes matching `source_id` events even if receive capability is false.
@@ -173,7 +173,7 @@ This order is confirmed for the remediation stage. No implementation change has 
 
 ## Remediation record
 
-FR-001, FR-002, FR-003, FR-004, and FR-006 have been remediated and validated by regression tests. Other findings remain unmodified.
+FR-001, FR-002, FR-003, FR-004, FR-005, and FR-006 have been remediated and validated by regression tests. Other findings remain unmodified.
 
 - **FR-001 change:** `Weather0_1Sensor` now initializes `_area_id` from the persisted approved-device data, matching the event-entity lifecycle.
 - **FR-001 regression:** `test_weather_entities_initialize_stored_area` failed before the fix and passes afterward.
@@ -183,6 +183,8 @@ FR-001, FR-002, FR-003, FR-004, and FR-006 have been remediated and validated by
 - **FR-003 regression:** the diagnostics test now uses realistic device keys and failed before the fix because those keys remained visible; it passes afterward.
 - **FR-004 change:** Home Assistant logs no longer include raw event data, full messages, or sender-derived device keys. ESPHome defaults now use `INFO`, disable raw receiver dumping, and no longer log the full formatted message while preserving native event delivery.
 - **FR-004 regression:** `test_privacy` verifies both Python and ESPHome default configurations do not contain the removed raw-data log paths.
+- **FR-005 change:** receive-disabled gateways now forward only the gateway activity event platform. The event platform still exposes gateway-level activity but creates no approved sender entities and returns before registering the RF event listener.
+- **FR-005 regression:** `test_receive_disabled_gateway_has_no_receive_entities_or_listener` verifies event-only platform selection and that the receive-capability return precedes RF listener registration.
 - **FR-006 change:** the event handler advances its local options snapshot after every persisted candidate, so a later frame in the same burst no longer starts from stale options and overwrites an earlier candidate.
 - **FR-006 regression:** `test_learning_burst_retains_multiple_new_candidates` proves that two distinct candidates from one burst remain in `pending_devices` and verifies the handler advances its options state.
-- **Validation:** 110 Python tests pass; `git diff --check` passes. ESPHome `config` rerun remains pending because temporary test secrets are not present in this session.
+- **Validation:** 111 Python tests pass; `git diff --check` passes. ESPHome `config` rerun remains pending because temporary test secrets are not present in this session.

@@ -361,6 +361,56 @@ class LearningMetadataTests(unittest.TestCase):
             "event handling must advance options after each candidate",
         )
 
+    def test_receive_disabled_gateway_has_no_receive_entities_or_listener(self) -> None:
+        init_path = Path(__file__).parents[1] / "__init__.py"
+        init_module = ast.parse(init_path.read_text(encoding="utf-8"))
+        platform_helper = next(
+            node
+            for node in init_module.body
+            if isinstance(node, ast.FunctionDef) and node.name == "_entry_platforms"
+        )
+        event_only_return = any(
+            isinstance(node, ast.Return)
+            and isinstance(node.value, ast.Tuple)
+            and any(
+                isinstance(item, ast.Attribute) and item.attr == "EVENT"
+                for item in node.value.elts
+            )
+            for node in ast.walk(platform_helper)
+        )
+        self.assertTrue(event_only_return)
+
+        event_path = Path(__file__).parents[1] / "event.py"
+        event_module = ast.parse(event_path.read_text(encoding="utf-8"))
+        setup = next(
+            node
+            for node in event_module.body
+            if isinstance(node, ast.AsyncFunctionDef)
+            and node.name == "async_setup_entry"
+        )
+        statements = list(enumerate(setup.body))
+        guard = next(
+            (index, node)
+            for index, node in statements
+            if isinstance(node, ast.If)
+            and any(
+                isinstance(child, ast.Attribute) and child.attr == "can_receive"
+                for child in ast.walk(node.test)
+            )
+            and any(isinstance(child, ast.Return) for child in node.body)
+        )
+        listener_calls = [
+            (index, node)
+            for index, node in statements
+            if any(
+                isinstance(child, ast.Attribute)
+                and child.attr == "async_listen"
+                for child in ast.walk(node)
+            )
+        ]
+        self.assertTrue(listener_calls)
+        self.assertLess(guard[0], listener_calls[-1][0])
+
     def test_approved_frame_uses_legacy_compatible_match(self) -> None:
         frame = DecodedFrame(
             protocol_id="0.4",
