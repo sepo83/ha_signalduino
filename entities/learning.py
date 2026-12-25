@@ -61,7 +61,12 @@ class LearningModeSwitch(SwitchEntity):
 
     async def async_turn_off(self, **kwargs) -> None:
         stop_learning(self._entry.runtime_data)
-        fire_activity(self.hass, self._entry.entry_id, "learning_stopped")
+        fire_activity(
+            self.hass,
+            self._entry.entry_id,
+            "learning_ended",
+            reason="manual",
+        )
 
 
 class LearningTimeRemainingSensor(SensorEntity):

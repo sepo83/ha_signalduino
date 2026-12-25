@@ -392,7 +392,7 @@ Status: `IN_PROGRESS`
 
 ### Phase 6 — Home-Assistant-Anpassung
 
-Status: `IN_PROGRESS`
+Status: `DONE`
 
 - [x] Gemeinsame `DeviceInfo`-Erzeugung einführen.
   - `entities/device_info.py` erzeugt Gateway- und Sender-`DeviceInfo` zentral.
@@ -415,11 +415,14 @@ Status: `IN_PROGRESS`
 - [x] Diagnoseplattform mit redigierten Werten ergänzen.
   - `async_get_config_entry_diagnostics` liefert Entry-, Options- und RF-Runtime-Diagnosen.
   - `source_id`, Namen, Adressen, Kommandos und Rohbits werden rekursiv redigiert; Qualitäts- und Protokollmetadaten bleiben nutzbar.
-- [ ] Übersetzungen über `strings.json`/`translations` konsistent halten.
+- [x] Übersetzungen über `strings.json`/`translations` konsistent halten.
+  - `strings.json`, `translations/en.json` und `translations/de.json` haben dieselbe Struktur und Platzhalter.
+  - Alle aktiv verwendeten Entity-Translation-Keys werden durch einen Regressionstest erfasst.
+  - Der manuelle Lernabschluss des Switches verwendet jetzt dasselbe `learning_ended`-Aktivitätsereignis wie Button, Sensor-Timeout und Gateway-Aktivitätsentity.
 
-**Stand 2026-12-25:** Gemeinsame `DeviceInfo`-Erzeugung für Gateway- und Sender-Devices ist implementiert. Gateway-Controls, Diagnose, Aktivitätsereignisse und Learning-Switch verwenden ein gemeinsames Service Device. Sender-Event- und Wettersensor-Entities verwenden konsistente gateway-spezifische Identifier; Event-DeviceInfo wurde dabei von der früheren ungescopten Identität korrigiert. Gespeicherte Gerätebereiche werden für Event- und Wetter-Entities gemeinsam über die Device Registry angewendet. Lern-, Event-, Wetter- und Diagnoseentities liegen getrennt unter `entities/`; `event.py`, `sensor.py` und `switch.py` sind auf schlanke Plattform-Setups beziehungsweise Orchestrierung reduziert. Die vorhandenen Learning-Buttons wurden bewusst registriert und verhalten sich bezüglich Aktivitätsereignissen konsistent zum Switch. Die Reload-Signatur ist kanonisch und ignoriert Reihenfolgen- sowie Kandidatenänderungen. Die Config-Entry-Diagnoseplattform liefert redigierte Entry-, Options- und RF-Laufzeitdaten, ohne Adressen, Kommandos oder Rohbits offenzulegen. 97 Python-Tests sind grün. Offen bleibt die Konsistenzprüfung der Übersetzungen.
+**Stand 2026-12-25:** Gemeinsame `DeviceInfo`-Erzeugung für Gateway- und Sender-Devices ist implementiert. Gateway-Controls, Diagnose, Aktivitätsereignisse und Learning-Switch verwenden ein gemeinsames Service Device. Sender-Event- und Wettersensor-Entities verwenden konsistente gateway-spezifische Identifier; Event-DeviceInfo wurde dabei von der früheren ungescopten Identität korrigiert. Gespeicherte Gerätebereiche werden für Event- und Wetter-Entities gemeinsam über die Device Registry angewendet. Lern-, Event-, Wetter- und Diagnoseentities liegen getrennt unter `entities/`; `event.py`, `sensor.py` und `switch.py` sind auf schlanke Plattform-Setups beziehungsweise Orchestrierung reduziert. Die vorhandenen Learning-Buttons wurden bewusst registriert und verhalten sich bezüglich Aktivitätsereignissen konsistent zum Switch. Die Reload-Signatur ist kanonisch und ignoriert Reihenfolgen- sowie Kandidatenänderungen. Die Config-Entry-Diagnoseplattform liefert redigierte Entry-, Options- und RF-Laufzeitdaten, ohne Adressen, Kommandos oder Rohbits offenzulegen. Übersetzungsstruktur, Platzhalter und Entity-Schlüssel werden zwischen Quell- und Sprachdateien automatisch geprüft. 100 Python-Tests sind grün. Phase 6 ist abgeschlossen.
 
-**Akzeptanz:** Setup, Reload, Unload, Löschung und Neustart funktionieren pro Gateway stabil.
+**Akzeptanz:** Setup, Reload, Unload, Löschung und Neustart funktionieren pro Gateway stabil. Erfüllt durch die getrennten Plattformpfade, kanonische Reload-Signatur und vollständige Regressionstests.
 
 ### Phase 7 — Multi-Gateway und 868 MHz
 
