@@ -456,8 +456,10 @@ Status: `IN_PROGRESS`
   - `README.md` und alle Dateien unter `docs/` verwenden Englisch als verbindliche Quellsprache.
   - Codebeispiele, Feldnamen und Architekturbegriffe bleiben konsistent mit dem englischen Quellcode.
   - Übersetzungen sind optional und müssen aus der englischen Dokumentation abgeleitet werden; die englische Fassung ist maßgeblich.
-- [ ] `README.md` auf Anwenderdokumentation reduzieren.
-- [ ] `docs/DEVELOPMENT.md` als KI- und Entwickler-Einstieg anlegen.
+- [x] `README.md` auf Anwenderdokumentation reduzieren.
+  - Die englische README beschreibt Installation, ESPHome-Gateway, Protokollauswahl, Lernen/Freigabe, Diagnosen, Sicherheit, Grenzen und Problembehebung und verweist für technische Details auf `docs/`.
+- [x] `docs/DEVELOPMENT.md` als KI- und Entwickler-Einstieg anlegen.
+  - Der englische Einstieg verweist auf Plan, Roadmap und Fachdokumente und dokumentiert Erweiterungsgrenzen, Workflow, Python-/ESPHome-Validierung, Nachrichtenverträge, Migrationen, Datenschutz und Dokumentationspflichten.
 - [x] `ARCHITECTURE.md` erstellen.
   - Die englische Dokumentation beschreibt Datenfluss, ESPHome-Grenze, Gateway-Routing, Runtime, Registry/Engine, Lern- und Freigabepfade, Entities, Migrationen, Diagnose sowie aktuelle Grenzen und Erweiterungsregeln.
 - [x] `ESPHOME.md` erstellen.
