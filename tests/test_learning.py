@@ -87,7 +87,7 @@ class LearningMetadataTests(unittest.TestCase):
 
     def test_generic_protocol_is_not_enabled_by_default(self) -> None:
         self.assertNotIn("0", DEFAULT_PROTOCOL_IDS)
-        self.assertEqual(DEFAULT_PROTOCOL_IDS, ("3", "32.1", "41"))
+        self.assertEqual(DEFAULT_PROTOCOL_IDS, ("0.1", "3", "32.1", "41"))
 
     def test_protocol_names_are_user_facing(self) -> None:
         self.assertEqual(protocol_name_for_id("3"), "ITv1 / EV1527 / PT2262")
@@ -107,6 +107,11 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertIn("weather0.4", spec.encodings)
         self.assertFalse(spec.enabled_by_default)
         self.assertEqual(roles_for_encoding("weather0.4"), {"weather": "Weather sensor"})
+
+        weather_0_1 = protocol_spec_for_id("0.1")
+        self.assertIsNotNone(weather_0_1)
+        assert weather_0_1 is not None
+        self.assertTrue(weather_0_1.enabled_by_default)
 
         self.assertEqual(tuple(localized_protocols("en")), tuple(PROTOCOL_REGISTRY))
         self.assertEqual(localized_protocols("de")["41"], "Funkklingel (Elro / Kangtai / Unitec)")

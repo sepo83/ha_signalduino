@@ -25,7 +25,7 @@ class ReceptionResult:
     frequency_mismatch: bool = False
 
 
-FrameDestination = Literal["payload", "event"]
+FrameDestination = Literal["payload", "payload_invalid", "event"]
 
 
 def decode_registered_message(message: SignalDuinoMessage) -> tuple[DecodedFrame, ...]:
@@ -143,6 +143,7 @@ def dispatch_approved_frame(
         return "event"
 
     payload = decode_frame_payload(frame)
-    if payload is not None:
-        runtime.publish_payload(device_key, payload)
+    if payload is None:
+        return "payload_invalid"
+    runtime.publish_payload(device_key, payload)
     return "payload"

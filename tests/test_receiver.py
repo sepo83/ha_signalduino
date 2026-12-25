@@ -176,6 +176,21 @@ class ReceiverTests(unittest.TestCase):
         self.assertEqual(destination, "payload")
         self.assertIsNotNone(runtime.payload_readings.get(frame.device_key))
 
+    def test_payload_path_reports_invalid_payload(self) -> None:
+        frame = DecodedFrame(
+            "0.1",
+            "weather0.1",
+            "1" * 32,
+            "P0.1#11111111",
+            "1" * 32,
+        )
+        runtime = SignalDuinoRuntimeData()
+
+        destination = dispatch_approved_frame(frame, frame.device_key, runtime)
+
+        self.assertEqual(destination, "payload_invalid")
+        self.assertEqual(runtime.payload_readings, {})
+
     def test_protocol_0_4_dispatches_all_registered_frame_lengths(self) -> None:
         payload_bits = "01011111100000000011110101110001"
         for bit_count in range(32, 37):

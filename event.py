@@ -197,10 +197,25 @@ async def async_setup_entry(
             )
 
             update_key = matched_device_key or frame.device_key
-            if (
-                dispatch_approved_frame(frame, update_key, entry.runtime_data)
-                == "payload"
-            ):
+            destination = dispatch_approved_frame(
+                frame, update_key, entry.runtime_data
+            )
+            if destination == "payload":
+                continue
+            if destination == "payload_invalid":
+                _LOGGER.warning(
+                    "Approved protocol %s payload could not be decoded", protocol_id
+                )
+                _record_rf_diagnostics(
+                    hass,
+                    entry,
+                    **{
+                        **ms_diagnostics(message),
+                        "status": "payload_decode_failed",
+                        "last_error": "payload_decode_failed",
+                        "last_protocol": protocol_id,
+                    },
+                )
                 continue
 
             entity = entities.get(matched_device_key)

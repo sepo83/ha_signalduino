@@ -16,7 +16,7 @@ The current registry includes:
 
 Protocol 0 is an optional generic, heuristic fallback. It is disabled by default because it can misclassify noisy or incompletely recognized frames.
 
-Weather protocols are available through the integration options but are not enabled by default. Supported sender roles can create event entities or weather sensor entities after approval.
+Weather protocol 0.1 is enabled for new config entries by default. Weather 0.4 remains selectable in the integration options. Supported sender roles can create event entities or weather sensor entities after approval.
 
 ## Requirements
 

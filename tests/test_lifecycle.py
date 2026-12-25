@@ -516,3 +516,60 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
             result["errors"],
             {"gateway_frequency_hz": "invalid_gateway_frequency"},
         )
+
+    async def test_weather_0_1_event_updates_live_entities(self):
+        from importlib import import_module
+
+        message = (
+            "MS;P0=425;P1=-9588;P2=-4578;P3=-2022;"
+            "D=0102030302020303020203020203030303030302020202030203020203"
+            "0102030302020303020203020203030303030302020202030203020203"
+            "0102030302020303020203020203030303030302020202030203020203"
+            "0102030302020303020203020203030303030302020202030203020203"
+            "01020303;CP=0;SP=1;O;"
+        )
+        bits = "1001100110110000001111010110"
+        device_key = "weather0.1_P0.1#10011001"
+        device = {
+            "protocol_id": "0.1",
+            "encoding": "weather0.1",
+            "address": "P0.1#10011001",
+            "command": bits,
+            "raw_bits": bits,
+            "name": "Patio",
+            "role": "weather",
+            "area_id": None,
+        }
+        entry = FakeEntry(approved={device_key: device})
+        entry.options["approved_devices"] = {device_key: device}
+        entry.options["protocol_whitelist"] = ["0.1"]
+        entry.runtime_data = self.integration.SignalDuinoRuntimeData()
+        hass = FakeHass()
+        produced = []
+
+        event_platform = import_module(f"{PACKAGE}.event")
+        sensor_platform = import_module(f"{PACKAGE}.sensor")
+        await event_platform.async_setup_entry(hass, entry, lambda entities: None)
+        await sensor_platform.async_setup_entry(
+            hass, entry, lambda entities: produced.extend(entities)
+        )
+        weather_entities = [entity for entity in produced if hasattr(entity, "_device_key")]
+        for entity in weather_entities:
+            entity.hass = hass
+            entity.state_writes = 0
+            await entity.async_added_to_hass()
+
+        hass.bus.async_fire("esphome.signalduino_ms", {
+            "source_id": "rf-gateway-433",
+            "message_type": "MS",
+            "gateway_frequency_hz": 433_920_000,
+            "message": message,
+        })
+
+        self.assertIn(device_key, entry.runtime_data.payload_readings)
+        self.assertEqual(len(weather_entities), 3)
+        self.assertTrue(all(entity.state_writes >= 1 for entity in weather_entities))
+        values = {entity._kind: entity.native_value for entity in weather_entities}
+        self.assertEqual(values["temperature"], 6.1)
+        self.assertIsNone(values["humidity"])
+        self.assertEqual(values["battery"], "ok")
