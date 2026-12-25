@@ -353,6 +353,38 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(entry.runtime_data.rf_diagnostic_listeners)
         self.assertFalse(entry.runtime_data.payload_listeners)
 
+    async def test_repeated_learning_stops_emit_one_end_activity_each(self):
+        from importlib import import_module
+
+        button_module = import_module(f"{PACKAGE}.button")
+        learning_module = import_module(f"{PACKAGE}.entities.learning")
+
+        for control_name in ("button", "switch"):
+            with self.subTest(control=control_name):
+                hass = FakeHass()
+                entry = FakeEntry()
+                entry.runtime_data = self.integration.SignalDuinoRuntimeData()
+                entry.runtime_data.learning_until = 30.0
+
+                if control_name == "button":
+                    control = button_module.LearningModeButton(
+                        hass, entry, start=False
+                    )
+                    await control.async_press()
+                    await control.async_press()
+                else:
+                    control = learning_module.LearningModeSwitch(hass, entry)
+                    await control.async_turn_off()
+                    await control.async_turn_off()
+
+                ended = [
+                    event
+                    for event in hass.bus.events
+                    if event.data["activity"] == "learning_ended"
+                ]
+                self.assertEqual(len(ended), 1)
+                self.assertEqual(ended[0].data["reason"], "manual")
+
     async def test_approval_emits_exactly_one_activity_and_rejection_none(self):
         from importlib import import_module
 

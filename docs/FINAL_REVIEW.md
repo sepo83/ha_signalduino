@@ -116,7 +116,7 @@ Per the refactoring plan, findings are collected and documented before any remed
 ### FR-010 — Stop controls can report an inactive transition
 
 - **Severity:** Low
-- **Status:** Collected
+- **Status:** Resolved
 - **Affected:** `button.py`, `entities/learning.py`
 - **Observation:** Stop controls ignore the boolean result of `stop_learning()` and always publish `learning_ended`.
 - **Evidence:** Stop while already inactive, or a repeated switch-off action, can still emit a manual learning-end activity.
@@ -173,7 +173,7 @@ This order is confirmed for the remediation stage. No implementation change has 
 
 ## Remediation record
 
-FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, and FR-009 have been remediated and validated by regression tests. Other findings remain unmodified.
+FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, and FR-010 have been remediated and validated by regression tests. Other findings remain unmodified.
 
 - **FR-001 change:** `Weather0_1Sensor` now initializes `_area_id` from the persisted approved-device data, matching the event-entity lifecycle.
 - **FR-001 regression:** `test_weather_entities_initialize_stored_area` failed before the fix and passes afterward.
@@ -193,4 +193,6 @@ FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, and FR-009 have 
 - **FR-008 regression:** `test_esphome_sync_contract_covers_single_and_late_occurrences` verifies the C++ contract for single and late syncs and parses corresponding 40- and 160-pulse MS messages through Python.
 - **FR-009 change:** `tests/test_lifecycle.py` provides a local minimal Home Assistant API harness and executes platform setup/unload, every active entity add/remove lifecycle, options approval/rejection, and device-registry removal without requiring a Home Assistant installation.
 - **FR-009 regression:** six lifecycle tests verify capability-aware forwarding, listener cleanup, significant-change reload behavior, event-only receive-disabled setup, one approval activity, and approved-device removal from options and runtime.
-- **Validation:** 119 Python tests pass; `git diff --check` passes. ESPHome `config` rerun remains pending because temporary test secrets are not present in this session.
+- **FR-010 change:** stop buttons and switches now publish `learning_ended` only when `stop_learning()` reports a real active-to-inactive transition.
+- **FR-010 regression:** `test_repeated_learning_stops_emit_one_end_activity_each` verifies repeated button and switch stops produce exactly one manual end activity per real transition.
+- **Validation:** 120 Python tests pass; `git diff --check` passes. ESPHome `config` rerun remains pending because temporary test secrets are not present in this session.
