@@ -630,3 +630,74 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         for entity in reversed(weather_entities):
             await entity.async_will_remove_from_hass()
         self.assertFalse(entry.runtime_data.payload_listeners)
+
+    async def test_protocol_204_learning_approval_and_removal(self):
+        from importlib import import_module
+
+        payload = bytes.fromhex("245067E287410000000100020000008C14")
+        bits = "".join(f"{byte:08b}" for byte in payload)
+        device_key = "weather204_P204#50"
+        entry = FakeEntry(options={
+            "options_schema_version": 2,
+            "protocol_whitelist": ["204"],
+            "learning_duration": 30,
+            "pending_devices": {},
+            "approved_devices": {},
+        })
+        entry.data["source_id"] = "rf-gateway-868"
+        entry.data["gateway_frequency_hz"] = 868_350_000
+        entry.runtime_data = self.integration.SignalDuinoRuntimeData(learning_until=1e12)
+        hass = FakeHass()
+
+        event_platform = import_module(f"{PACKAGE}.event")
+        await event_platform.async_setup_entry(hass, entry, lambda entities: None)
+        hass.bus.async_fire("esphome.signalduino_ms", {
+            "source_id": "rf-gateway-868",
+            "message_type": "MN",
+            "gateway_frequency_hz": 868_350_000,
+            "message": f"MN;D={payload.hex().upper()};R=71;",
+        })
+
+        self.assertIn(device_key, entry.options["pending_devices"])
+        self.assertNotIn(device_key, entry.options["approved_devices"])
+        candidate = entry.options["pending_devices"][device_key]
+        self.assertEqual(candidate["address"], "P204#50")
+        self.assertEqual(candidate["raw_bits"], bits)
+
+        flows = import_module(f"{PACKAGE}.config_flow")
+        flow = flows.SignalDuinoOptionsFlow()
+        flow.hass = hass
+        flow.config_entry = entry
+        flow._draft_options = dict(entry.options)
+        flow._selected_candidate = device_key
+        flow._candidate = candidate
+        result = await flow.async_step_confirm_device({
+            "approve_candidate": True,
+            "device_name": "Roof weather station",
+            "role": "weather",
+            "area_id": "roof",
+        })
+        entry.options = result["data"]
+
+        approved = entry.options["approved_devices"][device_key]
+        self.assertEqual(approved["role"], "weather")
+        self.assertEqual(approved["area_id"], "roof")
+
+        produced = []
+        sensor_platform = import_module(f"{PACKAGE}.sensor")
+        await sensor_platform.async_setup_entry(
+            hass, entry, lambda entities: produced.extend(entities)
+        )
+        weather_entities = [entity for entity in produced if hasattr(entity, "_device_key")]
+        self.assertEqual(len(weather_entities), 9)
+
+        entry.runtime_data.payload_readings[device_key] = object()
+        device = SimpleNamespace(
+            identifiers={("ha_signalduino", f"sender:rf-gateway-868:{device_key}")},
+            id="weather-device-id",
+        )
+        self.assertTrue(await self.integration.async_remove_config_entry_device(
+            hass, entry, device
+        ))
+        self.assertNotIn(device_key, entry.options["approved_devices"])
+        self.assertNotIn(device_key, entry.runtime_data.payload_readings)

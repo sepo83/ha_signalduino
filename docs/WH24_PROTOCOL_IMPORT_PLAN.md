@@ -29,7 +29,7 @@ The implementation must follow the existing registry, decoder-engine, learning, 
 
 ## Phase 1 — Establish the exact protocol contract
 
-**Status:** ✅ Completed from authoritative RFFHEM sources and the linked forum/PR history; a live user gateway capture is still desirable for later hardware validation.
+**Status:** 🟡 Reference contract completed; real gateway capture still required. The authoritative RFFHEM definition and decoder behavior were recorded, and the implementation is covered by a reference payload rather than a user-originated live capture.
 
 1. Locate the authoritative SIGNALduino/RFFHEM definition for protocol `204`, including:
    - protocol ID and preamble;
@@ -56,7 +56,7 @@ The implementation must follow the existing registry, decoder-engine, learning, 
    - expected checksums.
 5. Obtain or create a near-miss capture for negative tests and identify similar protocols that could overlap.
 
-**Exit criterion:** a written protocol definition and a trusted real capture agree on timing, bit layout, identity, CRC, and payload fields.
+**Exit criterion:** a written protocol definition and a trusted real capture agree on timing, bit layout, identity, CRC, and payload fields. This hardware portion remains open.
 
 ## Phase 2 — Determine engine requirements
 
@@ -71,7 +71,7 @@ The implementation must follow the existing registry, decoder-engine, learning, 
    - bit reconstruction;
    - checksum framing;
    - Manchester or other unsupported modulation.
-3. If a protocol-local hook is required, keep it in a focused module such as `weather204.py`.
+3. If a protocol-local hook is required, keep it in the focused `weather_wh65.py` module.
 4. Only extend `protocol_engine.py` when the behavior is reusable and can be tested independently.
 
 **Exit criterion:** the smallest valid integration point is identified without duplicating the decoder pipeline.
@@ -86,7 +86,7 @@ The implementation must follow the existing registry, decoder-engine, learning, 
    - payload decoder with strict length/format validation;
    - checksum or CRC validation;
    - any protocol-local normalization hook required by the capture;
-   - optional `decode_weather204_ms` helper for regression tests.
+   - optional `decode_weather_wh65_mn` helper for regression tests.
 2. Add protocol `204` to `PROTOCOL_REGISTRY` with:
    - a clear English UI name and German label;
    - encoding label;
@@ -117,7 +117,7 @@ The implementation must follow the existing registry, decoder-engine, learning, 
 
 ## Phase 5 — Learning, approval, and lifecycle coverage
 
-**Status:** 🟡 Partial. Registry, roles, 868 MHz priority, persisted raw-bit restoration, sensor creation, and listener cleanup are verified. Explicit approval, reload, removal, and multi-gateway lifecycle tests remain.
+**Status:** ✅ Automated lifecycle covered. Protocol 204 now has explicit learning, pending-candidate, approval, role/area, raw-bit restoration, entity setup, listener cleanup, and removal tests. Gateway-scoped identity is covered by the shared multi-gateway regression path.
 
 1. Verify protocol 204 appears in the whitelist UI and is ordered as an 868 MHz protocol.
 2. Test discovery during an active learning window.
@@ -132,7 +132,7 @@ The implementation must follow the existing registry, decoder-engine, learning, 
 
 ## Phase 6 — Regression and negative tests
 
-**Status:** 🟡 Partial and growing. Reference payload, 16/17-byte forms, `B20` padding, CRC rejection, stable identity, parser, registry, receiver, and entity/lifecycle regressions pass. Invalid-range, changed-identity, overlap, and full approval/removal cases remain.
+**Status:** 🟡 Automated coverage expanded. Reference payload, 16/17-byte forms, `B20` padding boundaries, malformed FIFO data, CRC rejection, sentinels, invalid physical ranges, stable/changed identity, parser, registry, receiver, and lifecycle regressions pass. A real capture and a future second `MN` protocol overlap case remain open.
 
 Add focused tests for:
 
@@ -140,15 +140,15 @@ Add focused tests for:
 - protocol ID, encoding, stable address, command, and raw bits;
 - every decoded payload field and expected units;
 - checksum/CRC rejection;
-- wrong clock and out-of-tolerance patterns;
-- missing or incompatible sync/start framing;
+- wrong clock and out-of-tolerance patterns; **not applicable to `MN` capture decoding**;
+- missing or incompatible sync/start framing; covered by CC1101 packet framing and not represented in Python once `MN` is delivered;
 - too-short and too-long frames;
-- unknown pulse patterns;
-- model-discriminator rejection;
+- malformed hexadecimal FIFO data;
+- model-discriminator rejection; limited to rejecting a family byte other than `0x24` because the model is not separately encoded;
 - invalid ranges and sentinel payloads;
 - stable identity across changed measurements and counters;
-- repeated frames in one transmission;
-- overlap with existing protocols;
+- repeated frames in one transmission; not represented by the CC1101 FIFO contract, because packet mode emits one aligned packet;
+- overlap with existing `MN` capture protocols rather than existing `MS` pulse protocols; currently no competing `MN` protocol exists, so this is a future regression when one is added;
 - 868 MHz priority and disabled-by-default status;
 - learning, approval, entity setup, update, reload, and removal.
 
@@ -156,7 +156,7 @@ Add focused tests for:
 
 ## Phase 7 — Documentation and status
 
-**Status:** 🟡 In progress. The protocol contract, architecture, message format, ESPHome mode, roadmap, README, and changelog are being aligned. Final consistency review remains.
+**Status:** ✅ Completed for the implemented feature. Protocol, architecture, testing, roadmap, README, and changelog documentation are aligned; a future live-capture result can be added without changing the architecture.
 
 After implementation and validation, update:
 
@@ -171,7 +171,7 @@ Document the relearning and approval requirement: the FHEM device definition and
 
 ## Phase 8 — Validation
 
-**Status:** ✅ Python and 868 ESPHome configuration validation completed. All **141 Python tests** pass. `signalduino_rx_868.yaml` passes `esphome config` with the final 20-byte `B20` packet width and temporary test secrets, which were removed. Remaining: final optional firmware compile, documentation consistency, and `git diff --check`.
+**Status:** 🟡 Automated validation completed; hardware and release hardening remain. All **147 Python tests** pass. The 868 MHz example passes `esphome config` with the 20-byte `B20` packet width and temporary test secrets. `python -m compileall` and `git diff --check` pass. The remaining validation is a real gateway capture and an optional firmware compile.
 
 Run in this order after all writes are confirmed:
 
@@ -201,4 +201,4 @@ ESPHome `config` validation is required only if the 868 MHz example or the messa
 
 ## Current implementation status
 
-Protocol 204 is implemented end-to-end with `MN` as an additional supported message type, a dedicated CC1101 `B20` FIFO configuration on 868.35 MHz, a protocol-local payload/CRC hook, stable sender identity, learning/approval compatibility, and nine Home Assistant weather entities. The FHEM `alias`, `room`, `group`, and `appOptions` are intentionally not imported automatically. Final work is validation cleanup and release documentation review; a real hardware capture is still recommended before enabling this experimental protocol for production.
+Protocol 204 is implemented end-to-end with `MN` as an additional supported message type, a dedicated CC1101 `B20` FIFO configuration on 868.35 MHz, a protocol-local payload/CRC hook, stable sender identity, automated learning/approval/removal coverage, and nine Home Assistant weather entities. The FHEM `alias`, `room`, `group`, and `appOptions` are intentionally not imported automatically. Automated validation passes; only real hardware capture validation and the optional firmware compile remain before considering removal of the experimental/default-off status.

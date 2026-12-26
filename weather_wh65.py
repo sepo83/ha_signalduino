@@ -75,8 +75,11 @@ def decode_weather_wh65_payload(bits: str) -> WeatherWh65Reading | None:
     return WeatherWh65Reading(
         sensor_id=payload[1],
         temperature=(None if temperature_raw == 0x7FF else (temperature_raw - 400) / 10),
-        humidity=None if payload[5] == 0xFF else payload[5],
-        wind_direction=None if wind_direction_raw == 0x1FF else wind_direction_raw,
+        humidity=None if payload[5] > 100 else payload[5],
+        wind_direction=(
+            None if wind_direction_raw == 0x1FF or wind_direction_raw > 359
+            else wind_direction_raw
+        ),
         wind_speed=(None if wind_speed_raw == 0x1FF else wind_speed_raw * 0.06375),
         gust_speed=None if gust_speed_raw == 0xFF else gust_speed_raw * 0.51,
         rainfall=rainfall_raw * 0.254,

@@ -44,7 +44,7 @@ The suite uses standard-library `unittest` and a small package bootstrap in `tes
 
 | Test module | Primary responsibility |
 | --- | --- |
-| `test_message.py` | `MS`/`MU`/`MC` parsing, strict errors, event metadata, and shared ESPHome fixtures. |
+| `test_message.py` | `MS`/`MU`/`MC`/`MN` parsing, strict errors, event metadata, and shared ESPHome fixtures. |
 | `test_protocol_engine.py` | Clock/tolerance matching, declarative demodulation, registry order, and ambiguity resolution. |
 | `test_itv1.py` | Registry-backed ITv1/PT2262/EV1527 decoding, overflow captures, repeated frames, and rejection cases. |
 | `test_protocol_fallback.py` | Optional protocol-0 generic fallback captures and sync-free fallback behavior. |
@@ -54,6 +54,7 @@ The suite uses standard-library `unittest` and a small package bootstrap in `tes
 | `test_weather0_1.py` | Weather 0.1 live capture and payload interpretation. |
 | `test_weather0_4_engine.py` | Weather 0.4 frame decoding, lengths, deduplication, and stable identity hooks. |
 | `test_weather0_4.py` | Weather 0.4 payload decoding, reference behavior, lengths, and negative values. |
+| `test_weather_wh65.py` | Protocol-204 `MN` capture, CRC, stable identity, 16/17-byte forms, FIFO padding, and payload interpretation. |
 | `test_receiver.py` | Gateway routing, frequency behavior, deduplication, registry decoding, and payload/event dispatch. |
 | `test_learning.py` | Learning windows, candidate handling, approvals, reload signatures, diagnostics, and scoped devices. |
 | `test_overflow_learning.py` | Generic fallback behavior for an overflowed live capture. |
@@ -90,7 +91,7 @@ Every new or migrated protocol must include positive and negative tests.
 
 ### Required positive evidence
 
-- A captured or reference `MS` message decodes to the expected bits.
+- An `MS` or byte-aligned `MN` capture decodes to the expected bits.
 - The registered protocol produces the expected `protocol_id` and encoding.
 - Stable address and changing command are separated correctly.
 - Supported frame lengths and repeated frames behave as documented.
@@ -99,12 +100,12 @@ Every new or migrated protocol must include positive and negative tests.
 
 ### Required negative evidence
 
-- Incorrect clock is rejected.
-- Missing, invalid, or mismatched sync is rejected or handled as documented.
-- Unknown pattern pairs are rejected.
+- Incorrect clock is rejected for pulse-pair protocols.
+- Missing, invalid, or mismatched sync is rejected or handled as documented; for packet/FIFO `MN` protocols, sync is validated by the radio before the Python event arrives.
+- Unknown pattern pairs are rejected for `MS`; malformed hexadecimal data is rejected for `MN`.
 - Frames below and above permitted lengths are rejected.
 - Overflow is rejected when the protocol declares it unacceptable.
-- Nearby definitions do not unexpectedly claim the same capture unless ambiguity is intentional and tested.
+- Nearby definitions do not unexpectedly claim the same capture unless ambiguity is intentional and tested. For `MN`, overlap checks must compare capture decoders.
 
 ### Test isolation
 

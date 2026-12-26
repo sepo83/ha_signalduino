@@ -16,6 +16,21 @@ def bits_from_bytes(payload: bytes) -> str:
     return "".join(f"{byte:08b}" for byte in payload)
 
 
+def _crc8(data: bytes) -> int:
+    crc = 0
+    for byte in data:
+        crc ^= byte
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x31) & 0xFF if crc & 0x80 else (crc << 1) & 0xFF
+    return crc
+
+
+def _with_crc(payload: bytes) -> bytes:
+    updated = bytearray(payload)
+    updated[15] = _crc8(updated[:15])
+    return bytes(updated)
+
+
 def _run_message(bits: str, invert: bool = False) -> str:
     if invert:
         bits = bits.translate(str.maketrans("01", "10"))
@@ -105,6 +120,72 @@ class WeatherWh65Tests(unittest.TestCase):
         self.assertIsNone(decode_weather_wh65_payload(bits_from_bytes(bytes(wrong_family))))
         self.assertEqual(decode_weather_wh65_mn("MN;D=24;R=71;"), [])
         self.assertEqual(decode_weather_wh65_mn("MS;P0=58;P1=-58;D=01;CP=0;SP=-1;"), [])
+
+    def test_rejects_malformed_and_out_of_range_fifo_lengths(self) -> None:
+        self.assertEqual(decode_weather_wh65_mn("MN;D=GG;R=71;"), [])
+        self.assertEqual(decode_weather_wh65_mn("MN;D=245;R=71;"), [])
+        self.assertEqual(decode_weather_wh65_mn(_mn_message(REFERENCE_PAYLOAD[:15])), [])
+        self.assertEqual(decode_weather_wh65_mn(_mn_message(REFERENCE_PAYLOAD + b"\x00" * 4)), [])
+
+    def test_accepts_protocol_payload_with_nonzero_fifo_padding(self) -> None:
+        for padding_length in (1, 2, 3):
+            with self.subTest(padding_length=padding_length):
+                frames = decode_weather_wh65_mn(
+                    _mn_message(REFERENCE_PAYLOAD + b"\xA5" * padding_length)
+                )
+                self.assertEqual(len(frames), 1)
+                self.assertEqual(frames[0].bits, bits_from_bytes(REFERENCE_PAYLOAD))
+
+    def test_sentinel_values_are_unavailable_not_zero(self) -> None:
+        payload = bytearray(REFERENCE_PAYLOAD)
+        payload[2] = 0xFF
+        payload[3] = (payload[3] & 0x03) | 0x97
+        payload[4] = 0xFF
+        payload[5] = 0xFF
+        payload[6] = 0xFF
+        payload[7] = 0xFF
+        payload[10:15] = b"\xFF" * 5
+        reading = decode_weather_wh65_payload(bits_from_bytes(_with_crc(bytes(payload))))
+
+        self.assertIsNotNone(reading)
+        assert reading is not None
+        self.assertIsNone(reading.temperature)
+        self.assertIsNone(reading.humidity)
+        self.assertIsNone(reading.wind_direction)
+        self.assertIsNone(reading.wind_speed)
+        self.assertIsNone(reading.gust_speed)
+        self.assertIsNone(reading.uv_raw)
+        self.assertIsNone(reading.uv_index)
+        self.assertIsNone(reading.illuminance)
+
+    def test_identity_stability_depends_only_on_sensor_id(self) -> None:
+        changed_readings = bytearray(REFERENCE_PAYLOAD)
+        changed_readings[4] = 0x00
+        changed_readings[5] = 70
+        changed_readings[8] = 0x00
+        changed_readings[9] = 0x0A
+        changed = decode_weather_wh65_mn(_mn_message(_with_crc(bytes(changed_readings))))
+        original = decode_weather_wh65_mn(_mn_message(REFERENCE_PAYLOAD))
+        self.assertEqual(changed[0].address, original[0].address)
+        self.assertNotEqual(changed[0].bits, original[0].bits)
+
+        changed_id = bytearray(changed_readings)
+        changed_id[1] = 0x51
+        moved = decode_weather_wh65_mn(_mn_message(_with_crc(bytes(changed_id))))
+        self.assertEqual(moved[0].address, "P204#51")
+        self.assertNotEqual(moved[0].address, changed[0].address)
+
+    def test_physically_invalid_values_are_unavailable(self) -> None:
+        payload = bytearray(REFERENCE_PAYLOAD)
+        payload[2] = 0x68
+        payload[3] = (payload[3] & 0x7F) | 0x80
+        payload[5] = 101
+        reading = decode_weather_wh65_payload(bits_from_bytes(_with_crc(bytes(payload))))
+
+        self.assertIsNotNone(reading)
+        assert reading is not None
+        self.assertIsNone(reading.humidity)
+        self.assertIsNone(reading.wind_direction)
 
     def test_registry_contract(self) -> None:
         spec = PROTOCOL_REGISTRY["204"]

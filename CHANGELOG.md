@@ -2,6 +2,22 @@
 
 All notable changes to `ha_signalduino` are documented here.
 
+## Unreleased
+
+### Added
+
+- Experimental Fine Offset WH24 / WH65A/B Protocol 204 reception over byte-aligned `MN` packets on a dedicated 868.35 MHz CC1101 gateway.
+- Protocol-204 CRC validation, stable station identity, and Home Assistant weather entities for temperature, humidity, wind, gust, rainfall, UV index, illuminance, and battery state.
+
+### Changed
+
+- The 868.35 MHz ESPHome example now uses CC1101 packet/FIFO reception with a 20-byte `B20` packet width and emits protocol-neutral `MN` events.
+
+### Notes
+
+- Protocol 204 remains disabled by default until real-hardware capture validation is complete.
+- FHEM names, rooms, groups, and UI-only attributes are not imported; approve the learned station and configure Home Assistant metadata explicitly.
+
 ## 0.2.1 — 2026-12-26
 
 ### Changed

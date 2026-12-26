@@ -152,7 +152,7 @@ The registry also drives protocol whitelist labels, encoding-to-role mappings, U
 
 Runtime reception tries registered specs in priority order and stops at the first protocol that produces frames. Protocol 0 remains an opt-in compatibility fallback outside the declarative engine.
 
-Protocol-specific identity hooks live in `protocol_hooks.py`. Weather reading models and payload decoders live in `weather0_1.py` and `weather0_4.py`. The optional protocol-0 fallback is isolated in `protocol_fallback.py`; these modules are not a shared compatibility layer and return canonical `DecodedFrame` or payload models directly.
+Protocol-specific identity hooks live in `protocol_hooks.py`. Weather reading models and payload decoders live in `weather0_1.py`, `weather0_4.py`, and `weather_wh65.py`. The latter owns the byte-aligned `MN` payload and CRC behavior for protocol 204. The optional protocol-0 fallback is isolated in `protocol_fallback.py`; these modules are not a shared compatibility layer and return canonical `DecodedFrame` or payload models directly.
 
 The historical collector is removed. Production protocol behavior belongs in the registry, hook, weather, or fallback module that owns it; production imports are package-relative. Test-only timing helpers belong in `tests/helpers.py`.
 

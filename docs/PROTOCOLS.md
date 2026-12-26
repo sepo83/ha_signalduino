@@ -287,7 +287,7 @@ Byte 0 must be `0x24`, byte 1 is the sensor ID, and byte 15 is CRC-8 with polyno
 
 For `WH24_65B`, the payload supplies temperature, humidity, battery, wind direction, average wind, gust, rain counter, UV index, and light. FHEM scaling is preserved: wind × 0.06375 m/s, gust × 0.51 m/s, and rain × 0.254 mm. Stable identity is `P204#<sensor-id>` and excludes measurements.
 
-Approved devices receive temperature, humidity, battery, wind direction, wind speed, gust, rainfall, UV index, and illuminance sensors. Invalid family, length, or CRC values are rejected; sentinel values become unavailable.
+Approved devices receive temperature, humidity, battery, wind direction, wind speed, gust, rainfall, UV index, and illuminance sensors. Invalid family, length, or CRC values are rejected; sentinel values become unavailable. Humidity above 100 percent and wind directions above 359 degrees are also unavailable.
 
 ## Weather 0.1 RFFHEM behavior
 
