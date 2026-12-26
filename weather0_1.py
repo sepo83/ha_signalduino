@@ -58,36 +58,11 @@ def decode_weather0_1_payload(bits: str) -> Weather0_1Reading | None:
         )
 
     if len(nibbles) == 10:
-        sensor_id = (nibbles[0] << 4) | nibbles[1]
-        raw_temperature = (nibbles[3] << 8) | (nibbles[4] << 4) | nibbles[5]
-        raw_temperature &= 0x7FF
-        if nibbles[3] & 0x8:
-            raw_temperature = raw_temperature - 0x800
-        temperature = raw_temperature / 10
-        if not -30 <= temperature <= 60:
-            return None
-        return Weather0_1Reading(
-            sensor_id=sensor_id,
-            channel=0,
-            temperature=temperature,
-            humidity=None,
-            battery_ok=bool(nibbles[2] & 0x8),
-            manual_mode=bool((nibbles[2] & 0x4) >> 2),
-            model="AURIOL",
-        )
-
-    return None
-
-
-def _mebus_crc_ok(nibbles: list[int]) -> bool:
-    """Return whether the CUL_TCM97001 Mebus checksum matches."""
-    expected = (sum(nibbles[1:7]) - 1) & 0xF
-    return nibbles[0] == expected
 
 
 @dataclass(frozen=True)
 class Weather0_1Reading:
-    """Values decoded from a CUL_TCM97001-compatible protocol 0.1 frame."""
+    """Values decoded from a Mebus/Auriol-style protocol 0.1 payload."""
 
     sensor_id: int
     channel: int
@@ -95,4 +70,3 @@ class Weather0_1Reading:
     humidity: int | None
     battery_ok: bool
     manual_mode: bool
-    model: str
