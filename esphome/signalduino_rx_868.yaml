@@ -64,7 +64,7 @@ cc1101:
   packet_length: 20
   crc_enable: false
   whitening: false
-  gdo0_pin: GPIO17
+  gdo0_pin: GPIO16
   on_packet:
     then:
       - logger.log:

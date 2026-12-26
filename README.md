@@ -68,16 +68,20 @@ Image source: [Studiopieters — CC1101 868 MHz SPI RF Module: Complete Guide](h
 
 The supplied `esp32dev` configurations use this wiring:
 
-| CC1101 pin | ESP32 pin | Purpose |
-| --- | --- | --- |
-| VCC | 3.3 V | Power supply |
-| GND | GND | Common ground |
-| SCK | GPIO18 | SPI clock |
-| MISO / SO | GPIO19 | SPI data from CC1101 |
-| MOSI / SI | GPIO23 | SPI data to CC1101 |
-| CSN | GPIO5 | SPI chip select |
-| GDO0 | GPIO16 for 433 TX; GPIO17 for 868 RX | 433 transmit / 868 FIFO packet interrupt |
-| GDO2 | GPIO17 for 433 RX | 433 asynchronous receive data |
+| CC1101 pin | 433.92 MHz example | 868.35 MHz example | Notes |
+| --- | --- | --- | --- |
+| VCC | 3.3 V | 3.3 V | Power supply |
+| GND | GND | GND | Common ground |
+| SCK | GPIO18 | GPIO18 | SPI clock |
+| MISO / SO | GPIO19 | GPIO19 | SPI data from CC1101 |
+| MOSI / SI | GPIO23 | GPIO23 | SPI data to CC1101 |
+| CSN | GPIO5 | GPIO5 | SPI chip select |
+| GDO0 | GPIO16 | GPIO16 | On 433 MHz this is the TX output; on 868 MHz this is the packet/FIFO interrupt |
+| GDO2 | GPIO17 | Not connected | On 433 MHz this is the asynchronous RX data input |
+
+GDO0 is intentionally wired to **GPIO16 in both examples**. For the 868 MHz example, connect **CC1101 GDO0 to ESP32 GPIO16** and leave GDO2 unconnected. Never connect GDO2 as an alternative for the 868 packet-mode interrupt. The 433 MHz example uses GDO0 on GPIO16 for TX and GDO2 on GPIO17 for RX.
+
+The packet receiver could use another interrupt-capable GPIO, but `gdo0_pin` and the physical wiring must always be changed together.
 
 Power the CC1101 with **3.3 V only** and do not connect 5 V logic signals to it. Board labels such as D5 or D8 are not consistent across ESP32 boards, so verify the actual GPIO number against your board revision.
 

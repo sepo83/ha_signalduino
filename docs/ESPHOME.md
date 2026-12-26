@@ -36,18 +36,22 @@ A typical 8-pin CC1101 868 MHz module can look like this (image hosted by the or
 
 Image source and detailed pin reference: [Studiopieters — CC1101 868 MHz SPI RF Module: Pinout, ESP32 Wiring, Code](https://www.studiopieters.nl/cc1101-868mhz-spi-rf-module-complete-guide/). Header labels and GDO assignments vary between module revisions; compare the physical silkscreen with your module datasheet before wiring.
 
-The supplied configurations use these GPIOs:
+The supplied configurations use these GPIOs. Do not mix the 433 MHz and 868 MHz GDO wiring:
 
-| CC1101 signal | ESP32 GPIO | Purpose |
-| --- | --- | --- |
-| SCK | GPIO18 | SPI clock on both examples |
-| MOSI / SI | GPIO23 | SPI data to CC1101 |
-| MISO / SO | GPIO19 | SPI data from CC1101 |
-| CSN | GPIO5 | SPI chip select |
-| GDO0 | GPIO16 for 433 TX; GPIO17 for 868 RX | 433 async transmit / 868 FIFO packet interrupt |
-| GDO2 | GPIO17 for 433 RX | 433 `remote_receiver` input |
-| VCC | 3.3 V | power |
-| GND | GND | common ground |
+| CC1101 signal | 433.92 MHz example | 868.35 MHz example | Purpose |
+| --- | --- | --- | --- |
+| SCK | GPIO18 | GPIO18 | SPI clock |
+| MOSI / SI | GPIO23 | GPIO23 | SPI data to CC1101 |
+| MISO / SO | GPIO19 | GPIO19 | SPI data from CC1101 |
+| CSN | GPIO5 | GPIO5 | SPI chip select |
+| GDO0 | GPIO16 | GPIO16 | 433 MHz TX output; 868 MHz packet/FIFO interrupt |
+| GDO2 | GPIO17 | Not connected | 433 MHz asynchronous RX input; unused in packet mode |
+| VCC | 3.3 V | 3.3 V | Power |
+| GND | GND | GND | Common ground |
+
+For `signalduino_rx_868.yaml`, wire **CC1101 GDO0 to ESP32 GPIO16** and leave GDO2 unconnected. For `signalduino_rx_433.yaml`, wire **GDO0 to GPIO16 for TX** and **GDO2 to GPIO17 for RX**. This keeps GDO0 on GPIO16 in both examples while retaining the additional GDO2 receive input needed by the 433 MHz asynchronous receiver.
+
+The packet receiver could use another interrupt-capable GPIO, but `gdo0_pin` and the physical wiring must always be changed together.
 
 GPIO5 is a classic ESP32 strapping pin. If the board does not boot reliably with the module attached, inspect the CSN wiring and boot pin level before changing software.
 
