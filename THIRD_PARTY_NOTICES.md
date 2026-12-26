@@ -25,3 +25,7 @@ The relevant SIGNALduino source identifies itself as GPL-3.0-or-later. See <http
 ## Other runtime dependencies
 
 The integration and example firmware also use Home Assistant, ESPHome, ESP-IDF, and their dependencies. Those projects and components remain under their respective licenses and are not relicensed by this repository. Generated ESPHome build artifacts are excluded from this repository's source distribution.
+
+## Project branding
+
+The SVG graphics in `assets/` and PNG integration-brand graphics in `brand/` are original to this project and are licensed with the project under GPL-3.0-or-later. They use general house and radio-wave motifs in Home Assistant-inspired colors, but they are not official Home Assistant or SIGNALduino logos and do not indicate endorsement.

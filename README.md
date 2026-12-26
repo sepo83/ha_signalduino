@@ -1,5 +1,7 @@
 # SignalDuino for Home Assistant
 
+![ha_signalduino](assets/logo.svg)
+
 `ha_signalduino` is a custom Home Assistant integration for receiving 433.92 MHz ASK/OOK and dedicated 868.35 MHz 2-FSK radio messages through an ESP32 and CC1101 running ESPHome.
 
 The 433.92 MHz gateway groups raw pulse timings into `MS` messages. The dedicated 868.35 MHz gateway emits byte-aligned `MN` packets from the CC1101 FIFO. Home Assistant routes each format by gateway, decodes registered protocols, and exposes only explicitly approved senders as devices and entities.
