@@ -69,8 +69,18 @@ cc1101:
     then:
       - logger.log:
           level: DEBUG
-          format: "SignalDuino packet: %u bytes"
-          args: [x.size()]
+          format: "SignalDuino: %s"
+          args:
+            - !lambda |-
+                static const char HEX[] = "0123456789ABCDEF";
+                static std::string log_message;
+                log_message = "MN;D=";
+                for (const uint8_t byte : x) {
+                  log_message.push_back(HEX[byte >> 4]);
+                  log_message.push_back(HEX[byte & 0x0F]);
+                }
+                log_message += ";";
+                return log_message.c_str();
       - homeassistant.event:
           event: esphome.signalduino_ms
           data:

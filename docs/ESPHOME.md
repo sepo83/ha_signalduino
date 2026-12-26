@@ -129,7 +129,7 @@ gateway_frequency_hz: ${signalduino_frequency_hz}
 
 Home Assistant requires all four fields for complete routing and metadata validation. `source_id` must exactly match the config entry. A frequency mismatch is diagnosed but processing continues with the config-entry frequency.
 
-The message payload currently begins with `MS`. `MU` and `MC` are modelled in Python but are not accepted by the active reception pipeline.
+The message payload currently begins with `MS`. The 433 MHz pulse formatter emits the `MS` message payload. The dedicated 868 MHz packet receiver emits `MN`, containing already aligned hexadecimal FIFO bytes. `MU` and `MC` are modelled in Python but are not accepted by the active reception pipeline.
 
 ## `signalduino_ms` formatter
 
@@ -170,7 +170,7 @@ idle: 10ms
 
 Raw receiver dumps are not enabled by default because they expose complete RF captures. Add `dump: raw` and lower log levels only temporarily during controlled local commissioning, then remove the diagnostic setting before normal operation.
 
-Formatted `SignalDuino: MS;...` messages are emitted by the `signalduino_ms.on_message` action at `DEBUG` level. Set the ESPHome logger to `DEBUG` to inspect the serialized parser input; restore `INFO` afterward because the full frame can contain stable sender addresses and command bits.
+Formatted `SignalDuino: MS;...` and `SignalDuino: MN;D=...;` messages are emitted at `DEBUG` level by the 433 MHz formatter and 868 MHz packet action respectively. Set the ESPHome logger to `DEBUG` to inspect the serialized parser input; restore `INFO` afterward because the full frame can contain stable sender addresses and command bits.
 
 These values are a starting point, not universal protocol guarantees:
 
