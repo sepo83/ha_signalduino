@@ -48,7 +48,7 @@ Use the specialized documents when changing a specific area:
 
 Follow [PROTOCOLS.md](PROTOCOLS.md). In short:
 
-1. preserve a real or reference `MS` capture;
+1. preserve a real or reference `MS` or `MN` capture;
 2. define a `ProtocolSpec` in the registry;
 3. add a stable identity hook;
 4. add payload, filter, or post-demodulation hooks only when necessary;
@@ -63,7 +63,7 @@ Do not move RFFHEM timing behavior into the ESPHome component. Do not add anothe
 Run the complete Python test suite from the integration root:
 
 ```sh
-python -m unittest discover -s tests -p 'test_*.py'
+python -m unittest discover -s tests -t . -p 'test_*.py'
 ```
 
 Run an affected module while iterating, then always run the complete suite:
@@ -157,7 +157,7 @@ When behavior, architecture, protocol boundaries, or test commands change:
 5. update `ROADMAP.md` if status or scope changed;
 6. keep `README.md` user-focused rather than duplicating internal details.
 
-Phase 9 is a distinct review workflow. Findings must first be collected in a new review record; the archived [`FINAL_REVIEW.md`](archive/FINAL_REVIEW.md) is historical evidence and must not be overwritten for unrelated future work.
+Review findings must be collected in a new review record; the archived [`FINAL_REVIEW.md`](archive/FINAL_REVIEW.md) is historical evidence and must not be overwritten for unrelated future work.
 
 ## Review workflows
 
@@ -200,4 +200,4 @@ Prefer a delta review for routine work and a full review at final acceptance. Wh
 
 ## Current validation status
 
-The current Python baseline is 148 passing tests after the Fine Offset WH24/WH65 protocol-204 implementation and live-capture regression. The 433.92 MHz and 868.35 MHz ESPHome configurations have both passed `esphome config` validation with temporary secrets. Firmware compile status and any host C++ fixture-runner limitations must be recorded explicitly rather than inferred from configuration validation.
+The current Python baseline is 148 passing tests after the Fine Offset WH24/WH65 protocol-204 implementation and live-capture regression. The 433.92 MHz and 868.35 MHz ESPHome configurations have both passed `esphome config` validation with temporary secrets. The 868.35 MHz firmware has also passed a full `esphome compile`. Host C++ fixture-runner limitations must still be recorded separately.

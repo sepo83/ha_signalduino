@@ -1,87 +1,37 @@
 # Roadmap
 
-This roadmap is the current status and future-work source of truth. Completed refactoring details and review evidence remain available in [`archive/FINAL_REVIEW.md`](archive/FINAL_REVIEW.md).
+This document tracks the current release state and deferred work. Historical review evidence remains in [`archive/FINAL_REVIEW.md`](archive/FINAL_REVIEW.md).
 
 ## Current position
 
-The integration has completed the core refactoring work:
+The integration currently provides:
 
-- typed configuration, runtime, and current-schema validation models;
-- a shared Python message parser and explicit ESPHome event metadata;
-- a protocol registry and generic pulse demodulation engine;
-- migration of the existing ITv1, FreeTec 32.1, Protocol 41, Weather 0.1, and Weather 0.4 decoders;
-- a receiver pipeline separated from protocol-specific payload and entity logic;
-- gateway-scoped learning, diagnostics, deduplication, and sender devices;
-- Home Assistant gateway service devices and platform-specific entity modules;
-- 433.92 MHz and 868.35 MHz ESPHome examples;
-- isolated multi-gateway behavior and optional future cross-gateway-correlation design.
-- protocol hooks and payload decoders separated from the removed historical `itv1.py` collector.
-- Fine Offset WH24 / WH65A/B protocol 204 with byte-aligned 868.35 MHz `MN` reception, CRC validation, stable identity, and nine weather entities.
+- version-2 gateway configuration and strict current-schema persistence;
+- typed `MS`, `MU`, `MC`, and byte-aligned `MN` messages;
+- a registry-backed protocol engine and stable sender identities;
+- receiver routing, learning, approval, diagnostics, and per-gateway deduplication;
+- event and weather entities with gateway-scoped Home Assistant devices;
+- separate 433.92 MHz ASK/OOK and 868.35 MHz 2-FSK ESPHome examples;
+- Weather 0.1 RFFHEM framing and Fine Offset WH24/WH65 protocol 204.
 
-The current Python baseline is **148 passing tests**.
+The current validation baseline is **148 passing Python tests**. Both ESPHome examples pass configuration validation, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
 
-## Phase summary
+## Completed milestones
 
-| Phase | Status | Result |
+| Milestone | Status | Result |
 | --- | --- | --- |
-| 0 — Baseline | Done | Live regressions, current schemas, and legacy behavior inventoried. |
-| 1 — Models, runtime, migration | Done | Typed models, `runtime_data`, the original options-v2 milestone, and scoped device identity. Later Phase 11 cleanup replaced migration compatibility with current-schema validation. |
-| 2 — Parser and ESPHome boundary | Implementation complete; C++ fixture runner pending | Shared parser, event metadata, typed errors, serial fixtures, and refactored C++ formatter. |
-| 3 — Registry and engine | Done | Declarative registry, generic demodulation, priorities, and ambiguity output. |
-| 4 — Existing protocols | Done | All five existing protocol families use the registry and generic engine. |
-| 5 — Receive, learn, device processing | Implementation complete | Protocol-neutral orchestration, learning state, deduplication, payload dispatch, and independent tests. |
-| 6 — Home Assistant adaptation | Done | Service gateway, separated entities, scoped devices, diagnostics, translations, and robust reload behavior. |
-| 7 — Multi-gateway and 868 MHz | Done | Frequency/capability data, complete 433/868 examples, isolated state, and future-correlation design. |
-| 8 — Documentation and maintainability | Done | English user and technical documentation is complete. |
-| 9 — Final review | Done | All FR-001 through FR-011 findings are resolved; Python and both ESPHome configurations passed final validation. |
-| 10 — Remove historical `itv1.py` collector | Done | Hooks, weather payloads, and protocol-0 fallback now use dedicated modules; legacy collector and frame confirmer are removed. |
-| 11 — Legacy and import cleanup | Done | Dead constants, import fallbacks, runtime aliases, legacy persistence paths, and noncanonical identity handling are removed; documentation now states the fresh-install boundary. |
-| 12 — Phase 10/11 delta review | Done | Reviewed baseline `2bb55c03e438021289037a62048ed96860945901`; FR-012 through FR-014 are resolved and 123 Python tests pass. |
-| 13 — Weather 0.1 RFFHEM takeover | Implementation complete; release hardening pending | Exact 0.1 timing, CUL framing, model branches, Mebus CRC, model-aware identity, receiver/lifecycle coverage, and user-impacting relearning documentation. |
-| 14 — Fine Offset WH24 / WH65 protocol 204 | Done | Hardware-validated 868.35 MHz CC1101 FIFO reception, `MN` capture hook, CRC/payload decoding, stable identity, nine weather entities, automated lifecycle coverage, a real 20-byte station capture, successful firmware compilation, and default enablement. |
-
-The completed phase record and separately scheduled future milestones are maintained in this roadmap; `archive/FINAL_REVIEW.md` preserves the release audit trail.
-
-## Immediate milestones
-
-### Completed Phase 9 review
-
-Final review evidence:
-
-- 120 Python tests pass;
-- 433.92 MHz and 868.35 MHz ESPHome configurations pass validation;
-- all FR-001 through FR-011 findings are resolved;
-- remaining bounded risks are documented in the final review and deferred-work sections.
-
-### Release consistency
-
-Verified at closure:
-
-- all user and technical guidance in `README.md` and the English documents under `docs/` is current;
-- the finalized architecture, schema boundary, and validation state are documented without relying on a separate phase plan;
-- the optional host C++ fixture-runner work and other deferred limitations are explicit;
-- local Markdown link and terminology checks are rerun.
-
-### Final validation and acceptance
-
-The final review must be conducted as an ordered process:
-
-1. inspect architecture, data flow, compatibility, migrations, runtime, and ESPHome as one system — complete;
-2. record all findings in a new review record; the archived [`archive/FINAL_REVIEW.md`](archive/FINAL_REVIEW.md) remains historical evidence — complete;
-3. prioritize and confirm the remediation plan — complete;
-4. fix each confirmed finding independently with regression coverage — complete;
-5. run final Python and available ESPHome validation — complete;
-6. record accepted or deferred risks and the release decision — complete.
-
-Phase 9 is complete. Phase 10 removed the historical collector, and no runtime references to it remain. Phase 11 is complete: the code and documentation now target the current canonical schema without legacy persistence or registry compatibility. Phase 12 is complete: the bounded delta review resolved FR-012 through FR-014. Phase 14 implemented and hardware-validated protocol 204; it is now stable and enabled by default while frequency priority keeps 868.35 MHz gateways focused on their packet receiver. Further work proceeds only through separately scheduled milestones from the deferred list.
+| Core architecture and Home Assistant adaptation | Done | Registry/engine, protocol-neutral reception, learning, approval, entities, diagnostics, persistence, and reload/removal coverage. |
+| Multi-gateway and frequency isolation | Done | Independent source IDs, frequencies, runtime state, and sender device identifiers. |
+| Weather 0.1 RFFHEM takeover | Done | Reference timing, CUL framing, model branches, Mebus CRC, model-aware identity, and relearning documentation. |
+| Fine Offset WH24 / WH65 protocol 204 | Done | Hardware-validated 868.35 MHz `MN` reception, CRC payload decoding, nine weather entities, stable identity, and default enablement. |
 
 ## Fresh-install persistence boundary
 
-From Phase 10 onward, the supported deployment target is a fresh installation. Config entry version 2 and complete schema-versioned options are mandatory. Unsupported versions, incomplete pending or approved device records, old sender keys, and unscoped registry identifiers are not migrated. Users of an earlier persisted installation must recreate the entry and relearn/approve senders. No compatibility shim is retained for those installations.
+The integration accepts config-entry version 2 and complete schema-versioned options only. Older versions, incomplete sender records, legacy keys, and unscoped registry identifiers are rejected rather than normalized. Unsupported installations must recreate the config entry and relearn/approve senders.
 
 ## Explicitly deferred work
 
-These items are not part of the completed core refactor unless separately scheduled and accepted.
+These items are not part of the current completed feature set unless separately scheduled and accepted.
 
 ### Shared C++ fixture runner
 
@@ -115,7 +65,7 @@ A future TX milestone requires:
 
 ### Additional message formats
 
-`MU` and `MC` are typed and parsed, but the active receiver accepts `MS` only. Enabling either requires concrete wire semantics, protocol/engine support, fixtures, and error/dispatch tests.
+`MU` and `MC` are typed and parsed, but the active receiver accepts `MS` and `MN`. Enabling `MU` or `MC` requires concrete wire semantics, protocol/engine support, fixtures, and error/dispatch tests.
 
 ### Arbitrary protocol entity generation
 
@@ -169,8 +119,8 @@ All new milestones should preserve these rules:
 
 When a milestone changes:
 
-1. update the corresponding roadmap phase or deferred item;
+1. update the corresponding milestone or deferred item;
 2. update the relevant architecture, protocol, ESPHome, multi-gateway, or testing document;
 3. run the complete Python suite and applicable ESPHome validation;
-4. record release findings and final acceptance in a review record; preserve completed records under `docs/archive/`.
+4. record release findings and final acceptance in a review record under `docs/archive/`;
 5. do not mark work complete based only on code presence; verify acceptance criteria and known limitations.

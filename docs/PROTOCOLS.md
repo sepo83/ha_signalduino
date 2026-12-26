@@ -59,7 +59,7 @@ Other `ProtocolSpec` fields preserve RFFHEM information but are not yet interpre
 
 Collect at least:
 
-- one real positive `MS` capture;
+- one real positive `MS` or `MN` capture;
 - at least one negative or near-miss capture;
 - the expected raw bit string;
 - the expected stable address and command;
@@ -299,7 +299,7 @@ Canonical identity includes model and source ID, for example `P0.1#Mebus:9B`. Ch
 
 ## Complete protocol addition checklist
 
-1. Save the original `MS` capture in a fixture or dedicated test.
+1. Save the original `MS` or `MN` capture in a fixture or dedicated test.
 2. Document protocol ID, source definition, clock, patterns, sync, lengths, and frequency.
 3. Add the identity hook in a focused protocol module or existing compatible module.
 4. Add the `ProtocolSpec` to `PROTOCOL_REGISTRY`.

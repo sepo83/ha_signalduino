@@ -4,7 +4,7 @@ This document describes the validation layers for `ha_signalduino`, how to run t
 
 ## Test philosophy
 
-Keep every refactoring step runnable and preserve known live captures. Changes should be covered by the narrowest useful test first and then validated with the complete suite.
+Keep each change set runnable and preserve known live captures. Changes should be covered by the narrowest useful test first and then validated with the complete suite.
 
 For protocol changes, test the data path separately:
 
