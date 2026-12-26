@@ -50,6 +50,12 @@
         "name": "Battery",
         "state": {"ok": "OK", "low": "Low"}
       },
+      "weather_wind_direction": {"name": "Wind direction"},
+      "weather_wind_speed": {"name": "Wind speed"},
+      "weather_gust_speed": {"name": "Wind gust"},
+      "weather_rainfall": {"name": "Rainfall"},
+      "weather_uv_index": {"name": "UV index"},
+      "weather_illuminance": {"name": "Illuminance"},
       "rf_quality": {"name": "RF signal quality"},
       "rf_status": {
         "name": "RF receive status",

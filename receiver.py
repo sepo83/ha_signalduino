@@ -30,7 +30,7 @@ FrameDestination = Literal["payload", "payload_invalid", "event"]
 
 def decode_registered_message(message: SignalDuinoMessage) -> tuple[DecodedFrame, ...]:
     """Decode a parsed message in explicit registry priority order."""
-    if message.message_type is not MessageType.MS:
+    if message.message_type not in (MessageType.MS, MessageType.MN):
         return ()
 
     for spec in decoder_specs(message.gateway_frequency_hz):
@@ -39,6 +39,9 @@ def decode_registered_message(message: SignalDuinoMessage) -> tuple[DecodedFrame
         frames = decode_protocol_frames(spec, message)
         if frames:
             return tuple(frames)
+
+    if message.message_type is not MessageType.MS:
+        return ()
 
     # Protocol 0 intentionally remains an opt-in compatibility fallback. It is
     # not part of the declarative engine and is still filtered by the whitelist
@@ -92,7 +95,7 @@ def receive_signalduino_event(
         return None
 
     message = parse_signalduino_event_strict(data)
-    if message.message_type is not MessageType.MS:
+    if message.message_type not in (MessageType.MS, MessageType.MN):
         raise UnsupportedMessageTypeError(
             f"Unsupported SignalDuino message type: {message.message_type.value}"
         )

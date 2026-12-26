@@ -44,6 +44,7 @@ The generic engine currently supports:
 - `reconstruct_bit`;
 - optional `frame_filter`;
 - optional `post_demodulation`;
+- optional `capture_decoder`;
 - optional `device_identity`;
 - per-spec frame deduplication;
 - overflow rejection through spec metadata.
@@ -191,7 +192,9 @@ If both `CP` and `clockabs` exist, the engine resolves the actual clock from the
 
 ### Hooks
 
-`frame_filter(spec, message)` runs before pattern demodulation. Use it for a protocol-specific precondition that is not represented by normal timing metadata. Return false to reject the message.
+`capture_decoder(spec, message)` handles formats whose bytes are already synchronized by hardware, such as CC1101 FIFO packets. It returns one or more bit strings into the common length, identity, and payload pipeline and can consume `MN` as well as `MS`.
+
+`frame_filter(spec, message)` runs before pattern or capture decoding. Use it for a protocol-specific precondition that is not represented by normal timing metadata. Return false to reject the message.
 
 ```python
 def example_filter(spec, message) -> bool:
@@ -273,6 +276,18 @@ When a decoder supplies a new event role, implement and register the entity beha
 ## Translation considerations
 
 English protocol names live in `PROTOCOL_REGISTRY`. The current protocol UI also has explicit German display mappings in `protocols.py`. Update localized mappings and translation-related tests when adding a user-visible protocol label or entity role.
+
+## Protocol 204 / Fine Offset WH65B
+
+Protocol 204 reproduces the RFFHEM `SD_WS_204` FSK path. It is intentionally disabled by default and prioritized for 868.35 MHz gateways.
+
+The original radio definition uses 2-FSK at approximately 868.3/868.35 MHz, 17,257.69 baud, sync `0x2DD4`, and CC1101 FIFO mode (`B20`) rather than pulse-pair `MS` reception. Home Assistant receives `MN;D=<hex>` after hardware sync. The capture decoder accepts the 16-byte base payload plus an optional 17th sum byte and ignores trailing FIFO padding.
+
+Byte 0 must be `0x24`, byte 1 is the sensor ID, and byte 15 is CRC-8 with polynomial `0x31` over bytes 0–14. The optional sum byte is tolerated like the source RFFHEM implementation.
+
+For `WH24_65B`, the payload supplies temperature, humidity, battery, wind direction, average wind, gust, rain counter, UV index, and light. FHEM scaling is preserved: wind × 0.06375 m/s, gust × 0.51 m/s, and rain × 0.254 mm. Stable identity is `P204#<sensor-id>` and excludes measurements.
+
+Approved devices receive temperature, humidity, battery, wind direction, wind speed, gust, rainfall, UV index, and illuminance sensors. Invalid family, length, or CRC values are rejected; sentinel values become unavailable.
 
 ## Weather 0.1 RFFHEM behavior
 

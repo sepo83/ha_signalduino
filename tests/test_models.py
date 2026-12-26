@@ -57,6 +57,7 @@ class SignalDuinoModelTests(unittest.TestCase):
         self.assertEqual(MessageType.MS.value, "MS")
         self.assertEqual(MessageType.MU.value, "MU")
         self.assertEqual(MessageType.MC.value, "MC")
+        self.assertEqual(MessageType.MN.value, "MN")
 
         message = SignalDuinoMessage(
             message_type=MessageType.MS,

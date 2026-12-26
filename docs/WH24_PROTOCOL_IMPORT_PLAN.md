@@ -21,7 +21,15 @@ The implementation must follow the existing registry, decoder-engine, learning, 
 - Treat the supplied FHEM definition as context, not as an RF capture or proof of the exact current payload.
 - Update current architecture and status documentation after validated implementation.
 
+## Implementation progress legend
+
+- ✅ Completed and verified in the current worktree
+- 🟡 Implemented but still needs focused/end-to-end validation
+- ⏳ Not started or blocked
+
 ## Phase 1 — Establish the exact protocol contract
+
+**Status:** ✅ Completed from authoritative RFFHEM sources and the linked forum/PR history; a live user gateway capture is still desirable for later hardware validation.
 
 1. Locate the authoritative SIGNALduino/RFFHEM definition for protocol `204`, including:
    - protocol ID and preamble;
@@ -39,9 +47,9 @@ The implementation must follow the existing registry, decoder-engine, learning, 
    - any wind, rain, gust, pressure, light, UV, or other fields transmitted by this model;
    - checksum or CRC algorithm;
    - invalid and sentinel values.
-3. Obtain at least one real `MS` capture from the user's 868 MHz gateway.
+3. Obtain at least one real `MN` capture from the user's 868 MHz gateway.
 4. Decode that capture manually or with the reference implementation and record:
-   - original pulse patterns and `D` sequence;
+   - original FIFO hex bytes and trailing padding;
    - expected normalized bits;
    - expected station identity;
    - expected values for every supported reading;
@@ -51,6 +59,8 @@ The implementation must follow the existing registry, decoder-engine, learning, 
 **Exit criterion:** a written protocol definition and a trusted real capture agree on timing, bit layout, identity, CRC, and payload fields.
 
 ## Phase 2 — Determine engine requirements
+
+**Status:** ✅ Completed. Protocol 204 is an `MN` FIFO packet and is not representable as the existing pair-based `MS` protocol. A reusable capture hook was added for protocol formats that already contain decoded bytes.
 
 1. Verify whether protocol 204 is representable by the current pair-based `MS` engine.
 2. Identify missing declarative behavior before changing shared code, especially:
@@ -67,6 +77,8 @@ The implementation must follow the existing registry, decoder-engine, learning, 
 **Exit criterion:** the smallest valid integration point is identified without duplicating the decoder pipeline.
 
 ## Phase 3 — Implement protocol definition and decoder
+
+**Status:** ✅ Implemented and focused-verified. Registry, protocol-local CRC/payload decoder, stable ID, FHEM `WH24_65B` scaling, and `MN` capture hook exist. Protocol 204 is disabled by default and validated with 16/17-byte plus padded `B20` FIFO captures.
 
 1. Add a dedicated protocol module containing:
    - a typed reading model;
@@ -92,6 +104,8 @@ The implementation must follow the existing registry, decoder-engine, learning, 
 
 ## Phase 4 — Home Assistant payload and entities
 
+**Status:** ✅ Implemented and focused-verified. Protocol-204 readings use the existing weather sensor path; nine entities are created, translations exist, and the Home Assistant lifecycle test passes.
+
 1. Extend the weather payload typing in `entities/weather.py` to recognize the new reading type.
 2. Extend `sensor.py` so approved protocol-204 devices create entities for every supported measurement.
 3. Use existing Home Assistant device classes and units where available, including appropriate state classes.
@@ -102,6 +116,8 @@ The implementation must follow the existing registry, decoder-engine, learning, 
 **Exit criterion:** an approved decoded station produces correctly typed Home Assistant sensors and updates them from runtime payloads.
 
 ## Phase 5 — Learning, approval, and lifecycle coverage
+
+**Status:** 🟡 Partial. Registry, roles, 868 MHz priority, persisted raw-bit restoration, sensor creation, and listener cleanup are verified. Explicit approval, reload, removal, and multi-gateway lifecycle tests remain.
 
 1. Verify protocol 204 appears in the whitelist UI and is ordered as an 868 MHz protocol.
 2. Test discovery during an active learning window.
@@ -116,9 +132,11 @@ The implementation must follow the existing registry, decoder-engine, learning, 
 
 ## Phase 6 — Regression and negative tests
 
+**Status:** 🟡 Partial and growing. Reference payload, 16/17-byte forms, `B20` padding, CRC rejection, stable identity, parser, registry, receiver, and entity/lifecycle regressions pass. Invalid-range, changed-identity, overlap, and full approval/removal cases remain.
+
 Add focused tests for:
 
-- exact real `MS` capture decoding;
+- exact real `MN` capture decoding;
 - protocol ID, encoding, stable address, command, and raw bits;
 - every decoded payload field and expected units;
 - checksum/CRC rejection;
@@ -138,6 +156,8 @@ Add focused tests for:
 
 ## Phase 7 — Documentation and status
 
+**Status:** 🟡 In progress. The protocol contract, architecture, message format, ESPHome mode, roadmap, README, and changelog are being aligned. Final consistency review remains.
+
 After implementation and validation, update:
 
 - `docs/PROTOCOLS.md` with protocol 204 timing, payload, identity, and limitations;
@@ -150,6 +170,8 @@ After implementation and validation, update:
 Document the relearning and approval requirement: the FHEM device definition and UI attributes are not migrated automatically.
 
 ## Phase 8 — Validation
+
+**Status:** ✅ Python and 868 ESPHome configuration validation completed. All **141 Python tests** pass. `signalduino_rx_868.yaml` passes `esphome config` with the final 20-byte `B20` packet width and temporary test secrets, which were removed. Remaining: final optional firmware compile, documentation consistency, and `git diff --check`.
 
 Run in this order after all writes are confirmed:
 
@@ -167,11 +189,16 @@ python -m unittest discover -s tests -p 'test_*.py'
 
 ESPHome `config` validation is required only if the 868 MHz example or the message contract is changed. The expected WH24 work is protocol-local Home Assistant work and should not require firmware changes.
 
-## Inputs still needed from the user
+## Verified pre-implementation findings
 
-- one or more current raw `MS` captures from the WH24 station, preferably from the Home Assistant/ESPHome event or FHEM logs;
-- the model's currently known readings for at least one capture;
-- confirmation whether the station is a full `WH24`/`WH65` console or only a temperature/humidity outdoor sensor model;
-- clarification on whether all measurements are expected immediately or only the fields available in the confirmed 204 payload.
+- The FHEM forum post `msg=1212517` confirms that the original contributor added 2-FSK support around Ralf9's protocol-204 WH24/WH25 path and subsequently contributed protocol 211 for WH31.
+- `SD_WS_204` is the exact RFFHEM protocol name/model path. Protocol `204` is a real SIGNALduino protocol, with `W204#` dispatch to `SD_WS`, `match '^24.*'`, sync `2DD4`, 2-FSK, 17,257.69 baud, and CC1101 FIFO mode.
+- The original radio configuration is `WH24_WH25__B20_N1_17241`. The 868 MHz ESPHome example therefore must use CC1101 packet/FIFO mode and emit the established `MN;D=<hex>` wire format, not the `MS` pulse-pair formatter.
+- Protocol 204 accepts a 16-byte packet and optionally a 17th checksum/sum byte. Byte 0 is `0x24`, byte 1 is the sensor ID, byte 15 is the CRC-8 byte, and the optional byte 16 is a simple 8-bit sum. The original Ralf9 code validates CRC but only logs a mismatch in the optional sum.
+- The original 14_SD_WS decoder assigns the name `SD_WS_204` and extracts temperature, humidity, battery, wind direction, raw wind, gust, rain counter, UV index, and light value.
+- With `attr ... model WH24_65B`, the FHEM code deliberately selects the WH65B interpretation: wind raw is multiplied by `0.06375`, gust by `0.51`, and rain counter by `0.254`.
+- The battery bit interpretation must follow the original 204 decoder: bit 28 equals 1 means battery OK.
 
-Until the raw capture is available, implementation should not begin because pulse timing, bit layout, checksum, station identity, and exact sensor support cannot be verified safely.
+## Current implementation status
+
+Protocol 204 is implemented end-to-end with `MN` as an additional supported message type, a dedicated CC1101 `B20` FIFO configuration on 868.35 MHz, a protocol-local payload/CRC hook, stable sender identity, learning/approval compatibility, and nine Home Assistant weather entities. The FHEM `alias`, `room`, `group`, and `appOptions` are intentionally not imported automatically. Final work is validation cleanup and release documentation review; a real hardware capture is still recommended before enabling this experimental protocol for production.

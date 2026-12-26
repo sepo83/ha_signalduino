@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from .message import parse_ms_message
+from .message import parse_signalduino_message
 from .models import DecodedFrame, SignalDuinoMessage
 from .protocol_model import ProtocolSpec
 
@@ -86,12 +86,30 @@ def demodulate_protocol(
     spec: ProtocolSpec, message: SignalDuinoMessage | str
 ) -> list[DemodulatedFrame]:
     """Demodulate all matching frames for one declarative protocol."""
-    parsed = parse_ms_message(message) if isinstance(message, str) else message
-    if parsed is None or parsed.message_type.value != "MS":
+    parsed = parse_signalduino_message(message) if isinstance(message, str) else message
+    if parsed is None:
         return []
     if parsed.overflow and spec.metadata.get("reject_overflow", False):
         return []
     if spec.frame_filter is not None and not spec.frame_filter(spec, parsed):
+        return []
+    if spec.capture_decoder is not None:
+        decoded = spec.capture_decoder(spec, parsed)
+        frames = []
+        seen: set[str] = set()
+        for bits in decoded or ():
+            if not isinstance(bits, str) or not bits or any(bit not in "01" for bit in bits):
+                continue
+            if spec.length_min is not None and len(bits) < spec.length_min:
+                continue
+            if spec.length_max is not None and len(bits) > spec.length_max:
+                continue
+            if spec.metadata.get("deduplicate_frames", True) and bits in seen:
+                continue
+            seen.add(bits)
+            frames.append(DemodulatedFrame(spec.id, bits, parsed))
+        return frames
+    if parsed.message_type.value != "MS":
         return []
     if spec.zero is None or spec.one is None or spec.sync is None:
         return []

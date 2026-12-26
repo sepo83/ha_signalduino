@@ -180,6 +180,18 @@ class MessageParserTests(unittest.TestCase):
                 self.assertEqual(parsed.sync_pattern, 1)
                 self.assertEqual(parsed.data, data)
 
+    def test_models_mn_fifo_packet_with_rssi(self) -> None:
+        parsed = parse_signalduino_message(
+            "MN;D=245067E287410000000100020000008C14;R=71;"
+        )
+
+        self.assertIsNotNone(parsed)
+        assert parsed is not None
+        self.assertIs(parsed.message_type, MessageType.MN)
+        self.assertEqual(parsed.data, "245067E287410000000100020000008C14")
+        self.assertEqual(parsed.rssi, 71)
+        self.assertIsNone(parse_ms_message("MN;D=245067;R=71;"))
+
 
 if __name__ == "__main__":
     unittest.main()

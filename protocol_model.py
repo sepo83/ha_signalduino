@@ -49,6 +49,7 @@ class ProtocolSpec:
     exclusive: bool = True
     recommended_roles: tuple[str, ...] = ()
     frame_filter: ProtocolHook | None = None
+    capture_decoder: ProtocolHook | None = None
     post_demodulation: ProtocolHook | None = None
     payload_decoder: ProtocolHook | None = None
     device_identity: ProtocolHook | None = None

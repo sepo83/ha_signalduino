@@ -8,9 +8,10 @@ The message parser supports the prefixes:
 
 - `MS`: synchronized pulse pattern data;
 - `MU`: unsynchronized pulse pattern data;
-- `MC`: Manchester-encoded data.
+- `MC`: Manchester-encoded data;
+- `MN`: byte-aligned CC1101 FIFO data.
 
-All three are represented by `MessageType` and can be parsed into `SignalDuinoMessage`. The active Home Assistant reception pipeline currently accepts **`MS` only**. `MU` and `MC` support in the parser is preparation for future decoder work, not a guarantee of runtime handling.
+All four are represented by `MessageType` and can be parsed into `SignalDuinoMessage`. The active reception pipeline accepts `MS` and registered `MN` capture decoders. `MU` and `MC` remain parser-only.
 
 ## Home Assistant event envelope
 
@@ -40,7 +41,7 @@ The tolerant event parser returns `None` for the same invalid inputs.
 
 A serial message:
 
-- starts with one of `MS`, `MU`, or `MC`;
+- starts with one of `MS`, `MU`, `MC`, or `MN`;
 - separates fields with semicolons;
 - permits a trailing semicolon;
 - accepts the known numeric and flag fields below;
@@ -135,6 +136,16 @@ The checked-in formatter:
 - emits a message when a clock exists even if sync detection returns `-1`.
 
 These limits belong to the ESPHome formatter. The protocol registry owns per-protocol clock tolerances and framing rules.
+
+## `MN` format
+
+`MN` carries a CC1101 FIFO packet already synchronized and aligned by hardware:
+
+```text
+MN;D=245067E287410000000100020000008C14000000;R=71;
+```
+
+`D` is a hexadecimal byte string. A registered `capture_decoder` decides which payload bytes are relevant. The 868.35 MHz example emits the RFFHEM `B20` packet width of 20 bytes. Protocol 204 normalizes the first 16 or 17 bytes and ignores trailing padding after family and CRC validation.
 
 ## `MU` format
 

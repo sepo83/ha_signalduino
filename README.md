@@ -1,8 +1,8 @@
 # SignalDuino for Home Assistant
 
-`ha_signalduino` is a custom Home Assistant integration for receiving 433.92 MHz and 868.35 MHz ASK/OOK radio messages through an ESP32 and CC1101 running ESPHome.
+`ha_signalduino` is a custom Home Assistant integration for receiving 433.92 MHz ASK/OOK and dedicated 868.35 MHz 2-FSK radio messages through an ESP32 and CC1101 running ESPHome.
 
-The ESPHome gateway groups raw pulse timings into SIGNALduino messages. Home Assistant routes each message by gateway, decodes registered protocols, and exposes only explicitly approved senders as devices and entities.
+The 433.92 MHz gateway groups raw pulse timings into `MS` messages. The dedicated 868.35 MHz gateway emits byte-aligned `MN` packets from the CC1101 FIFO. Home Assistant routes each format by gateway, decodes registered protocols, and exposes only explicitly approved senders as devices and entities.
 
 ## Supported devices
 
@@ -13,16 +13,17 @@ The current registry includes:
 - Elro / Kangtai / Unitec-compatible doorbell (Protocol 41)
 - Auriol / Mebus weather sensor v2 (Protocol 0.1)
 - Auriol Z31092 weather sensor v5 (Protocol 0.4)
+- Fine Offset WH24 / WH65A/B weather station (Protocol 204, experimental, 868.35 MHz 2-FSK)
 
 Protocol 0 is an optional generic, heuristic fallback. It is disabled by default because it can misclassify noisy or incompletely recognized frames.
 
-Weather protocol 0.1 is enabled for new config entries by default. Weather 0.4 remains selectable in the integration options. Supported sender roles can create event entities or weather sensor entities after approval.
+Weather protocol 0.1 is enabled for new config entries by default. Weather 0.4 and Protocol 204 remain selectable in the integration options. Supported sender roles can create event entities or weather sensor entities after approval.
 
 ## Requirements
 
 - Home Assistant with custom component support
 - One ESP32 per configured RF gateway
-- A CC1101 module wired for SPI and ASK/OOK reception
+- A CC1101 module wired for SPI; the 868 example is dedicated to 2-FSK packet reception
 - ESPHome with native API connectivity
 - The supplied local `signalduino_ms` external component
 
@@ -51,7 +52,7 @@ Use one of the supplied examples:
 - [433.92 MHz gateway](esphome/signalduino_rx_433.yaml)
 - [868.35 MHz gateway](esphome/signalduino_rx_868.yaml)
 
-Both files are complete standalone examples intended for copying into ESPHome Device Builder. Review the board, GPIO pins, radio frequency, source ID, external-component path, and fixed secret names before building firmware.
+Both files are complete standalone examples intended for copying into ESPHome Device Builder. The 868.35 MHz example is a dedicated Fine Offset WH24/WH65 2-FSK FIFO receiver and does not simultaneously receive ASK/OOK senders. Review the board, GPIO pins, radio frequency, source ID, external-component path, and fixed secret names before building firmware.
 
 Create an ignored `esphome/secrets.yaml` with your Wi-Fi credentials and gateway-specific API encryption keys. The examples use `rf_gateway_433_api_encryption_key` and `rf_gateway_868_api_encryption_key`. Then install the node through ESPHome and confirm that it connects to Home Assistant.
 
@@ -59,7 +60,13 @@ For wiring, substitutions, secrets, tuning, and validation commands, see [ESPHom
 
 ## Wire the CC1101 to the ESP32
 
-The supplied `esp32dev` configuration uses this wiring:
+Typical CC1101 868 MHz module pinout (hosted by the original author):
+
+[![Typical CC1101 868 MHz module pinout](https://www.studiopieters.nl/wp-content/themes/studio-pieters/assets/images/cc1101-pinout-front.svg?v=1797614654)](https://www.studiopieters.nl/cc1101-868mhz-spi-rf-module-complete-guide/)
+
+Image source: [Studiopieters — CC1101 868 MHz SPI RF Module: Complete Guide](https://www.studiopieters.nl/cc1101-868mhz-spi-rf-module-complete-guide/). Verify the labels on your own module revision before wiring.
+
+The supplied `esp32dev` configurations use this wiring:
 
 | CC1101 pin | ESP32 pin | Purpose |
 | --- | --- | --- |
@@ -69,8 +76,8 @@ The supplied `esp32dev` configuration uses this wiring:
 | MISO / SO | GPIO19 | SPI data from CC1101 |
 | MOSI / SI | GPIO23 | SPI data to CC1101 |
 | CSN | GPIO5 | SPI chip select |
-| GDO0 | GPIO16 | Transmit data |
-| GDO2 | GPIO17 | Receive data |
+| GDO0 | GPIO16 for 433 TX; GPIO17 for 868 RX | 433 transmit / 868 FIFO packet interrupt |
+| GDO2 | GPIO17 for 433 RX | 433 asynchronous receive data |
 
 Power the CC1101 with **3.3 V only** and do not connect 5 V logic signals to it. Board labels such as D5 or D8 are not consistent across ESP32 boards, so verify the actual GPIO number against your board revision.
 

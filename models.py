@@ -14,6 +14,7 @@ class MessageType(StrEnum):
     MS = "MS"
     MU = "MU"
     MC = "MC"
+    MN = "MN"
 
 
 @dataclass(frozen=True, slots=True)

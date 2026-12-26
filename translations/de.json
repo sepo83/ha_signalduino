@@ -50,6 +50,12 @@
         "name": "Batterie",
         "state": {"ok": "OK", "low": "Niedrig"}
       },
+      "weather_wind_direction": {"name": "Windrichtung"},
+      "weather_wind_speed": {"name": "Windgeschwindigkeit"},
+      "weather_gust_speed": {"name": "Windböe"},
+      "weather_rainfall": {"name": "Niederschlag"},
+      "weather_uv_index": {"name": "UV-Index"},
+      "weather_illuminance": {"name": "Beleuchtungsstärke"},
       "rf_quality": {"name": "Funk-Signalqualität"},
       "rf_status": {
         "name": "Funk-Empfangsstatus",

@@ -212,8 +212,8 @@ class ReceiverTests(unittest.TestCase):
     def test_frequency_prioritizes_but_does_not_remove_protocols(self) -> None:
         prioritized = protocols_for_frequency(868_350_000)
 
-        self.assertEqual(set(prioritized), {"0", "0.1", "0.4", "3", "32.1", "41"})
-        self.assertEqual(prioritized[-1], "0")
+        self.assertEqual(set(prioritized), {"0", "0.1", "0.4", "3", "32.1", "41", "204"})
+        self.assertEqual(prioritized[0], "204")
 
     def test_frequency_mismatch_is_non_fatal_and_reports_configured_frequency(self) -> None:
         message = (
@@ -235,6 +235,43 @@ class ReceiverTests(unittest.TestCase):
         self.assertTrue(result.frequency_mismatch)
         self.assertEqual(result.message.gateway_frequency_hz, 433_920_000)
         self.assertTrue(result.frames)
+
+    def test_receives_protocol_204_mn_packet(self) -> None:
+        message = "MN;D=245067E287410000000100020000008C14;R=71;"
+        result = receive_signalduino_event(
+            {
+                "source_id": "rf-gateway-868",
+                "message_type": "MN",
+                "gateway_frequency_hz": 868_350_000,
+                "message": message,
+            },
+            "rf-gateway-868",
+            expected_frequency_hz=868_350_000,
+        )
+
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertEqual(len(result.frames), 1)
+        self.assertEqual(result.frames[0].protocol_id, "204")
+        self.assertEqual(result.frames[0].address, "P204#50")
+
+    def test_routes_protocol_204_mn_fifo_event(self) -> None:
+        result = receive_signalduino_event(
+            {
+                "source_id": "rf-gateway-868",
+                "message_type": "MN",
+                "gateway_frequency_hz": 868_350_000,
+                "message": "MN;D=245067E287410000000100020000008C14;R=71;",
+            },
+            "rf-gateway-868",
+            expected_frequency_hz=868_350_000,
+        )
+
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertEqual(len(result.frames), 1)
+        self.assertEqual(result.frames[0].protocol_id, "204")
+        self.assertEqual(result.frames[0].address, "P204#50")
 
 
 if __name__ == "__main__":

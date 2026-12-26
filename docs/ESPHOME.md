@@ -9,7 +9,7 @@ One Home Assistant config entry represents one ESPHome RF gateway. The examples 
 | File | Source ID | Frequency | Typical receiver |
 | --- | --- | --- | --- |
 | `esphome/signalduino_rx_433.yaml` | `rf-gateway-433` | 433.92 MHz | 433 MHz ASK/OOK devices |
-| `esphome/signalduino_rx_868.yaml` | `rf-gateway-868` | 868.35 MHz | 868 MHz ASK/OOK devices |
+| `esphome/signalduino_rx_868.yaml` | `rf-gateway-868` | 868.35 MHz | Fine Offset WH24/WH65 2-FSK devices (dedicated RX) |
 
 Both files are complete standalone examples for the ESPHome Device Builder. Copy and customize one file when adding another gateway. Every physical or independently managed radio path needs its own unique `signalduino_source_id` and matching Home Assistant config entry.
 
@@ -26,20 +26,26 @@ The supplied configuration expects:
 - matching Wi-Fi and API encryption secrets;
 - local copy of `esphome/components/signalduino_ms`.
 
-The CC1101 must support the selected frequency and ASK/OOK modulation. The 868 MHz example requires radio hardware and an antenna suitable for that band.
+The CC1101 must support the selected frequency. The 433 MHz example uses ASK/OOK asynchronous reception, while the dedicated 868 MHz example uses 2-FSK packet reception and requires a suitable 868 MHz antenna.
 
 ## Wiring
 
-The supplied package uses the following pins:
+A typical 8-pin CC1101 868 MHz module can look like this (image hosted by the original author):
+
+[![Typical CC1101 868 MHz module pinout](https://www.studiopieters.nl/wp-content/themes/studio-pieters/assets/images/cc1101-pinout-front.svg?v=1797614654)](https://www.studiopieters.nl/cc1101-868mhz-spi-rf-module-complete-guide/)
+
+Image source and detailed pin reference: [Studiopieters — CC1101 868 MHz SPI RF Module: Pinout, ESP32 Wiring, Code](https://www.studiopieters.nl/cc1101-868mhz-spi-rf-module-complete-guide/). Header labels and GDO assignments vary between module revisions; compare the physical silkscreen with your module datasheet before wiring.
+
+The supplied configurations use these GPIOs:
 
 | CC1101 signal | ESP32 GPIO | Purpose |
 | --- | --- | --- |
-| SCK | GPIO18 | SPI clock |
+| SCK | GPIO18 | SPI clock on both examples |
 | MOSI / SI | GPIO23 | SPI data to CC1101 |
 | MISO / SO | GPIO19 | SPI data from CC1101 |
 | CSN | GPIO5 | SPI chip select |
-| GDO0 | GPIO16 | transmit data to `remote_transmitter` |
-| GDO2 | GPIO17 | receive data from `remote_receiver` |
+| GDO0 | GPIO16 for 433 TX; GPIO17 for 868 RX | 433 async transmit / 868 FIFO packet interrupt |
+| GDO2 | GPIO17 for 433 RX | 433 `remote_receiver` input |
 | VCC | 3.3 V | power |
 | GND | GND | common ground |
 

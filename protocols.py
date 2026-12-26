@@ -11,6 +11,11 @@ from .protocol_hooks import (
 from .protocol_model import ProtocolSpec
 from .weather0_1 import decode_weather0_1_payload, weather0_1_device_identity
 from .weather0_4 import decode_weather0_4_payload, weather0_4_device_identity
+from .weather_wh65 import (
+    decode_protocol_204_capture,
+    decode_weather_wh65_payload,
+    weather_wh65_device_identity,
+)
 
 PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
     "0": ProtocolSpec(
@@ -115,6 +120,22 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         device_identity=doorbell41_device_identity,
         metadata={"reject_overflow": True},
     ),
+    "204": ProtocolSpec(
+        id="204",
+        name="Fine Offset WH24 / WH65A/B FSK weather station",
+        comment="RFFHEM protocol 204; CC1101 FIFO packets aligned after sync 0x2DD4",
+        encodings=("weather204",),
+        known_freqs_hz=(868_350_000,),
+        length_min=128,
+        length_max=136,
+        development_status="experimental",
+        enabled_by_default=False,
+        recommended_roles=("weather",),
+        decoder_priority=40,
+        capture_decoder=decode_protocol_204_capture,
+        payload_decoder=decode_weather_wh65_payload,
+        device_identity=weather_wh65_device_identity,
+    ),
 }
 PROTOCOLS: dict[str, str] = {
     protocol_id: spec.name for protocol_id, spec in PROTOCOL_REGISTRY.items()
@@ -147,6 +168,7 @@ _PROTOCOLS_DE = {
     "3": "ITv1 / EV1527 / PT2262",
     "32.1": "FreeTec PE-6946 Klingel",
     "41": "Funkklingel (Elro / Kangtai / Unitec)",
+    "204": "Fine Offset WH24-/WH65-FSK-Wetterstation",
 }
 _ROLES_DE = {
     "bell": "Türklingel",

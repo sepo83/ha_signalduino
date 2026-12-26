@@ -17,7 +17,7 @@ The integration has completed the core refactoring work:
 - isolated multi-gateway behavior and optional future cross-gateway-correlation design.
 - protocol hooks and payload decoders separated from the removed historical `itv1.py` collector.
 
-The current Python baseline is **130 passing tests**. The ESPHome 433 and 868 example configurations have been validated successfully; the documented firmware compile path remains dependent on the available local toolchain and temporary secrets.
+The current Python baseline is **141 passing tests**.
 
 ## Phase summary
 

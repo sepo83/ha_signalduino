@@ -590,3 +590,43 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(entry.options, original_options)
         self.assertFalse(hass.config_entries.updated)
         self.assertFalse(hass.bus.events)
+
+    async def test_protocol_204_entities_restore_and_remove_cleanly(self):
+        from importlib import import_module
+
+        payload = bytes.fromhex("245067E287410000000100020000008C14")
+        bits = "".join(f"{byte:08b}" for byte in payload)
+        device_key = "weather204_P204#50"
+        approved = {
+            device_key: {
+                "protocol_id": "204",
+                "encoding": "weather204",
+                "address": "P204#50",
+                "command": bits,
+                "raw_bits": bits,
+                "name": "Weather station",
+                "role": "weather",
+                "area_id": None,
+            }
+        }
+        entry = FakeEntry(approved=approved)
+        entry.runtime_data = self.integration.SignalDuinoRuntimeData()
+        produced = []
+        platform = import_module(f"{PACKAGE}.sensor")
+
+        await platform.async_setup_entry(
+            FakeHass(), entry, lambda entities: produced.extend(entities)
+        )
+
+        weather_entities = [entity for entity in produced if entity._attr_unique_id.startswith(f"entry-1_{device_key}")]
+        self.assertEqual(len(weather_entities), 9)
+        for entity in weather_entities:
+            entity.hass = FakeHass()
+            await entity.async_added_to_hass()
+        self.assertEqual(
+            {entity._kind: entity.native_value for entity in weather_entities}["temperature"],
+            24.7,
+        )
+        for entity in reversed(weather_entities):
+            await entity.async_will_remove_from_hass()
+        self.assertFalse(entry.runtime_data.payload_listeners)

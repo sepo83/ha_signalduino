@@ -52,54 +52,40 @@ cc1101:
   id: cc1101_radio
   cs_pin: GPIO5
   frequency: ${signalduino_frequency}
-  filter_bandwidth: 200kHz
-  modulation_type: ASK/OOK
-
-remote_transmitter:
-  id: rf_transmitter
-  pin: GPIO16
-  carrier_duty_percent: 100%
-  non_blocking: true
-  on_transmit:
-    then:
-      - cc1101.begin_tx: cc1101_radio
-  on_complete:
-    then:
-      - cc1101.begin_rx: cc1101_radio
-
-remote_receiver:
-  id: rf_receiver
-  pin:
-    number: GPIO17
-  tolerance: 25%
-  filter: 80us
-  idle: 10ms
-
-signalduino_ms:
-  receiver_id: rf_receiver
-  on_message:
+  filter_bandwidth: 100kHz
+  modulation_type: 2-FSK
+  fsk_deviation: 25.4kHz
+  symbol_rate: 17258
+  num_preamble: 4
+  sync_mode: 16/16
+  sync1: 0x2D
+  sync0: 0xD4
+  packet_mode: true
+  packet_length: 20
+  crc_enable: false
+  whitening: false
+  gdo0_pin: GPIO17
+  on_packet:
     then:
       - logger.log:
           level: DEBUG
-          format: "SignalDuino: %s"
-          args: [x.c_str()]
+          format: "SignalDuino packet: %u bytes"
+          args: [x.size()]
       - homeassistant.event:
           event: esphome.signalduino_ms
           data:
             source_id: ${signalduino_source_id}
-            message_type: !lambda return x.substr(0, 2);
-            message: !lambda return x;
+            message_type: MN
+            message: !lambda |-
+              static const char HEX[] = "0123456789ABCDEF";
+              std::string message = "MN;D=";
+              for (const uint8_t byte : x) {
+                message.push_back(HEX[byte >> 4]);
+                message.push_back(HEX[byte & 0x0F]);
+              }
+              message += ";";
+              return message;
             gateway_frequency_hz: ${signalduino_frequency_hz}
-
-radio_frequency:
-  - platform: ir_rf_proxy
-    name: "${friendly_name} Receiver"
-    frequency: ${signalduino_frequency}
-    remote_receiver_id: rf_receiver
-  - platform: ir_rf_proxy
-    name: "${friendly_name} Transmitter"
-    frequency: ${signalduino_frequency}
-    remote_transmitter_id: rf_transmitter
 
 sensor:
   - platform: wifi_signal

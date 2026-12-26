@@ -30,10 +30,13 @@ class PrivacyRegressionTests(unittest.TestCase):
 
                 self.assertIn("level: INFO", yaml)
                 self.assertIn("event: esphome.signalduino_ms", yaml)
-                self.assertIn("format: \"SignalDuino: %s\"", yaml)
-                self.assertIn("level: DEBUG\n          format: \"SignalDuino: %s\"", yaml)
                 if filename.endswith("_868.yaml"):
+                    self.assertIn("format: \"SignalDuino packet: %u bytes\"", yaml)
+                    self.assertIn("level: DEBUG\n          format: \"SignalDuino packet: %u bytes\"", yaml)
                     self.assertNotIn("dump: raw", yaml)
+                else:
+                    self.assertIn("format: \"SignalDuino: %s\"", yaml)
+                    self.assertIn("level: DEBUG\n          format: \"SignalDuino: %s\"", yaml)
 
 
 if __name__ == "__main__":

@@ -36,14 +36,9 @@ ESPHome detects and serializes pulse patterns. Home Assistant decides which prot
 
 ### ESPHome and the native event API
 
-The complete 433.92 MHz and 868.35 MHz ESPHome examples connect the CC1101 and `remote_receiver` to the local `signalduino_ms` component.
+The 433.92 MHz example uses `remote_receiver` and the local `signalduino_ms` component. The component groups pulse durations, detects clock/sync candidates, serializes `MS`, and emits `esphome.signalduino_ms`.
 
-The C++ component:
-
-1. groups pulse durations into numbered patterns;
-2. detects clock and sync candidates;
-3. serializes the supported `MS` wire format;
-4. emits an `esphome.signalduino_ms` event through Home Assistant's native API.
+The dedicated 868.35 MHz example instead configures CC1101 sync/FIFO packet reception. It serializes already byte-aligned data as `MN` and emits the same native event without protocol-specific payload decoding in ESPHome.
 
 The event carries at least:
 
@@ -93,7 +88,7 @@ The integration does not use `hass.data` for active runtime state. On reload, se
 
 ### Message parsing
 
-`message.py` is the single Python boundary for parsing SIGNALduino serial messages. It parses `MS`, `MU`, and `MC` into `SignalDuinoMessage` and models:
+`message.py` is the single Python boundary for parsing SIGNALduino serial messages. It parses `MS`, `MU`, `MC`, and `MN` into `SignalDuinoMessage` and models:
 
 - raw event text;
 - source and gateway frequency metadata;
@@ -105,7 +100,7 @@ The integration does not use `hass.data` for active runtime state. On reload, se
 
 Tolerant APIs return `None` for invalid input. Strict APIs raise typed errors with stable error codes. Event parsing also verifies that the declared `message_type` agrees with the raw prefix.
 
-`MU` and `MC` can be parsed and represented, but the current reception pipeline accepts `MS` only. A new supported message type must therefore add decoder and fixture coverage before reception is enabled.
+`MU` and `MC` can be parsed and represented, but the current reception pipeline accepts `MS` and byte-aligned `MN`. `MN` is consumed only by registered capture-decoder protocols; `MU` and `MC` still require decoder work before reception is enabled.
 
 ### Gateway routing and reception deduplication
 
@@ -183,7 +178,10 @@ The runtime uses the registry and generic engine for:
 - Protocol 41;
 - Weather 0.1;
 - Weather 0.4;
+- Protocol 204 / Fine Offset WH24 and WH65A/B;
 - optional Protocol 0 fallback.
+
+Protocol 204 uses a capture decoder because CC1101 FIFO mode completes sync and packet alignment before Python receives the `MN` frame. Its protocol-local payload hook validates CRC, applies the `WH24_65B` scaling, and selects stable identity from the sensor ID.
 
 Weather definitions own payload and device-identity hooks. Current migrated definitions do not require post-demodulation hooks.
 
@@ -281,7 +279,7 @@ Gateway service devices are not removed through this sender-device path.
 
 ## Current boundaries and extension rules
 
-- Home Assistant currently consumes `MS` receptions only, although `MU` and `MC` are modelled.
+- Home Assistant consumes `MS` pulse-pattern receptions and registered `MN` FIFO captures; `MU` and `MC` remain modelled but inactive.
 - The generic engine covers the implemented pulse-pair and sync framing subset, not every descriptive RFFHEM field.
 - Cross-gateway deduplication and automatic merging are intentionally absent.
 - Gateway TX capability is represented in configuration, but no integration runtime transmit command is implemented yet.

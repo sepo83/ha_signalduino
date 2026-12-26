@@ -95,7 +95,7 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertIn("Unknown", protocol_name_for_id("999"))
 
     def test_protocol_registry_drives_defaults_and_decoder_metadata(self) -> None:
-        self.assertEqual(tuple(PROTOCOL_REGISTRY), ("0", "0.1", "0.4", "3", "32.1", "41"))
+        self.assertEqual(tuple(PROTOCOL_REGISTRY), ("0", "0.1", "0.4", "3", "32.1", "41", "204"))
         self.assertEqual(
             tuple(spec.id for spec in PROTOCOL_REGISTRY.values() if spec.enabled_by_default),
             DEFAULT_PROTOCOL_IDS,
@@ -125,6 +125,9 @@ class LearningMetadataTests(unittest.TestCase):
         )
         self.assertEqual(
             roles_for_encoding("weather0.4"), {"weather": "Weather sensor"}
+        )
+        self.assertEqual(
+            roles_for_encoding("weather204"), {"weather": "Weather sensor"}
         )
         self.assertNotIn("weather", roles_for_encoding("ev1527"))
 
