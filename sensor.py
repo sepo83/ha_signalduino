@@ -30,7 +30,12 @@ async def async_setup_entry(
             continue
         kinds = ["temperature", "battery"]
         if encoding == "weather0.1":
-            kinds.insert(1, "humidity")
+            from .device_options import approved_device_frame
+            from .receiver import decode_frame_payload
+
+            reading = decode_frame_payload(approved_device_frame(device))
+            if getattr(reading, "humidity", None) is not None:
+                kinds.insert(1, "humidity")
         entities.extend(
             Weather0_1Sensor(entry, device_key, device, kind) for kind in kinds
         )

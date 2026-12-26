@@ -142,7 +142,7 @@ class ReceiverTests(unittest.TestCase):
             {
                 "protocol_id": "0.1",
                 "encoding": "weather0.1",
-                "address": f"P0.1#{bits[:8]}",
+                "address": f"P0.1#{bits[4:12]}",
                 "command": bits,
                 "raw_bits": bits,
             }
@@ -167,7 +167,7 @@ class ReceiverTests(unittest.TestCase):
     def test_payload_path_publishes_without_event_dispatch(self) -> None:
         bits = "1001100110110000001111010110"
         frame = DecodedFrame(
-            "0.1", "weather0.1", bits, f"P0.1#{bits[:8]}", bits
+            "0.1", "weather0.1", bits, f"P0.1#{bits[4:12]}", bits
         )
         runtime = SignalDuinoRuntimeData()
 

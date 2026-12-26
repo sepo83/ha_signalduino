@@ -293,13 +293,13 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         from importlib import import_module
 
         weather = import_module(f"{PACKAGE}.entities.weather")
-        device_key = "weather0.1_P0.1#10011001"
+        device_key = "weather0.1_P0.1#10011011"
         entry = FakeEntry(approved={device_key: {}})
         entry.options["approved_devices"] = {
             device_key: {
                 "protocol_id": "0.1",
                 "encoding": "weather0.1",
-                "address": "P0.1#10011001",
+                "address": "P0.1#10011011",
                 "command": "0" * 24,
                 "raw_bits": "0" * 24,
                 "name": "Garden",
@@ -529,11 +529,11 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
             "01020303;CP=0;SP=1;O;"
         )
         bits = "1001100110110000001111010110"
-        device_key = "weather0.1_P0.1#10011001"
+        device_key = "weather0.1_P0.1#10011011"
         device = {
             "protocol_id": "0.1",
             "encoding": "weather0.1",
-            "address": "P0.1#10011001",
+            "address": "P0.1#10011011",
             "command": bits,
             "raw_bits": bits,
             "name": "Patio",
@@ -567,11 +567,11 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         })
 
         self.assertIn(device_key, entry.runtime_data.payload_readings)
-        self.assertEqual(len(weather_entities), 3)
+        self.assertEqual(len(weather_entities), 2)
         self.assertTrue(all(entity.state_writes >= 1 for entity in weather_entities))
         values = {entity._kind: entity.native_value for entity in weather_entities}
         self.assertEqual(values["temperature"], 6.1)
-        self.assertIsNone(values["humidity"])
+        self.assertNotIn("humidity", values)
         self.assertEqual(values["battery"], "ok")
 
     async def test_gateway_service_device_cannot_be_removed(self):

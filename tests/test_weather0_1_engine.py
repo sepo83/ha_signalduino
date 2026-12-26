@@ -30,7 +30,7 @@ class Weather0_1EngineTests(unittest.TestCase):
 
         self.assertEqual(len(frames), 1)
         self.assertEqual(frames[0].bits, "1001100110110000001111010110")
-        self.assertEqual(frames[0].address, "P0.1#10011001")
+        self.assertEqual(frames[0].address, "P0.1#10011011")
 
     def test_all_rffhem_lengths_decode_expected_bits(self) -> None:
         for bit_count in range(24, 33):
@@ -48,13 +48,31 @@ class Weather0_1EngineTests(unittest.TestCase):
         self.assertEqual(decode_weather0_1_ms(message), [])
 
     def test_device_address_is_stable_across_measurements(self) -> None:
-        prefix = "10011001"
-        first = decode_weather0_1_ms(message_for(prefix + "0010000000000001"))[0]
-        second = decode_weather0_1_ms(message_for(prefix + "0010000000000010"))[0]
+        sensor_id = "10011011"
+        first = decode_weather0_1_ms(message_for("1000" + sensor_id + "00000010000000010110"))[0]
+        second = decode_weather0_1_ms(message_for("0011" + sensor_id + "00000010000000100110"))[0]
 
         self.assertEqual(first.device_key, second.device_key)
-        self.assertEqual(first.address, "P0.1#10011001")
+        self.assertEqual(first.address, "P0.1#10011011")
         self.assertNotEqual(first.bits, second.bits)
+
+    def test_device_address_is_stable_across_live_bit_prefixes(self) -> None:
+        prefix_variants = ("0001", "0011", "1000", "1010")
+        common = "100110110000010101010110"
+
+        frames = [
+            decode_weather0_1_ms(message_for(prefix + common))[0]
+            for prefix in prefix_variants
+        ]
+
+        self.assertEqual(
+            {frame.device_key for frame in frames},
+            {"weather0.1_P0.1#10011011"},
+        )
+        self.assertEqual(
+            {frame.bits[4:12] for frame in frames},
+            {"10011011"},
+        )
 
     def test_registry_has_separate_payload_and_identity_hooks(self) -> None:
         spec = PROTOCOL_REGISTRY["0.1"]
