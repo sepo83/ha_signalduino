@@ -274,6 +274,14 @@ When a decoder supplies a new event role, implement and register the entity beha
 
 English protocol names live in `PROTOCOL_REGISTRY`. The current protocol UI also has explicit German display mappings in `protocols.py`. Update localized mappings and translation-related tests when adding a user-visible protocol label or entity role.
 
+## Weather 0.1 RFFHEM behavior
+
+Weather 0.1 uses automatic clock resolution from `CP`, zero `(1, -6)`, one `(1, -12)`, sync `(1, -26)`, and 24–32 raw data bits. Its RFFHEM payload adapter right-pads demodulated bits to a byte boundary and conceptually appends the CUL `00` postamble. The generic decoder continues to expose the unpadded bits in `DecodedFrame.bits`.
+
+Unknown 24-bit frames follow ABS700. Longer frames first attempt Mebus with the source CRC `sum(nibbles[1:7]) - 1`, then fall back to AURIOL if Mebus is invalid. A separate explicit TCM97 decoder preserves the source 24-bit branch for future model selection. Protocol 0.1 does not provide humidity in these branches.
+
+Canonical identity includes model and source ID, for example `P0.1#Mebus:9B`. Changing measurements, channel, battery, mode, and trend do not alter the identity. The old `P0.1#<bits>` format is not normalized automatically.
+
 ## Complete protocol addition checklist
 
 1. Save the original `MS` capture in a fixture or dedicated test.

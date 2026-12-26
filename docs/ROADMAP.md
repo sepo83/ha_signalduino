@@ -17,7 +17,7 @@ The integration has completed the core refactoring work:
 - isolated multi-gateway behavior and optional future cross-gateway-correlation design.
 - protocol hooks and payload decoders separated from the removed historical `itv1.py` collector.
 
-The current Python baseline is **123 passing tests**. The ESPHome 433 and 868 example configurations have been validated successfully; the documented firmware compile path remains dependent on the available local toolchain and temporary secrets.
+The current Python baseline is **130 passing tests**. The ESPHome 433 and 868 example configurations have been validated successfully; the documented firmware compile path remains dependent on the available local toolchain and temporary secrets.
 
 ## Phase summary
 
@@ -36,6 +36,7 @@ The current Python baseline is **123 passing tests**. The ESPHome 433 and 868 ex
 | 10 — Remove historical `itv1.py` collector | Done | Hooks, weather payloads, and protocol-0 fallback now use dedicated modules; legacy collector and frame confirmer are removed. |
 | 11 — Legacy and import cleanup | Done | Dead constants, import fallbacks, runtime aliases, legacy persistence paths, and noncanonical identity handling are removed; documentation now states the fresh-install boundary. |
 | 12 — Phase 10/11 delta review | Done | Reviewed baseline `2bb55c03e438021289037a62048ed96860945901`; FR-012 through FR-014 are resolved and 123 Python tests pass. |
+| 13 — Weather 0.1 RFFHEM takeover | Implementation complete; release hardening pending | Exact 0.1 timing, CUL framing, model branches, Mebus CRC, model-aware identity, receiver/lifecycle coverage, and user-impacting relearning documentation. |
 
 The completed phase record and separately scheduled future milestones are maintained in this roadmap; `archive/FINAL_REVIEW.md` preserves the release audit trail.
 

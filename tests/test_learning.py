@@ -129,11 +129,11 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertNotIn("weather", roles_for_encoding("ev1527"))
 
     def test_deleted_weather_sensor_can_be_relearned_and_reapproved(self) -> None:
-        device_key = "weather0.1_P0.1#10011011"
+        device_key = "weather0.1_P0.1#Mebus:9B"
         candidate = {
             "protocol_id": "0.1",
             "encoding": "weather0.1",
-            "address": "P0.1#10011011",
+            "address": "P0.1#Mebus:9B",
             "command": "1001100110110000001111010110",
             "raw_bits": "1001100110110000001111010110",
             "name": None,
@@ -199,7 +199,7 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertEqual(typed.as_dict(), decoded)
 
     def test_gateway_cannot_be_removed_but_scoped_sender_can(self) -> None:
-        device_key = "weather0.1_P0.1#10011011"
+        device_key = "weather0.1_P0.1#Mebus:9B"
         approved = {device_key: {"name": "Wetter"}}
 
         self.assertIsNone(
@@ -239,7 +239,7 @@ class LearningMetadataTests(unittest.TestCase):
         )
 
     def test_matching_approved_device_key(self) -> None:
-        device_key = "weather0.1_P0.1#10011011"
+        device_key = "weather0.1_P0.1#Mebus:9B"
         approved = {device_key: {"name": "Wetter"}}
 
         self.assertEqual(matching_approved_device_key(approved, device_key), device_key)

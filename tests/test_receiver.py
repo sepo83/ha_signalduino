@@ -142,7 +142,7 @@ class ReceiverTests(unittest.TestCase):
             {
                 "protocol_id": "0.1",
                 "encoding": "weather0.1",
-                "address": f"P0.1#{bits[4:12]}",
+                "address": "P0.1#AURIOL:5A",
                 "command": bits,
                 "raw_bits": bits,
             }
@@ -152,8 +152,9 @@ class ReceiverTests(unittest.TestCase):
 
         self.assertIsNotNone(payload)
         assert payload is not None
+        self.assertEqual(payload.model, "AURIOL")
         self.assertEqual(payload.temperature, -5.2)
-        self.assertEqual(payload.humidity, 57)
+        self.assertIsNone(payload.humidity)
 
     def test_event_path_dispatches_non_payload_frame(self) -> None:
         frame = DecodedFrame("3", "ev1527", "0" * 24, "0" * 20, "0000")
@@ -167,7 +168,7 @@ class ReceiverTests(unittest.TestCase):
     def test_payload_path_publishes_without_event_dispatch(self) -> None:
         bits = "1001100110110000001111010110"
         frame = DecodedFrame(
-            "0.1", "weather0.1", bits, f"P0.1#{bits[4:12]}", bits
+            "0.1", "weather0.1", bits, "P0.1#Mebus:9B", bits
         )
         runtime = SignalDuinoRuntimeData()
 
@@ -180,9 +181,9 @@ class ReceiverTests(unittest.TestCase):
         frame = DecodedFrame(
             "0.1",
             "weather0.1",
-            "1" * 32,
-            "P0.1#11111111",
-            "1" * 32,
+            f"{int('0007FF00', 16):032b}",
+            "P0.1#AURIOL:00",
+            "00000000000001111111111100000000",
         )
         runtime = SignalDuinoRuntimeData()
 

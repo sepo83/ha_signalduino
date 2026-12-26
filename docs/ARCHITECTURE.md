@@ -187,6 +187,8 @@ The runtime uses the registry and generic engine for:
 
 Weather definitions own payload and device-identity hooks. Current migrated definitions do not require post-demodulation hooks.
 
+Weather 0.1 is the exception where RFFHEM framing continues after generic demodulation: `weather0_1.py` preserves the raw bits, applies trailing byte alignment, validates the Mebus checksum, selects the source model branch, and creates a model-aware stable address. This protocol-local payload framing avoids changing the established meaning of `ProtocolSpec.padding_bits` for unrelated protocols.
+
 ## Sender processing
 
 After decoding, the integration separates sender discovery from entity updates.

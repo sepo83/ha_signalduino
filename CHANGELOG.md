@@ -2,6 +2,22 @@
 
 All notable changes to `ha_signalduino` are documented here.
 
+## Unreleased
+
+### Changed
+
+- Weather 0.1 now follows the RFFHEM pulse timing, CUL framing, Mebus CRC, ABS700, TCM97..., and AURIOL payload behavior.
+- Weather 0.1 sender keys now include the decoded model, for example `P0.1#Mebus:9B`, so different wire formats with equal numeric IDs remain separate.
+
+### Fixed
+
+- Weather 0.1 payload decoding no longer assumes a humidity field and no longer accepts CRC-invalid frames as Mebus.
+- Weather 0.1 entities handle model-specific optional channel, mode, and trend attributes safely.
+
+### Breaking change
+
+Existing Weather 0.1 approvals using the former `P0.1#<bits>` address are not migrated. Relearn and reapprove the sensor once after upgrading.
+
 ## 0.2.0 — 2026-12-25
 
 ### Added

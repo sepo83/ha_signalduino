@@ -2,334 +2,197 @@
 
 ## Status and scope
 
-This is an implementation plan only. No runtime behavior is changed by this document.
+The initial takeover is implemented in `weather0_1.py`, `protocols.py`, `entities/weather.py`, and the Weather 0.1 tests. This document records the reference, implementation decisions, remaining validation, and release impact.
 
-The goal is to replace the current, partially implemented `Weather 0.1` behavior with the behavior defined by the original SIGNALduino/RFFHEM receive path. The takeover must cover pulse demodulation, RFFHEM framing, client payload interpretation, stable Home Assistant identity, entities, persistence-sensitive behavior, and regression coverage.
+The goal is behavior equivalent to the RFFHEM/SIGNALduino receive path for protocol `0.1`, while preserving the integration architecture: pulse demodulation in `protocol_engine.py`, registry metadata in `protocols.py`, protocol-specific payload interpretation in `weather0_1.py`, and protocol-neutral dispatch in `receiver.py`.
 
-The implementation must preserve the integration architecture: protocol-neutral reception in `receiver.py`, registry metadata in `protocols.py`, generic demodulation in `protocol_engine.py`, and protocol-specific behavior in `weather0_1.py`.
+## Reference baseline
 
-## Reproducible reference baseline
+Behavioral reference revisions:
 
-Use the following upstream revisions only as behavioral references and reimplement the behavior in idiomatic Python. Do not copy Perl routines verbatim.
+- Ralf9/SIGNALduino `2fc2c8a718cd232ca8ce24c426784e720fcc7167`
+- RFD-FHEM/RFFHEM `8b71e510d671682df07466ef58becda159698732`
+- fhem/fhem-mirror `33bab885ea243c5cb3a8e3f214e18726f11aaa14`
 
-- Ralf9/SIGNALduino firmware: `2fc2c8a718cd232ca8ce24c426784e720fcc7167`
-- RFD-FHEM/RFFHEM: `8b71e510d671682df07466ef58becda159698732`
-- fhem/fhem-mirror, client module `14_CUL_TCM97001.pm`: `33bab885ea243c5cb3a8e3f214e18726f11aaa14`
+Relevant source locations:
 
-Relevant upstream locations:
+1. RFFHEM `lib/FHEM/Devices/SIGNALduino/SD_Protocols/Data.pm`, protocol `0.1`.
+2. RFFHEM `FHEM/00_SIGNALduino.pm`, MS demodulation, padding, and dispatch.
+3. FHEM `FHEM/14_CUL_TCM97001.pm`, checksums and payload branches.
 
-1. `lib/FHEM/Devices/SIGNALduino/SD_Protocols/Data.pm`, protocol `0.1`.
-2. `FHEM/00_SIGNALduino.pm`, `Parse_MS` demodulation, padding, and dispatch.
-3. `FHEM/14_CUL_TCM97001.pm`, CRC checks and model parsers reached after protocol `0.1` framing.
-4. Ralf9/SIGNALduino's firmware establishes the source `MS` capture format; it does not own the RFFHEM payload model selection.
+Perl routines are behavioral references and are not copied verbatim.
 
-The protocol definition and decoder must be documented as an RFFHEM/SIGNALduino behavior transfer, not as an independently invented Auriol/Mebus format.
-
-## Source behavior to preserve
-
-### Pulse definition
+## Pulse and framing contract
 
 Protocol `0.1` uses:
 
-- known frequency: 433.92 MHz;
-- clock resolved from the capture (`clockabs = -1` in RFFHEM, no fixed 400 us absolute clock);
-- one pulse pair: `(1, -12)`;
-- zero pulse pair: `(1, -6)`;
-- sync pulse pair: `(1, -26)`;
-- accepted data length: 24 through 32 demodulated bits;
-- trailing zero padding to a multiple of 8 bits after the length check;
-- preamble `s` and postamble `00` when constructing the CUL client message.
+- 433.92 MHz;
+- clock resolved from the capture (`clockabs = -1` upstream);
+- one `(1, -12)`;
+- zero `(1, -6)`;
+- sync `(1, -26)`;
+- 24–32 demodulated data bits;
+- trailing zero padding to a multiple of 8 bits;
+- CUL preamble `s` and postamble `00`.
 
-The existing registry's fixed `clockabs=400` and sync factor `25` do not exactly represent the source definition. The final implementation must use the real captured clock pattern and only use timing tolerance where the source and live fixtures require it.
+The generic engine preserves the raw demodulated bits and their pre-padding length. The payload adapter performs RFFHEM-compatible trailing byte padding. `padding_bits` in `protocol_engine.py` had different legacy semantics and is intentionally not used for this protocol.
 
-Overflow is present on valid RFFHEM captures and must not be rejected for this protocol.
+Overflow is accepted because valid RFFHEM fixtures contain it. A 24-bit raw frame reaches the 8-character CUL branch. A 25–32-bit raw frame is right-padded to 32 data bits and reaches the 10-character CUL branch.
 
-### RFFHEM framing
+## Payload model selection
 
-After pulse demodulation, preserve the raw bit count for source-level framing tests, then construct the effective CUL payload exactly as RFFHEM does:
+### 24-bit messages
 
-1. pad the raw bits on the right with zeroes to a byte boundary (`paddingbits=8`);
-2. convert the padded bits to hexadecimal without losing leading zeroes;
-3. append the CUL postamble `00`;
-4. interpret the message through the applicable `CUL_TCM97001` model branches.
+An unknown 24-bit sender follows the ABS700 branch first:
 
-The postamble is framing metadata for payload interpretation. It must not become sender identity or be persisted as if it were transmitted data.
+- ID: first byte;
+- temperature: nibbles 2–3 masked to seven bits, plus nibble 5 as tenths;
+- negative marker: bit 3 of nibble 2;
+- battery state: bit 3 of nibble 4, inverted exactly as described by the source branch;
+- mode: bit 2 of nibble 4;
+- no channel, humidity, or trend.
 
-A 24-bit raw frame therefore reaches the 8-character CUL branch. A 25–32-bit raw frame is padded to 32 bits and reaches the 10-character CUL branch. Weather 0.1 must not accidentally route into the 12-character humidity/weather branches used by other protocol definitions.
+The separate TCM97 branch remains explicitly testable. It uses the original packed 10-bit temperature conversion, negative marker `nibble 2 & 3 == 3`, battery bit 2 of nibble 2, and mode bit 0 of nibble 5. Home Assistant has no FHEM model override, so unknown 24-bit frames deterministically use ABS700 first.
 
-### Model selection for an unknown sensor
+### 25–32-bit messages
 
-The original client relies on configured FHEM model attributes when available. Home Assistant currently has no equivalent model override in the receive pipeline. For unknown/unconfigured senders, apply deterministic inference in original branch order:
+Messages are padded to 32 data bits. Model selection follows original branch order:
 
-1. **24-bit frame:** prefer the `ABS700` interpretation. Preserve the `TCM97...` interpretation as a supported branch for explicit future model selection or a deliberately testable fallback, but do not allow it to overwrite a valid ABS700 classification.
-2. **28–32-bit frame:** test the Mebus checksum first. A valid Mebus CRC produces model `Mebus`.
-3. If Mebus does not match, use the original AURIOL temperature-only interpretation and produce model `AURIOL`.
-4. Reject frames whose selected model produces an out-of-range temperature. Do not invent a generic humidity result for a failed branch.
+1. Validate the Mebus CRC before accepting Mebus.
+2. If CRC validation or Mebus value validation fails, continue to the AURIOL branch.
+3. Reject values outside the source temperature range of -30 C through 60 C.
 
-The implementation may return a single explicit result object; payload decoding must not guess among multiple accepted models after the fact.
+Mebus behavior:
 
-### 24-bit ABS700 branch
-
-Preserve the original interpretation:
-
-- sensor ID: first byte;
-- temperature: nibbles 2–3 interpreted as the absolute value with the sign bit from nibble 2, plus nibble 5 as tenths;
-- battery: original status is derived from bit 3 of nibble 4 and then inverted as defined by the FHEM branch;
-- mode: original nibble-4 mode bit;
-- no channel, humidity, or trend;
-- temperature must be between -30 C and 60 C.
-
-### 24-bit TCM97... branch
-
-Preserve the original interpretation for an explicitly identified TCM sensor:
-
-- sensor ID: first byte;
-- 10-bit signed temperature from the packed nibbles;
-- negative marker: the two low bits of nibble 2 equal `3`;
-- temperature divided by 10;
-- battery and manual/automatic mode bits exactly as in the original branch;
-- no channel, humidity, or trend;
-- temperature must be between -30 C and 60 C.
-
-Because an unknown frame follows ABS700 first in the original module, TCM inference should be represented as a separate, testable decoder branch rather than an always-competing heuristic.
-
-### Mebus branch
-
-Preserve all fields exactly:
-
-- CRC nibble is nibble 0;
-- CRC calculation uses nibbles 1 through 6: sum minus 1, modulo 16;
-- sensor ID is nibbles 1 and 2;
-- temperature is nibbles 3, 4, and 5, masked to 10 bits;
-- negative temperature is signaled by `(nibble 3 & 0xC) == 0xC` and uses the original 10-bit two's-complement conversion;
+- CRC nibble 0 equals `(sum(nibbles[1:7]) - 1) & 0xF`;
+- ID is nibbles 1–2;
+- temperature is nibbles 3–5 masked to 10 bits;
+- `nibble 3 & 0xC == 0xC` selects the original 10-bit negative conversion;
 - channel is `(nibble 6 & 0xC) >> 2`;
 - battery is `(nibble 6 & 0x2) >> 1`;
 - manual mode is `nibble 6 & 0x1`;
-- no humidity or trend;
-- temperature must be between -30 C and 60 C.
+- humidity and trend are absent.
 
-The current 28-bit live frame `99B03D6000` verifies as Mebus CRC 0x9, ID 0x9B, temperature 6.1 C, channel 1, battery OK, automatic mode. CRC failure must never be accepted merely because the ID and temperature appear plausible.
+AURIOL behavior:
 
-### AURIOL branch
+- ID is the first byte;
+- temperature is nibbles 3–5 masked to 11 bits, with the source negative conversion;
+- battery is bit 3 of nibble 2;
+- manual mode is bit 2 of nibble 2;
+- channel is 0;
+- trend is derived from the low two bits of nibble 7;
+- humidity is absent.
 
-Preserve the original temperature-only interpretation:
+## Live capture correction
 
-- sensor ID is the first byte;
-- temperature is nibbles 3–5 masked to 11 bits;
-- a set sign bit is the original 11-bit negative representation and must be converted with the source's two's-complement rule;
-- battery comes from bit 3 of nibble 2;
-- mode comes from bit 2 of nibble 2;
-- channel is the original fixed value 0;
-- trend comes from the low two bits of nibble 7: `01` falling, `10` rising, all other values steady;
-- no humidity;
-- temperature must be between -30 C and 60 C.
+The original 28-bit capture pads to `99B03D60`:
 
-The live capture added by the partial work, which decodes to padded message `39B05560...`, is not Mebus: its Mebus CRC is invalid. It must be classified as AURIOL, with stable ID 0x39 and the AURIOL status fields, rather than forcing ID 0x9B by shifting bits.
+- model: Mebus;
+- ID: `9B`;
+- temperature: 6.1 C;
+- channel: 1;
+- battery: OK;
+- mode: automatic.
 
-## Findings in the current partial implementation
+The later capture with different leading bits pads to `39B05560`. Its Mebus CRC is valid:
 
-The plan starts from the commits already present above `v0.2.0`; it does not discard or re-derive work blindly.
+```text
+(9 + 11 + 0 + 5 + 5 + 6 - 1) & 15 = 3
+```
 
-1. `weather0_1.py` is currently incomplete and raises an `IndentationError` because a second branch is empty.
-2. `_mebus_crc_ok` is referenced but not defined.
-3. `Weather0_1Reading` no longer satisfies its callers: construction includes `model`, but the dataclass does not define it.
-4. Existing addresses and tests were changed from the first eight bits to a payload-derived ID, but the implementation never completed model-aware identity in a runnable state.
-5. The CRC-valid live capture was split according to the intended RFFHEM Mebus shape, but its expected channel is currently wrong (`3` instead of source value `1`).
-6. The added shifted-prefix capture is assigned a Mebus interpretation despite failing the Mebus CRC. It is the AURIOL fallback shape.
-7. The synthetic humidity test is not a behavior represented by protocol 0.1 and must be removed or moved to the protocol that actually carries that payload.
-8. `ProtocolSpec.padding_bits` currently means “strip this many leading bits” in `protocol_engine.py`, while RFFHEM's 0.1 `paddingbits=8` means “right-pad to a multiple of 8.” Do not set `8` on the spec until the generic semantics are explicitly corrected or a protocol-local framing adapter is used.
-9. Sensor setup has begun to create humidity entities conditionally, but the protocol 0.1 model still assumes fields that are not optional across all source branches.
-10. Several learning, lifecycle, and receiver assertions were updated to the new address without testing the full stable identity format, including model names.
-11. The branch is not test-green. The first implementation step is therefore recovery to a small, compilable baseline before expanding coverage.
+It therefore remains model Mebus, ID `9B`, with temperature 8.5 C. It must not be relabeled AURIOL. A CRC-invalid frame uses the AURIOL fallback and can produce an identity such as `P0.1#AURIOL:5A`.
 
-## Planned implementation sequence
+## Reading contract
 
-### 1. Recover the working baseline
+`Weather0_1Reading` exposes:
 
-- Restore `weather0_1.py` to syntactically valid Python while retaining any useful intent from commits `b5c1bb8`, `95b7309`, and `947dd10`.
-- Add no new behavior during this recovery step.
-- Establish a temporary neutral decoder result for the existing valid RFFHEM Mebus fixture, then make the affected tests compile.
-- Run the weather and receiver tests after the recovery so later failures reflect behavior rather than syntax.
-
-Acceptance: importing `ha_signalduino.weather0_1` succeeds and all existing unaffected tests can execute.
-
-### 2. Define a protocol-level payload contract
-
-Replace the partially inferred payload shape with one explicit `Weather0_1Reading` contract containing:
-
-- `model` (`ABS700`, `TCM97...`, `Mebus`, or `AURIOL`);
+- `model`;
 - `sensor_id`;
-- `channel` with `None` for models that have no channel;
+- `channel` or `None`;
 - `temperature`;
+- `humidity`, always `None` for protocol 0.1;
 - `battery_ok`;
-- `manual_mode` with `None` if unavailable in the selected model;
-- `trend` with `None` if unavailable;
-- `humidity` retained as `None` only as a compatibility-safe 0.1 interface, unless entity code is refactored to avoid this field entirely.
+- `manual_mode` or `None`;
+- `trend` or `None`.
 
-Document which values are guaranteed and which are model-specific. Do not overload the `command` field with decoded state beyond the existing full raw bits contract.
+The entity layer creates temperature and battery entities. It does not create a humidity entity for Weather 0.1. Model-specific optional attributes are emitted only when present.
 
-### 3. Reimplement exact CUL framing helpers
+## Stable identity
 
-In `weather0_1.py`, introduce small helpers for:
-
-- strict bit-string validation;
-- right-padding to a multiple of 8 bits without changing the raw `DecodedFrame.bits`;
-- conversion to a fixed-width nibble tuple with the conceptual postamble `00`;
-- temperature and battery/status extraction where independently testable;
-- Mebus CRC validation;
-- deterministic branch selection.
-
-Keep these helpers private. Avoid importing the RFFHEM registry into the decoder at module import time, preserving the current circular-import-safe adapter pattern.
-
-### 4. Implement all protocol-0.1 model branches
-
-Implement the ABS700, TCM97..., Mebus, and AURIOL behavior described above. Return `None` for malformed, unsupported, ambiguous-without-valid-rule, or out-of-range input.
-
-Branch order must be testable and fixed. Unknown 24-bit frames follow ABS700. CRC-valid Mebus frames win before AURIOL. CRC-invalid Mebus-shaped frames follow AURIOL. No 0.1 branch may return humidity.
-
-### 5. Correct stable device identity
-
-Build identity only from immutable, decoded classification fields:
+Canonical addresses have the form:
 
 ```text
 P0.1#<model>:<ID>
 ```
 
-Examples:
+Examples include `P0.1#Mebus:9B`, `P0.1#ABS700:8F`, and `P0.1#AURIOL:5A`.
 
-- `P0.1#Mebus:9B`
-- `P0.1#AURIOL:39`
-- model-specific 24-bit identities based on their first-byte ID.
+Temperature, humidity, battery, mode, trend, channel, and raw command are excluded. Model is included to avoid merging equal numeric IDs from different wire formats. `DecodedFrame.bits` and `command` retain the original demodulated bits.
 
-Requirements:
+This changes prior address keys. The repository's current-schema policy does not normalize old approvals; affected users must relearn and reapprove Weather 0.1 sensors.
 
-- temperature, humidity, battery, mode, trend, channel, and raw command do not affect the key except when the source protocol proves a field is part of the ID;
-- the model is part of the identity to prevent accidental merging of equal IDs decoded by different formats;
-- `DecodedFrame.bits` and `command` retain the raw demodulated bits;
-- identity hook failure produces no decoded frame;
-- repeated measurements from one sensor retain one `device_key`.
+## Implemented changes
 
-This intentionally replaces the old `bits[:8]` identity. The migration policy must be explicit: existing v0.2 approvals using `weather0.1_P0.1#...` are not normalized automatically under the repository's fresh-install/current-schema boundary. A release note and protocol documentation must say affected users must relearn/reapprove the sensor.
+- Repaired the incomplete `weather0_1.py` module and missing dataclass/CRC behavior.
+- Added ABS700, explicit TCM97, Mebus, and AURIOL payload branches.
+- Added deterministic right-padding and exact CUL framing interpretation.
+- Added model-aware CRC-valid identity generation.
+- Changed protocol 0.1 to automatic clock resolution and sync factor 26.
+- Removed the invalid assumption that protocol 0.1 supplies humidity.
+- Kept Weather 0.4 behavior independent.
+- Updated learning, receiver, lifecycle, entity, and timing regressions.
+- Corrected test expectations for Mebus channel 1 and model-aware addresses.
 
-### 6. Correct the protocol registry definition
+## Test matrix
 
-Update the `0.1` `ProtocolSpec` to match the source:
+The focused tests cover:
 
-- remove the fixed 400 us `clockabs` assumption or extend the engine with an explicit “auto clock from CP” representation;
-- use sync factor 26;
-- retain zero/one factors 6 and 12;
-- retain lengths 24–32;
-- use 433.92 MHz;
-- update the user-facing name from the narrow “Auriol / Mebus v2” label only if the supported 24-bit and AURIOL families require a more accurate generic label, then update English/German mappings and translation tests;
-- keep the protocol experimental unless complete positive, negative, overlap, learning, and entity tests justify changing its status;
-- preserve its current decoder priority only after overlap testing; do not assume 0.1 and 0.4 precedence from timing metadata alone.
+- both existing live `MS` captures;
+- 24-bit ABS700;
+- explicit TCM97;
+- CRC-valid Mebus;
+- CRC-invalid AURIOL fallback;
+- positive and negative payload values;
+- 24–32-bit generic demodulation;
+- unknown pulse-pattern rejection;
+- stable identity across changing measurements/status;
+- distinct identities for different model IDs;
+- RFFHEM registry timing;
+- restart/reload payload reconstruction;
+- learning, approval, dispatch, entity updates, and removal.
 
-Do not reinterpret `padding_bits` as right-padding in only this protocol. Decide one of these approaches during implementation:
+## Remaining hardening
 
-- preferred: fix `ProtocolSpec.padding_bits` and `protocol_engine.py` to model RFFHEM's trailing alignment semantics, update protocol documentation, and add generic engine tests;
-- fallback: leave generic engine framing unchanged and perform byte alignment only in `weather0_1.py`, with a comment that demodulated length remains pre-padding.
+Before calling the takeover release-complete:
 
-The preferred approach requires checking that no current spec depends on the incorrect “remove leading bits” behavior before changing it globally.
+1. Add exact RFFHEM Data.pm captures as named fixture vectors if they differ from the two existing captures.
+2. Add explicit table-driven boundary vectors for -30 C and 60 C plus invalid neighbors.
+3. Add a one-bit Mebus CRC corruption test and assert AURIOL fallback behavior.
+4. Verify 25/26/27-bit right-padding with valid payloads, not only generic demodulation.
+5. Recheck overlap and decoder priority with Weather 0.4 near-miss captures.
+6. Decide whether generic `padding_bits` should be corrected for all protocols in a separate milestone.
+7. Record the required relearning step in user-facing release notes.
+8. Run the complete Python suite, `compileall`, and `git diff --check` after all documentation and test edits.
 
-### 7. Adapt Home Assistant entities
+## Validation criteria
 
-Update `entities/weather.py` and `sensor.py` only as needed for the model-aware contract:
+The implementation is acceptable when:
 
-- temperature remains a temperature sensor;
-- battery remains an enum sensor;
-- do not create a humidity entity for Weather 0.1 because no current 0.1 RFFHEM branch provides it;
-- treat channel, manual mode, and trend as optional and expose only values present for the selected model;
-- include the decoded model in device/entity metadata or state attributes where it is useful for diagnostics;
-- ensure the initial persisted reading, first live reading, reload, and removal all work with each model shape;
-- preserve 0.4 behavior independently.
-
-`raw_bits` remains the source payload for restart/reload. Reload must select the same model and identity from the same bits.
-
-### 8. Build reference fixtures and unit tests
-
-Add a dedicated Weather 0.1 reference fixture matrix, preferably in `tests/fixtures` plus focused test modules. Include source comments and expected values, not source code copies.
-
-Required vectors:
-
-1. Existing 28-bit Mebus live capture (`9B`, 6.1 C).
-2. Existing shifted-prefix AURIOL capture (ID `39`, 8.5 C, Mebus CRC invalid).
-3. The three RFFHEM Data.pm captures for protocol 0.1, or equivalent exact `MS` captures already recorded from the source.
-4. A synthetic 24-bit ABS700 payload with positive temperature, negative temperature, mode, and battery states.
-5. A synthetic 24-bit TCM97 payload that explicitly targets the TCM branch.
-6. Mebus CRC-valid and one-bit-corrupted CRC-invalid pairs.
-7. Mebus positive and negative temperatures, including boundary behavior.
-8. AURIOL positive and negative 11-bit temperatures and trend mappings `01`, `10`, and others.
-9. 24/25/28/32-bit framing boundaries and 23/33-bit rejection.
-10. Invalid characters, empty payloads, wrong framing, and implausible temperatures.
-11. Stable identity across changing temperature, battery, mode, trend, and channel fields where applicable.
-12. Equal IDs across different model classifications producing distinct device keys.
-13. Clock and sync near-miss tests proving the exact registry definition without accepting adjacent protocols accidentally.
-14. Overflow remains accepted.
-
-Test decoded bits, model, raw identity, `command`, every payload field, and model-specific absent fields separately.
-
-### 9. Update integration-level coverage
-
-Revise and extend:
-
-- `tests/test_weather0_1.py` for model/payload behavior;
-- `tests/test_weather0_1_engine.py` for timing, framing, identity, and registry behavior;
-- `tests/test_receiver.py` for receiver payload dispatch and canonical address values;
-- `tests/test_learning.py` for candidate and approval keys;
-- lifecycle tests for entity creation, cached readings, reload, and removal;
-- translation tests only if the visible protocol label changes;
-- sensor tests to prove no 0.1 humidity entity and optional model attributes do not crash 0.4.
-
-Add a test that a CRC-invalid Mebus candidate is decoded as AURIOL, not rejected and not retargeted to another sensor ID.
-
-### 10. Address persistence and release communication
-
-Review stored `approved_devices` shape against the canonical new `address` value. Do not add legacy key matching because repository policy explicitly excludes legacy normalization.
-
-Update:
-
-- `CHANGELOG.md` with the corrected protocol behavior and identity change;
-- `README.md` only with user-impacting relearning instructions;
-- `docs/PROTOCOLS.md` with 0.1 model and framing details;
-- `docs/ARCHITECTURE.md` if payload/framing behavior changes the generic extension boundary;
-- `docs/ROADMAP.md` with this takeover as a separately tracked milestone and final status after validation;
-- protocol labels/translations if names change.
-
-Do not mark the roadmap item complete until the acceptance criteria below pass.
-
-## Validation and acceptance criteria
-
-Run validation in this order:
-
-1. Weather-specific unit tests after each implementation step.
-2. Receiver, learning, entity, lifecycle, and translation tests affected by the identity/payload model.
-3. Python bytecode compilation for the changed modules.
-4. Complete suite: `python -m unittest discover -s tests -p 'test_*.py'`.
-5. `git diff --check`.
-6. Review `git diff` for accidental changes in the pre-existing three commits.
-7. Final protocol overlap check using all exact positive and negative fixtures.
-
-The takeover is complete only when:
-
-- `weather0_1.py` is syntactically valid;
-- pulse timing equals the RFFHEM 0.1 definition or has capture-backed, documented tolerance;
-- raw lengths 24–32 and byte padding/postamble semantics are exact;
-- Mebus CRC is enforced and the original status fields match reference vectors;
-- ABS700, TCM97..., Mebus, and AURIOL branches are each independently tested;
-- no protocol 0.1 input is decoded as humidity;
-- shifted AURIOL and Mebus frames retain stable but distinct model-aware identities;
-- approved-device learning, restart/reload, dispatch, and removal use the new identity consistently;
-- the identity change and required relearning are documented;
-- the complete Python suite passes;
-- `git diff --check` passes;
-- unresolved ambiguity or generic-engine framing limitations are recorded explicitly rather than hidden behind permissive decoding.
+- imports and focused tests are clean;
+- registry timing matches RFFHEM;
+- raw lengths and right-padding match the source;
+- Mebus CRC is mandatory;
+- all reachable 24-bit and 32-bit model branches are tested;
+- no protocol 0.1 humidity entity is created;
+- device identity remains stable across mutable readings;
+- learning, reload, dispatch, and removal agree on the canonical key;
+- the complete suite passes;
+- the identity migration and relearning requirement are documented.
 
 ## Non-goals
 
-- Do not move protocol-specific behavior into `event.py` or `receiver.py`.
-- Do not move RFFHEM timing behavior into ESPHome C++.
-- Do not enable unsupported `MU` or `MC` reception.
-- Do not copy the complete multi-model FHEM module; only behavior reachable from RFFHEM protocol 0.1 belongs in this scope.
-- Do not extend Weather 0.1 to unrelated protocols such as 0.2, 0.3, 0.4, or 7.1.
-- Do not restore old persisted device keys automatically.
-- Do not use raw payload values as authenticated identity.
+- No protocol-specific receive branches in `event.py` or `receiver.py`.
+- No RFFHEM payload semantics in ESPHome C++.
+- No `MU` or `MC` reception in this milestone.
+- No unrelated Weather 0.2, 0.3, 0.4, or 7.1 behavior in the 0.1 decoder.
+- No automatic legacy key migration.

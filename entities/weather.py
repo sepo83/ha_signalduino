@@ -97,7 +97,13 @@ class Weather0_1Sensor(SensorEntity):
             "manual_mode": self._reading.manual_mode,
         }
         if isinstance(self._reading, Weather0_1Reading):
-            attributes["channel"] = self._reading.channel
+            attributes["model"] = self._reading.model
+            if self._reading.channel is not None:
+                attributes["channel"] = self._reading.channel
+            if self._reading.manual_mode is None:
+                del attributes["manual_mode"]
+            if self._reading.trend is not None:
+                attributes["trend"] = self._reading.trend
         else:
             attributes["trend"] = self._reading.trend
         return attributes
