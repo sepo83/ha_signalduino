@@ -33,6 +33,60 @@ The integration accepts config-entry version 2 and complete schema-versioned opt
 
 These items are not part of the current completed feature set unless separately scheduled and accepted.
 
+### Fine Offset WH31 protocol import
+
+Import the Fine Offset WH31 protocol into the registry and generic reception architecture.
+
+Before marking this complete:
+
+- obtain and preserve representative WH31 captures and protocol reference behavior;
+- determine the frequency, wire format, frame length, CRC, and model/identity fields;
+- add positive and negative decoder and payload tests;
+- validate stable sender identity independently from mutable measurements;
+- expose only supported weather entities after explicit learning and approval;
+- document supported WH31 variants, default activation, and any overlap with Fine Offset WH24/WH65 protocol 204.
+
+### SIGNALduino protocol support matrix
+
+Create and maintain a tabular overview of all known SIGNALduino/RFFHEM protocols. The matrix should distinguish declared upstream protocol support from the behavior implemented and validated in this integration.
+
+The table must include at least these columns:
+
+- protocol ID and protocol/device name;
+- frequency and message format;
+- `Implemented` status;
+- `Tested` status;
+- supported default/optional activation;
+- known references, captures, and limitations.
+
+The overview must be generated from or checked against `protocols.py` where practical so implemented status and registry drift are detectable in tests or review.
+
+### Signal-strength placement review
+
+Review whether RF reception strength belongs on the gateway service device, on individual sender/sensor devices, or on both. The current gateway-level RF-quality entity is a structural reception estimate, not authenticated sender RSSI, so moving or duplicating it must not imply per-sender radio measurements that the event contract cannot provide.
+
+Before implementing a change:
+
+- identify which reception formats provide reliable strength or RSSI metadata;
+- verify whether values are per packet, per gateway, or associated with a trusted approved sender;
+- define behavior for stale values and unknown or mixed-strength transmissions;
+- decide the Home Assistant device/entity ownership and naming;
+- update diagnostics, translations, entity lifecycle, and privacy/redaction tests;
+- validate that gateway activity remains available when no sender is identified.
+
+### Link ESPHome and gateway devices in Home Assistant
+
+Evaluate whether the ESPHome device represented by the native API can be linked to the integration's gateway service device in Home Assistant.
+
+The discovery/identity design must consider:
+
+- available ESPHome device identifiers and whether they can be added without requiring extra user input;
+- `via_device` or connection/identifier conventions supported by the current Home Assistant device registry API;
+- one-to-one gateway linking without merging distinct gateways or sender devices;
+- missing, renamed, migrated, or offline ESPHome devices and safe setup behavior in each case;
+- config-flow discovery versus explicit `source_id` configuration;
+- regression tests for link creation, reload, removal, and unlinked fallback behavior.
+
 ### Shared C++ fixture runner
 
 The shared JSON fixtures are consumed by Python tests, but there is no host-side C++ executable that executes the same file against the formatter. This is a testing improvement, not a current parser or runtime feature.
