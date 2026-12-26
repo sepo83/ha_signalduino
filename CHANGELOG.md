@@ -2,20 +2,30 @@
 
 All notable changes to `ha_signalduino` are documented here.
 
-## Unreleased
+## 0.3.0 — 2026-12-26
 
 ### Added
 
 - Validated Fine Offset WH24 / WH65A/B Protocol 204 reception over byte-aligned `MN` packets on a dedicated 868.35 MHz CC1101 gateway.
 - Protocol-204 CRC validation, stable station identity, and Home Assistant weather entities for temperature, humidity, wind, gust, rainfall, UV index, illuminance, and battery state.
+- GPL-3.0-or-later licensing, third-party attribution, and Home Assistant integration branding assets.
 
 ### Changed
 
 - The 868.35 MHz ESPHome example now uses CC1101 packet/FIFO reception with a 20-byte `B20` packet width and emits protocol-neutral `MN` events.
+- The packet logger uses ESPHome's debug logging level, while preserving the protocol-neutral event format.
 
 ### Fixed
 
 - The 868 MHz packet path and protocol-204 decoder were confirmed with a real 20-byte WH24/WH65 FIFO capture and a full ESPHome firmware compile.
+- Weather entities now preserve stable protocol metadata and safely expose the added Protocol-204 measurements.
+
+### Validation
+
+- 148 Python tests pass.
+- Both ESPHome frequency examples pass `esphome config` validation.
+- Both the 433.92 MHz and 868.35 MHz ESPHome firmware variants pass a full compile.
+- `git diff --check` passes.
 
 ### Notes
 
