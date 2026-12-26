@@ -18,7 +18,7 @@ The integration has completed the core refactoring work:
 - protocol hooks and payload decoders separated from the removed historical `itv1.py` collector.
 - Fine Offset WH24 / WH65A/B protocol 204 with byte-aligned 868.35 MHz `MN` reception, CRC validation, stable identity, and nine weather entities.
 
-The current Python baseline is **147 passing tests**.
+The current Python baseline is **148 passing tests**.
 
 ## Phase summary
 
@@ -38,7 +38,7 @@ The current Python baseline is **147 passing tests**.
 | 11 — Legacy and import cleanup | Done | Dead constants, import fallbacks, runtime aliases, legacy persistence paths, and noncanonical identity handling are removed; documentation now states the fresh-install boundary. |
 | 12 — Phase 10/11 delta review | Done | Reviewed baseline `2bb55c03e438021289037a62048ed96860945901`; FR-012 through FR-014 are resolved and 123 Python tests pass. |
 | 13 — Weather 0.1 RFFHEM takeover | Implementation complete; release hardening pending | Exact 0.1 timing, CUL framing, model branches, Mebus CRC, model-aware identity, receiver/lifecycle coverage, and user-impacting relearning documentation. |
-| 14 — Fine Offset WH24 / WH65 protocol 204 | Implementation complete; hardware hardening pending | 868.35 MHz CC1101 FIFO reception, `MN` capture hook, CRC/payload decoding, stable identity, nine weather entities, and automated regression coverage; a real station capture remains required. |
+| 14 — Fine Offset WH24 / WH65 protocol 204 | Done | Hardware-validated 868.35 MHz CC1101 FIFO reception, `MN` capture hook, CRC/payload decoding, stable identity, nine weather entities, automated lifecycle coverage, a real 20-byte station capture, successful firmware compilation, and default enablement. |
 
 The completed phase record and separately scheduled future milestones are maintained in this roadmap; `archive/FINAL_REVIEW.md` preserves the release audit trail.
 
@@ -73,7 +73,7 @@ The final review must be conducted as an ordered process:
 5. run final Python and available ESPHome validation — complete;
 6. record accepted or deferred risks and the release decision — complete.
 
-Phase 9 is complete. Phase 10 removed the historical collector, and no runtime references to it remain. Phase 11 is complete: the code and documentation now target the current canonical schema without legacy persistence or registry compatibility. Phase 12 is complete: the bounded delta review resolved FR-012 through FR-014. Phase 14 implemented protocol 204 while retaining its experimental/default-off status; live hardware capture validation and protocol-specific lifecycle hardening remain. Further work proceeds only through separately scheduled milestones from the deferred list.
+Phase 9 is complete. Phase 10 removed the historical collector, and no runtime references to it remain. Phase 11 is complete: the code and documentation now target the current canonical schema without legacy persistence or registry compatibility. Phase 12 is complete: the bounded delta review resolved FR-012 through FR-014. Phase 14 implemented and hardware-validated protocol 204; it is now stable and enabled by default while frequency priority keeps 868.35 MHz gateways focused on their packet receiver. Further work proceeds only through separately scheduled milestones from the deferred list.
 
 ## Fresh-install persistence boundary
 

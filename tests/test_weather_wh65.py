@@ -187,12 +187,34 @@ class WeatherWh65Tests(unittest.TestCase):
         self.assertIsNone(reading.humidity)
         self.assertIsNone(reading.wind_direction)
 
+    def test_decodes_live_20_byte_capture(self) -> None:
+        message = "MN;D=247A3381B16300003B490002000000FCE8204954;"
+        frames = decode_weather_wh65_mn(message)
+
+        self.assertEqual(len(frames), 1)
+        self.assertEqual(frames[0].protocol_id, "204")
+        self.assertEqual(frames[0].address, "P204#7A")
+        self.assertEqual(len(frames[0].bits), 136)
+        reading = decode_weather_wh65_payload(frames[0].bits)
+        self.assertIsNotNone(reading)
+        assert reading is not None
+        self.assertEqual(reading.temperature, 3.3)
+        self.assertEqual(reading.humidity, 99)
+        self.assertEqual(reading.wind_direction, 307)
+        self.assertEqual(reading.wind_speed, 0.0)
+        self.assertEqual(reading.gust_speed, 0.0)
+        self.assertEqual(reading.rainfall, 3854.958)
+        self.assertEqual(reading.uv_index, 0)
+        self.assertEqual(reading.illuminance, 0.0)
+        self.assertFalse(reading.battery_ok)
+
     def test_registry_contract(self) -> None:
         spec = PROTOCOL_REGISTRY["204"]
 
         self.assertEqual(spec.name, "Fine Offset WH24 / WH65A/B FSK weather station")
         self.assertEqual(spec.known_freqs_hz, (868_350_000,))
-        self.assertFalse(spec.enabled_by_default)
+        self.assertEqual(spec.development_status, "stable")
+        self.assertTrue(spec.enabled_by_default)
         self.assertIsNotNone(spec.capture_decoder)
         self.assertIsNotNone(spec.payload_decoder)
         self.assertEqual((spec.length_min, spec.length_max), (128, 136))

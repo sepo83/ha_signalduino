@@ -200,4 +200,4 @@ Prefer a delta review for routine work and a full review at final acceptance. Wh
 
 ## Current validation status
 
-The current Python baseline is 147 passing tests after the Fine Offset WH24/WH65 protocol-204 implementation. The 433.92 MHz and 868.35 MHz ESPHome configurations have both passed `esphome config` validation with temporary secrets. Firmware compile status and any host C++ fixture-runner limitations must be recorded explicitly rather than inferred from configuration validation.
+The current Python baseline is 148 passing tests after the Fine Offset WH24/WH65 protocol-204 implementation and live-capture regression. The 433.92 MHz and 868.35 MHz ESPHome configurations have both passed `esphome config` validation with temporary secrets. Firmware compile status and any host C++ fixture-runner limitations must be recorded explicitly rather than inferred from configuration validation.

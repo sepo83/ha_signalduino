@@ -13,11 +13,11 @@ The current registry includes:
 - Elro / Kangtai / Unitec-compatible doorbell (Protocol 41)
 - Auriol / Mebus weather sensor v2 (Protocol 0.1)
 - Auriol Z31092 weather sensor v5 (Protocol 0.4)
-- Fine Offset WH24 / WH65A/B weather station (Protocol 204, experimental, 868.35 MHz 2-FSK)
+- Fine Offset WH24 / WH65A/B weather station (Protocol 204, 868.35 MHz 2-FSK)
 
 Protocol 0 is an optional generic, heuristic fallback. It is disabled by default because it can misclassify noisy or incompletely recognized frames.
 
-Weather protocol 0.1 is enabled for new config entries by default. Weather 0.4 and Protocol 204 remain selectable in the integration options. Supported sender roles can create event entities or weather sensor entities after approval.
+Weather protocols 0.1 and Protocol 204 are enabled for new config entries by default. Weather 0.4 remains selectable in the integration options. Supported sender roles can create event entities or weather sensor entities after approval.
 
 ## Requirements
 

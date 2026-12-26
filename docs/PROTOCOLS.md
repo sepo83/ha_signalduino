@@ -279,7 +279,7 @@ English protocol names live in `PROTOCOL_REGISTRY`. The current protocol UI also
 
 ## Protocol 204 / Fine Offset WH65B
 
-Protocol 204 reproduces the RFFHEM `SD_WS_204` FSK path. It is intentionally disabled by default and prioritized for 868.35 MHz gateways.
+Protocol 204 reproduces the RFFHEM `SD_WS_204` FSK path. It is hardware-validated, enabled for new config entries by default, and prioritized for 868.35 MHz gateways.
 
 The original radio definition uses 2-FSK at approximately 868.3/868.35 MHz, 17,257.69 baud, sync `0x2DD4`, and CC1101 FIFO mode (`B20`) rather than pulse-pair `MS` reception. Home Assistant receives `MN;D=<hex>` after hardware sync. The capture decoder accepts the 16-byte base payload plus an optional 17th sum byte and ignores trailing FIFO padding.
 
@@ -287,7 +287,7 @@ Byte 0 must be `0x24`, byte 1 is the sensor ID, and byte 15 is CRC-8 with polyno
 
 For `WH24_65B`, the payload supplies temperature, humidity, battery, wind direction, average wind, gust, rain counter, UV index, and light. FHEM scaling is preserved: wind × 0.06375 m/s, gust × 0.51 m/s, and rain × 0.254 mm. Stable identity is `P204#<sensor-id>` and excludes measurements.
 
-Approved devices receive temperature, humidity, battery, wind direction, wind speed, gust, rainfall, UV index, and illuminance sensors. Invalid family, length, or CRC values are rejected; sentinel values become unavailable. Humidity above 100 percent and wind directions above 359 degrees are also unavailable.
+Approved devices receive temperature, humidity, battery, wind direction, wind speed, gust, rainfall, UV index, and illuminance sensors. Invalid family, length, or CRC values are rejected; sentinel values become unavailable. Humidity above 100 percent and wind directions above 359 degrees are also unavailable. A real 20-byte gateway capture has validated the packet/FIFO path, while the decoder intentionally normalizes only the first 16 or 17 protocol bytes and ignores the remaining FIFO bytes.
 
 ## Weather 0.1 RFFHEM behavior
 
