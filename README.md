@@ -151,7 +151,7 @@ The integration contains no predefined sender addresses or approvals. Device-spe
 
 Current limitations:
 
-- reception supports `MS` messages; `MU` and `MC` are modelled but not active;
+- reception supports `MS` and `MN`; `MU` and `MC` are modelled but not active;
 - Protocol 0 is heuristic and can produce incorrect classifications;
 - cross-gateway deduplication is intentionally disabled;
 - ESPHome transmit hardware is exposed, but Home Assistant has no protocol encoder or transmit command path;
@@ -187,6 +187,12 @@ Unknown senders need an active learning window and explicit approval. Also verif
 - [Testing](docs/TESTING.md)
 - [Development guide](docs/DEVELOPMENT.md)
 - [Roadmap](docs/ROADMAP.md)
+
+## License and attribution
+
+`ha_signalduino` is licensed under the GNU General Public License, version 3 or later (`GPL-3.0-or-later`). See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Protocol definitions, wire formats, and decoding behavior are derived from the GPL-licensed Ralf9/RFFHEM and SIGNALduino projects. Their authors and source locations are credited in the third-party notices.
 
 ## References
 

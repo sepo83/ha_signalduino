@@ -1,5 +1,7 @@
 #include "signalduino_ms.h"
 
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include <algorithm>
 #include <array>
 #include <cmath>

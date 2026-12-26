@@ -1,5 +1,7 @@
 """Supported SIGNALduino protocol metadata and initial device approvals."""
 
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 from __future__ import annotations
 
 from .learning import learning_is_active

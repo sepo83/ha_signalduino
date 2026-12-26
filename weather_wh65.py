@@ -1,5 +1,7 @@
 """Fine Offset WH24/WH65 868 MHz FSK payload decoder."""
 
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 from __future__ import annotations
 
 from dataclasses import dataclass
