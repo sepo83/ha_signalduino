@@ -20,8 +20,9 @@ The integration currently provides:
 - frequency-specific protocol selection and decoder filtering for each gateway.
 - versioned ESPHome event compatibility with legacy firmware support and incompatible-contract diagnostics.
 - HACS-compatible packaging metadata and current custom-integration user documentation.
+- verified ESPHome-device linking for gateway service devices.
 
-The current validation baseline is **207 passing Python tests**. Both ESPHome examples pass configuration validation; the 433.92 MHz firmware includes the versioned `MS` C++ formatter, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
+The current validation baseline is **210 passing Python tests**. Both ESPHome examples pass configuration validation; the 433.92 MHz firmware includes the versioned `MS` C++ formatter, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
 
 ## Completed milestones
 
@@ -37,6 +38,7 @@ The current validation baseline is **207 passing Python tests**. Both ESPHome ex
 | Gateway frequency protocol filtering | Done | Options and decoders expose only protocols compatible with the configured 433.92 MHz or 868.35 MHz gateway; new defaults are filtered by frequency. |
 | ESPHome contract versioning | Done | Current YAML reports event-contract major 1, the 433 MHz C++ serializer embeds component major `CV=1`, Home Assistant accepts legacy unversioned firmware, and unsupported reported versions fail with explicit diagnostics before decoding. |
 | Custom-integration packaging | Done | Manifest supplies documentation, owner, issue tracker, integration type, and version metadata; HACS root packaging and user-facing installation/support documentation are present. |
+| ESPHome gateway device linking | Done | Native ESPHome `device_id` events create an idempotent `via_device_id` link after Registry ownership verification, with safe unlinked fallback. |
 
 ## Fresh-install persistence boundary
 
@@ -82,16 +84,9 @@ Before implementing a change:
 
 ### Link ESPHome and gateway devices in Home Assistant
 
-Evaluate whether the ESPHome device represented by the native API can be linked to the integration's gateway service device in Home Assistant.
+Implemented. Home Assistant adds the registry `device_id` of the native ESPHome sender to `homeassistant.event` events. HA SignalDuino verifies that ID belongs to an ESPHome config entry and links the existing gateway service device through `via_device_id`.
 
-The discovery/identity design must consider:
-
-- available ESPHome device identifiers and whether they can be added without requiring extra user input;
-- `via_device` or connection/identifier conventions supported by the current Home Assistant device registry API;
-- one-to-one gateway linking without merging distinct gateways or sender devices;
-- missing, renamed, migrated, or offline ESPHome devices and safe setup behavior in each case;
-- config-flow discovery versus explicit `source_id` configuration;
-- regression tests for link creation, reload, removal, and unlinked fallback behavior.
+The devices remain distinct and no ESPHome identifier is persisted in config-entry data. Missing, renamed, offline, unknown, or non-ESPHome device IDs leave the gateway unlinked. Repeated events preserve an existing identical link. Lifecycle tests cover link creation, idempotence, and unlinked fallback.
 
 ### Shared C++ fixture runner
 

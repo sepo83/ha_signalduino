@@ -158,6 +158,8 @@ Every gateway-sensitive change should verify:
 - events are ignored before parsing when `source_id` differs;
 - runtime state is not shared between config entries;
 - the same sender address on different gateways has different device identifiers;
+- a verified ESPHome event links the gateway service device through `via_device_id` once;
+- missing or non-ESPHome device IDs preserve the unlinked fallback;
 - deduplication is gateway- and message-type-scoped;
 - legacy unversioned ESPHome events remain accepted and are diagnosed as compatible;
 - current contract events remain accepted;

@@ -77,6 +77,8 @@ sender:<source_id>:<device_key>
 
 The gateway context is therefore part of sender identity. The same RF protocol and address observed by two gateways create two separate Home Assistant devices.
 
+When an ESPHome native event contains its registry `device_id`, Home Assistant verifies that the device belongs to an `esphome` config entry and links the HA SignalDuino service device to it through `via_device_id`. This does not merge the two devices or persist an ESPHome identifier in the integration config. Missing devices, renamed/offline nodes, and identifiers owned by another integration retain the existing unlinked gateway fallback. Repeated events do not rewrite an identical link.
+
 ### Runtime state
 
 `SignalDuinoRuntimeData` is stored in `ConfigEntry.runtime_data`. It owns transient state for exactly one config entry:

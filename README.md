@@ -36,6 +36,8 @@ For new 433.92 MHz gateways, protocols 0.1, 3, 32.1, and 41 are enabled by defau
 
 The integration receives data over the ESPHome native API event `esphome.signalduino_ms`. MQTT is not required.
 
+When a native event includes the Home Assistant device ID of its ESPHome sender, the HA SignalDuino gateway service device is linked to that ESPHome device with a registry `via_device_id`. The two devices remain separate. If the ESPHome device is unavailable or cannot be verified, the gateway continues to work without the link.
+
 ## Installation
 
 ### HACS

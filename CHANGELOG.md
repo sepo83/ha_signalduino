@@ -10,6 +10,7 @@ All notable changes to **HA SignalDuino** (`ha_signalduino`) are documented here
 - Limited protocol selection and decoding to formats compatible with each gateway frequency, and filtered new config-entry defaults accordingly.
 - Added independent ESPHome event-contract versioning. Contract 1 is reported by current YAML examples, the 433 MHz `signalduino_ms` C++ serializer embeds `CV=1`, older unversioned firmware remains accepted, and unsupported future contracts are rejected with gateway diagnostics.
 - Added Home Assistant custom-integration manifest metadata and HACS root-repository metadata; refreshed installation, support, compatibility, and supported-device documentation.
+- Linked HA SignalDuino gateway service devices to their verified ESPHome device through the native event `device_id`, without merging device identities.
 
 ## 0.5.1 — 2027-01-01
 

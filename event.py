@@ -36,6 +36,7 @@ from .learning import learning_is_active, process_decoded_frame
 from .protocols import format_frame_address
 from .device_options import approved_device_frame
 from .entities.events import GatewayActivityEvent, IntertechnoButtonEvent
+from .entities.device_info import link_gateway_to_esphome_device
 
 _LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 0
@@ -124,6 +125,11 @@ async def async_setup_entry(
             return
         if reception is None:
             return
+        link_gateway_to_esphome_device(
+            hass,
+            entry.data[CONF_SOURCE_ID],
+            event_data.get("device_id"),
+        )
         _record_rf_diagnostics(
             hass,
             entry,

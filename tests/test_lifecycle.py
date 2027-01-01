@@ -36,7 +36,11 @@ class FakeConfigEntries:
         self.forwarded = []
         self.unloaded = []
         self.updated = []
+        self.entries = {}
         self.reloaded = []
+
+    def async_get_entry(self, entry_id):
+        return self.entries.get(entry_id)
 
     async def async_forward_entry_setups(self, entry, platforms):
         self.forwarded.append((entry, tuple(platforms)))
@@ -123,8 +127,18 @@ class FakeRegistry:
     def async_get_device(self, identifiers):
         return self.devices.get(frozenset(identifiers))
 
+    def async_get(self, device_id):
+        for device in self.devices.values():
+            if device.id == device_id:
+                return device
+        return None
+
     def async_update_device(self, device_id, **changes):
         self.updates.append((device_id, changes))
+        for device in self.devices.values():
+            if device.id == device_id:
+                for key, value in changes.items():
+                    setattr(device, key, value)
 
 
 REGISTRY = FakeRegistry()
@@ -262,6 +276,111 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
     @classmethod
     def setUpClass(cls):
         cls.integration = _load_package()
+
+    def setUp(self):
+        REGISTRY.devices.clear()
+        REGISTRY.updates.clear()
+
+    async def test_gateway_links_to_verified_esphome_device_once(self):
+        from importlib import import_module
+
+        entry = FakeEntry()
+        entry.runtime_data = self.integration.SignalDuinoRuntimeData()
+        hass = FakeHass()
+        esphome_config_entry = SimpleNamespace(domain="esphome")
+        hass.config_entries.entries["esphome-entry"] = esphome_config_entry
+        gateway = SimpleNamespace(
+            id="gateway-device",
+            via_device_id=None,
+        )
+        esphome_device = SimpleNamespace(
+            id="esphome-device",
+            config_entries={"esphome-entry"},
+            via_device_id=None,
+        )
+        REGISTRY.devices[
+            frozenset({("ha_signalduino", "gateway_rf-gateway-433")})
+        ] = gateway
+        REGISTRY.devices[
+            frozenset({("esphome", "esphome-device")})
+        ] = esphome_device
+
+        event_platform = import_module(f"{PACKAGE}.event")
+        await event_platform.async_setup_entry(hass, entry, lambda entities: None)
+        event = {
+            "source_id": "rf-gateway-433",
+            "device_id": "esphome-device",
+            "message_type": "MS",
+            "gateway_frequency_hz": 433_920_000,
+            "message": "MS;P0=300;D=01;CP=0;SP=-1;",
+        }
+
+        hass.bus.async_fire("esphome.signalduino_ms", event)
+        self.assertEqual(gateway.via_device_id, "esphome-device")
+        self.assertEqual(
+            REGISTRY.updates,
+            [
+                (
+                    "gateway-device",
+                    {"via_device_id": "esphome-device"},
+                )
+            ],
+        )
+
+        hass.bus.async_fire("esphome.signalduino_ms", event)
+        self.assertEqual(len(REGISTRY.updates), 1)
+
+    async def test_gateway_link_falls_back_when_device_is_not_esphome(self):
+        from importlib import import_module
+
+        entry = FakeEntry()
+        entry.runtime_data = self.integration.SignalDuinoRuntimeData()
+        hass = FakeHass()
+        hass.config_entries.entries["other-entry"] = SimpleNamespace(domain="other")
+        gateway = SimpleNamespace(id="gateway-device", via_device_id=None)
+        REGISTRY.devices[
+            frozenset({("ha_signalduino", "gateway_rf-gateway-433")})
+        ] = gateway
+        REGISTRY.devices[frozenset({("other", "other-device")})] = SimpleNamespace(
+            id="other-device",
+            config_entries={"other-entry"},
+        )
+        event_platform = import_module(f"{PACKAGE}.event")
+        await event_platform.async_setup_entry(hass, entry, lambda entities: None)
+
+        hass.bus.async_fire("esphome.signalduino_ms", {
+            "source_id": "rf-gateway-433",
+            "device_id": "other-device",
+            "message_type": "MS",
+            "gateway_frequency_hz": 433_920_000,
+            "message": "MS;P0=300;D=01;CP=0;SP=-1;",
+        })
+
+        self.assertIsNone(gateway.via_device_id)
+        self.assertEqual(REGISTRY.updates, [])
+
+    async def test_gateway_link_fallback_for_missing_or_unknown_device(self):
+        from importlib import import_module
+
+        device_info = import_module(f"{PACKAGE}.entities.device_info")
+        gateway = SimpleNamespace(id="gateway-device", via_device_id=None)
+        REGISTRY.devices[
+            frozenset({("ha_signalduino", "gateway_rf-gateway-433")})
+        ] = gateway
+        hass = FakeHass()
+
+        self.assertFalse(
+            device_info.link_gateway_to_esphome_device(
+                hass, "rf-gateway-433", None
+            )
+        )
+        self.assertFalse(
+            device_info.link_gateway_to_esphome_device(
+                hass, "rf-gateway-433", "missing-device"
+            )
+        )
+        self.assertIsNone(gateway.via_device_id)
+        self.assertEqual(REGISTRY.updates, [])
 
     async def test_receive_capability_controls_setup_and_unload(self):
         hass = FakeHass()
