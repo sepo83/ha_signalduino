@@ -217,5 +217,5 @@ The message format is derived from RFFHEM fields: `sync`/timed pulse-pair defini
 - Local protocol IDs may intentionally differ from current upstream keys. Such deviations must be explicit and must not be merged by name alone. `32.1` is preserved as an upstream Ralf9 key; `204` is also defined upstream in Ralf9 even though it is absent from the current RFD-FHEM `Data.pm` inventory.
 - `0` is not a universal compatibility path. The local fallback is opt-in and does not implement RFFHEM weather protocol 0.
 - Upstream `32` currently describes a `MU` FreeTec PE-6946 path, while upstream/local `32.1` retains the older `MS` path. The two must be compared with preserved captures, especially because protocol 3 can also match similar bell signals.
-- `knownFreqs` prioritizes decoders in this integration; it does not reject a protocol on another frequency.
+- `knownFreqs` is an inclusion boundary in this integration; configured gateways expose and decode only protocols matching their frequency.
 - New protocols remain disabled by default until positive, negative, overlap, identity, and Home Assistant lifecycle evidence exists.

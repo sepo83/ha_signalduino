@@ -34,6 +34,7 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         id="0",
         name="Generic doorbell / unknown frame",
         encodings=("doorbell",),
+        known_freqs_hz=(433_920_000,),
         development_status="fallback",
         recommended_roles=("bell", "button", "remote"),
         decoder_priority=1000,
@@ -244,20 +245,21 @@ def protocol_spec_for_id(protocol_id: str) -> ProtocolSpec | None:
 
 
 def decoder_specs(frequency_hz: int | None = None) -> tuple[ProtocolSpec, ...]:
-    """Return decoder order, prioritizing protocols known for a gateway frequency."""
-    def priority(spec: ProtocolSpec) -> tuple[bool, int]:
-        frequency_match = bool(
-            frequency_hz is not None
-            and spec.known_freqs_hz
-            and frequency_hz in spec.known_freqs_hz
+    """Return compatible decoders in deterministic priority order."""
+    return tuple(
+        sorted(
+            (
+                spec
+                for spec in PROTOCOL_REGISTRY.values()
+                if frequency_hz is None or frequency_hz in spec.known_freqs_hz
+            ),
+            key=lambda spec: spec.decoder_priority,
         )
-        return (not frequency_match, spec.decoder_priority)
-
-    return tuple(sorted(PROTOCOL_REGISTRY.values(), key=priority))
+    )
 
 
 def protocols_for_frequency(frequency_hz: int | None) -> tuple[str, ...]:
-    """Return protocol IDs with known-frequency matches before other protocols."""
+    """Return protocol IDs supported by a gateway frequency."""
     return tuple(spec.id for spec in decoder_specs(frequency_hz))
 
 
@@ -288,7 +290,7 @@ def roles_for_encoding(encoding: str) -> dict[str, str]:
 def localized_protocols(
     language: str, frequency_hz: int | None = None
 ) -> dict[str, str]:
-    """Return protocol labels for the active Home Assistant language."""
+    """Return frequency-compatible protocol labels for the active language."""
     labels = _PROTOCOLS_DE if language.startswith("de") else PROTOCOLS
     specs = (
         decoder_specs(frequency_hz)
@@ -300,6 +302,16 @@ def localized_protocols(
         for spec in specs
         if (protocol_id := spec.id)
     }
+
+
+def default_protocol_ids_for_frequency(frequency_hz: int | None) -> tuple[str, ...]:
+    """Return default protocol IDs supported by a gateway frequency."""
+    compatible_ids = set(protocols_for_frequency(frequency_hz))
+    return tuple(
+        protocol_id
+        for protocol_id in DEFAULT_PROTOCOL_IDS
+        if protocol_id in compatible_ids
+    )
 
 
 def localized_duration_labels(language: str) -> dict[int, str]:

@@ -155,7 +155,8 @@ Every gateway-sensitive change should verify:
 - runtime state is not shared between config entries;
 - the same sender address on different gateways has different device identifiers;
 - deduplication is gateway- and message-type-scoped;
-- frequency metadata prioritizes but does not remove protocols;
+- 433.92 MHz and 868.35 MHz gateways expose and decode only their compatible protocols;
+- new config-entry defaults contain only protocols for the selected frequency;
 - a frequency mismatch is diagnosed without silently accepting the wrong routing identity;
 - deletion by one gateway cannot remove a same-address sender owned by another gateway.
 

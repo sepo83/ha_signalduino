@@ -7,6 +7,7 @@ All notable changes to **HA SignalDuino** (`ha_signalduino`) are documented here
 ### Changed
 
 - Standardized the user-facing integration, gateway, notification, and documentation name as **HA SignalDuino** while preserving the `ha_signalduino` technical identifiers and upstream **SIGNALduino** attribution.
+- Limited protocol selection and decoding to formats compatible with each gateway frequency, and filtered new config-entry defaults accordingly.
 
 ## 0.5.1 — 2027-01-01
 

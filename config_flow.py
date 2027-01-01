@@ -43,11 +43,12 @@ from .const import (
     SUPPORTED_GATEWAY_FREQUENCIES_HZ,
 )
 from .protocols import (
-    DEFAULT_PROTOCOL_IDS,
     LEARNING_DURATIONS,
+    default_protocol_ids_for_frequency,
     localized_device_roles,
     localized_duration_labels,
     localized_protocols,
+    protocols_for_frequency,
     roles_for_encoding,
 )
 from .notifications import candidate_notification_id, fire_activity
@@ -105,7 +106,9 @@ class SignalDuinoConfigFlow(ConfigFlow, domain=DOMAIN):
                 },
                 options={
                     CONF_OPTIONS_SCHEMA_VERSION: OPTIONS_SCHEMA_VERSION,
-                    CONF_PROTOCOL_WHITELIST: list(DEFAULT_PROTOCOL_IDS),
+                    CONF_PROTOCOL_WHITELIST: list(
+                        default_protocol_ids_for_frequency(frequency_hz)
+                    ),
                     CONF_LEARNING_DURATION: DEFAULT_LEARNING_DURATION,
                     CONF_PENDING_DEVICES: {},
                     CONF_APPROVED_DEVICES: {},
@@ -151,10 +154,20 @@ class SignalDuinoOptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         """Select allowed protocols and choose a learned device to review."""
         current_options = dict(self.config_entry.options)
+        frequency_hz = self.config_entry.data.get(CONF_GATEWAY_FREQUENCY_HZ)
+        compatible_protocol_ids = set(protocols_for_frequency(frequency_hz))
         if user_input is not None:
+            selected_protocol_ids = user_input[CONF_PROTOCOL_WHITELIST]
+            unsupported_protocol_ids = (
+                set(selected_protocol_ids) - compatible_protocol_ids
+            )
+            if unsupported_protocol_ids:
+                result = await self.async_step_init()
+                result["errors"] = {CONF_PROTOCOL_WHITELIST: "unsupported_protocol"}
+                return result
             self._draft_options = {
                 **current_options,
-                CONF_PROTOCOL_WHITELIST: user_input[CONF_PROTOCOL_WHITELIST],
+                CONF_PROTOCOL_WHITELIST: selected_protocol_ids,
                 CONF_LEARNING_DURATION: int(user_input[CONF_LEARNING_DURATION]),
             }
             self._selected_candidate = user_input.get(CONF_SELECTED_CANDIDATE, "")
@@ -169,15 +182,20 @@ class SignalDuinoOptionsFlow(OptionsFlow):
         pending_candidates = current_options.get(CONF_PENDING_DEVICES, {})
         protocol_labels = localized_protocols(
             self.hass.config.language,
-            self.config_entry.data.get(CONF_GATEWAY_FREQUENCY_HZ),
+            frequency_hz,
         )
         duration_labels = localized_duration_labels(self.hass.config.language)
         schema: dict[vol.Marker, Any] = {
             vol.Required(
                 CONF_PROTOCOL_WHITELIST,
-                default=current_options.get(
-                    CONF_PROTOCOL_WHITELIST, list(DEFAULT_PROTOCOL_IDS)
-                ),
+                default=[
+                    protocol_id
+                    for protocol_id in current_options.get(
+                        CONF_PROTOCOL_WHITELIST,
+                        list(default_protocol_ids_for_frequency(frequency_hz)),
+                    )
+                    if protocol_id in compatible_protocol_ids
+                ],
             ): SelectSelector(
                 {
                     "options": [

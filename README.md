@@ -101,7 +101,7 @@ A unique source ID identifies each gateway. Two gateways can receive the same se
 
 ## Select protocols
 
-Open the integration's **Configure** dialog and choose the protocols that the gateway should decode. Protocols known for the configured frequency are shown first, but other supported protocols remain selectable.
+Open the integration's **Configure** dialog and choose the protocols that the gateway should decode. Only protocols compatible with the configured gateway frequency are selectable; for example, a 433.92 MHz gateway does not offer the 868.35 MHz Fine Offset FSK protocols.
 
 Keep the list as narrow as practical. Enable Protocol 0 only when you intentionally need heuristic discovery of unsupported doorbells or raw frames.
 

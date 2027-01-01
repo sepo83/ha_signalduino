@@ -168,7 +168,7 @@ Prefer exact live fixtures over approximated timings. If a capture includes dyna
 | `name` | Human-readable protocol label. |
 | `comment` | Optional definition/source context. |
 | `encodings` | Encoding labels emitted by identity hooks and used for role/UI mappings. |
-| `known_freqs_hz` | Frequencies that prioritize the protocol without excluding others. |
+| `known_freqs_hz` | Frequencies on which the protocol can be selected and decoded. |
 | `recommended_roles` | Roles offered when approving a sender. |
 | `development_status` | Status label such as `experimental`, `stable`, or `fallback`. |
 | `enabled_by_default` | Controls membership in `DEFAULT_PROTOCOL_IDS`. |
@@ -258,7 +258,7 @@ Protocol 0 is the intentional exception and remains an opt-in generic fallback. 
 
 ## Frequency and priority
 
-`known_freqs_hz` moves matching protocols earlier in decoder and UI order. It does not filter out protocols for an unmatched gateway frequency.
+`known_freqs_hz` is an inclusion boundary for decoder selection and the options UI. A protocol is offered and tried only when the configured gateway frequency is present in this tuple. Use an empty tuple only for definitions that must not become selectable on a configured gateway.
 
 Priority values are compared after frequency matching. Use lower values for better established or more specific definitions and leave gaps for future protocols. Protocols that overlap must have an explicit, tested precedence.
 

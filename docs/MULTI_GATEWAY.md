@@ -21,7 +21,9 @@ The examples in `esphome/signalduino_rx_433.yaml` and `esphome/signalduino_rx_86
 
 Gateway frequency describes a capability; it is not a global integration setting and is not a protocol whitelist.
 
-When a frequency is configured, protocols with a matching `known_freqs_hz` value are considered earlier in decoder and UI order. Protocols that do not advertise that frequency remain available. This is prioritization, not hard filtering.
+When a frequency is configured, only protocols with a matching `known_freqs_hz` value are offered in the integration options or tried by the receiver. A 433.92 MHz gateway therefore cannot select Fine Offset 868.35 MHz protocols, and an 868.35 MHz gateway cannot select 433.92 MHz OOK/ASK protocols. New entries also receive defaults filtered for their configured frequency.
+
+Existing custom entries retain their stored whitelist for schema compatibility. The options flow displays and preserves only selections compatible with the gateway frequency; submitting the form records that filtered selection. Persisted IDs and existing approved senders are not migrated or renamed.
 
 A reported event frequency that differs from the config entry is recorded as `gateway_frequency_mismatch`. The configured gateway frequency is used when evaluating that message. Investigate mismatches before approving newly discovered devices because they usually indicate an ESPHome or config-entry configuration error.
 
@@ -53,7 +55,7 @@ A correctly configured deployment uses one unique `source_id` per physical gatew
 
 - Same physical gateway represented by two entries: reject duplicate `source_id` values.
 - Different gateways using different source IDs: route and maintain their state independently.
-- Different frequencies using distinct source IDs: prioritize protocols appropriate for each frequency independently.
+- Different frequencies using distinct source IDs: expose and decode only protocols appropriate for each frequency independently.
 - One ESPHome node exposing multiple radio channels: assign a distinct `source_id` per logical channel if the channels need independent state.
 
 Multiple receivers must never be combined merely because they observe the same sender address. RF addresses are payload fields and do not authenticate the transmitter.

@@ -19,6 +19,9 @@
     }
   },
   "options": {
+    "error": {
+      "unsupported_protocol": "Select only protocols supported by this gateway frequency."
+    },
     "step": {
       "init": {
         "title": "HA SignalDuino settings",

@@ -137,7 +137,12 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertEqual(tuple(localized_protocols("en")), tuple(PROTOCOL_REGISTRY))
         self.assertEqual(localized_protocols("de")["41"], "Funkklingel (Elro / Kangtai / Unitec)")
         self.assertEqual(
-            set(localized_protocols("en", 868_350_000)), set(PROTOCOL_REGISTRY)
+            set(localized_protocols("en", 868_350_000)),
+            {"125", "204", "205"},
+        )
+        self.assertEqual(
+            set(localized_protocols("en", 433_920_000)),
+            {"0", "0.1", "0.4", "3", "32.1", "41"},
         )
 
     def test_weather_protocols_only_offer_weather_sensor_role(self) -> None:

@@ -537,7 +537,71 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["options"]["pending_devices"], {})
         self.assertEqual(result["options"]["approved_devices"], {})
         self.assertEqual(result["data"]["gateway_frequency_hz"], 433_920_000)
+        self.assertEqual(
+            result["options"]["protocol_whitelist"],
+            ["0.1", "3", "32.1", "41"],
+        )
         self.assertEqual(flow.unique_id, "rf-gateway-433")
+
+    async def test_options_filter_protocols_by_gateway_frequency(self):
+        from importlib import import_module
+
+        flows = import_module(f"{PACKAGE}.config_flow")
+        entry = FakeEntry(options={
+            "options_schema_version": 4,
+            "protocol_whitelist": ["3", "32.1", "41", "125", "204"],
+            "learning_duration": 30,
+            "pending_devices": {},
+            "approved_devices": {},
+        })
+        flow = flows.SignalDuinoOptionsFlow()
+        flow.hass = FakeHass()
+        flow.config_entry = entry
+
+        result = await flow.async_step_init()
+        protocol_selector = next(
+            validator
+            for marker, validator in result["data_schema"].schema.items()
+            if marker.schema == "protocol_whitelist"
+        )
+        self.assertEqual(
+            [option["value"] for option in protocol_selector.config["options"]],
+            ["32.1", "3", "41", "0.4", "0.1", "0"],
+        )
+        marker = next(
+            marker
+            for marker in result["data_schema"].schema
+            if marker.schema == "protocol_whitelist"
+        )
+        self.assertEqual(marker.default(), ["3", "32.1", "41"])
+
+        result = await flow.async_step_init({
+            "protocol_whitelist": ["204"],
+            "learning_duration": 30,
+        })
+        self.assertEqual(result["type"], "form")
+        self.assertEqual(
+            result["errors"],
+            {"protocol_whitelist": "unsupported_protocol"},
+        )
+
+    async def test_868_gateway_defaults_only_include_868_protocols(self):
+        from importlib import import_module
+
+        flows = import_module(f"{PACKAGE}.config_flow")
+        flow = flows.SignalDuinoConfigFlow()
+        flow.hass = FakeHass()
+        result = await flow.async_step_user({
+            "source_id": "rf-gateway-868",
+            "gateway_frequency_hz": 868_350_000,
+            "gateway_can_receive": True,
+            "gateway_can_transmit": False,
+        })
+
+        self.assertEqual(
+            result["options"]["protocol_whitelist"],
+            ["125", "204", "205"],
+        )
 
     async def test_config_flow_frequency_is_a_supported_selection(self):
         from importlib import import_module

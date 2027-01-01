@@ -134,7 +134,7 @@ This deduplication is deliberately per gateway. Cross-gateway correlation is not
 - decoder priority and supported encodings;
 - optional processing hooks.
 
-The registry also drives protocol whitelist labels, encoding-to-role mappings, UI ordering, and frequency-prioritized decoder order. Known frequencies affect priority only; they do not hard-disable a protocol on another frequency.
+The registry also drives protocol whitelist labels, encoding-to-role mappings, UI ordering, and decoder order. `known_freqs_hz` is an inclusion boundary: configured gateways can select and decode only protocols that explicitly support their frequency.
 
 ### Generic engine
 

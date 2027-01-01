@@ -16,6 +16,9 @@
     "error": {"invalid_source_id": "Dieselbe Quell-ID wie in der ESPHome-YAML eingeben.", "invalid_gateway_frequency": "Eine der unterstützten Gateway-Frequenzen auswählen."}
   },
   "options": {
+    "error": {
+      "unsupported_protocol": "Nur Protokolle auswählen, die diese Gateway-Frequenz unterstützt."
+    },
     "step": {
       "init": {
         "title": "HA SignalDuino-Einstellungen",

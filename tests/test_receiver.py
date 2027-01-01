@@ -209,14 +209,14 @@ class ReceiverTests(unittest.TestCase):
                 self.assertEqual(destination, "payload")
                 self.assertIsNotNone(runtime.payload_readings.get(frame.device_key))
 
-    def test_frequency_prioritizes_but_does_not_remove_protocols(self) -> None:
-        prioritized = protocols_for_frequency(868_350_000)
+    def test_frequency_filters_unsupported_protocols(self) -> None:
+        compatible = protocols_for_frequency(868_350_000)
 
         self.assertEqual(
-            set(prioritized),
-            {"0", "0.1", "0.4", "3", "32.1", "41", "125", "204", "205"},
+            set(compatible),
+            {"125", "204", "205"},
         )
-        self.assertEqual(prioritized[0], "204")
+        self.assertEqual(compatible[0], "204")
 
     def test_frequency_mismatch_is_non_fatal_and_reports_configured_frequency(self) -> None:
         message = (

@@ -17,8 +17,9 @@ The integration currently provides:
 - stable Fine Offset WH25/WH25A/WH32B protocol 205 with live capture validation;
 - complete SIGNALduino/RFFHEM protocol support inventory with registry drift checks.
 - consistent **HA SignalDuino** user-facing branding with preserved `ha_signalduino` technical identifiers.
+- frequency-specific protocol selection and decoder filtering for each gateway.
 
-The current validation baseline is **191 passing Python tests**. Both ESPHome examples pass configuration validation, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
+The current validation baseline is **193 passing Python tests**. Both ESPHome examples pass configuration validation, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
 
 ## Completed milestones
 
@@ -31,6 +32,7 @@ The current validation baseline is **191 passing Python tests**. Both ESPHome ex
 | Fine Offset WH31 / DP50 protocol 125 | Done | Ralf9-compatible 868.35 MHz `MN` reception, CRC/Sum-8 validation, channel-aware identity, live two-channel verification, weather entities, and default enablement. |
 | SIGNALduino protocol support matrix | Done | Ralf9/RFFHEM upstream inventory, local implementation/test/default status, explicit ID deviations, and registry-to-documentation drift coverage. |
 | Project and integration naming | Done | User-facing UI, device metadata, notifications, logs, documentation, and branding assets consistently use **HA SignalDuino** while technical `ha_signalduino` identifiers remain unchanged. |
+| Gateway frequency protocol filtering | Done | Options and decoders expose only protocols compatible with the configured 433.92 MHz or 868.35 MHz gateway; new defaults are filtered by frequency. |
 
 ## Fresh-install persistence boundary
 
