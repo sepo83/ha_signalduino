@@ -1,4 +1,4 @@
-"""Current-schema validation for SignalDuino config entries."""
+"""Current-schema validation for HA SignalDuino config entries."""
 
 from __future__ import annotations
 

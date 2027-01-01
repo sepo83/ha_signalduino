@@ -1,4 +1,4 @@
-"""Learning-mode switch platform for SignalDuino."""
+"""Learning-mode switch platform for HA SignalDuino."""
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant

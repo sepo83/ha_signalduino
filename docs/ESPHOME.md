@@ -1,6 +1,6 @@
 # ESPHome Gateway
 
-This document describes the ESPHome side of `ha_signalduino`: hardware setup, configuration selection, event formatting, secrets, and validation. Protocol decoding and Home Assistant device creation deliberately remain outside ESPHome; see [ARCHITECTURE.md](ARCHITECTURE.md).
+This document describes the ESPHome side of **HA SignalDuino** (`ha_signalduino`): hardware setup, configuration selection, event formatting, secrets, and validation. Protocol decoding and Home Assistant device creation deliberately remain outside ESPHome; see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Supported gateway model
 
@@ -170,7 +170,7 @@ idle: 10ms
 
 Raw receiver dumps are not enabled by default because they expose complete RF captures. Add `dump: raw` and lower log levels only temporarily during controlled local commissioning, then remove the diagnostic setting before normal operation.
 
-Formatted `SignalDuino: MS;...` and `SignalDuino: MN;D=...;` messages are emitted at `DEBUG` level by the 433 MHz formatter and 868 MHz packet action respectively. Set the ESPHome logger to `DEBUG` to inspect the serialized parser input; restore `INFO` afterward because the full frame can contain stable sender addresses and command bits.
+Formatted `HA SignalDuino: MS;...` and `HA SignalDuino: MN;D=...;` messages are emitted at `DEBUG` level by the 433 MHz formatter and 868 MHz packet action respectively. Set the ESPHome logger to `DEBUG` to inspect the serialized parser input; restore `INFO` afterward because the full frame can contain stable sender addresses and command bits.
 
 These values are a starting point, not universal protocol guarantees:
 
@@ -189,7 +189,7 @@ Compare a real capture with the expected protocol definition before changing tim
 5. Install the generated firmware using the normal ESPHome workflow.
 6. Confirm the node connects through the native API.
 7. Verify the configured Home Assistant gateway entry uses the same `source_id` and frequency.
-8. Transmit a known sender and inspect the `SignalDuino:` debug log.
+8. Transmit a known sender and inspect the `HA SignalDuino:` debug log.
 9. Confirm the event reaches Home Assistant and that the intended protocol is enabled.
 10. Enable learning temporarily and approve the candidate explicitly.
 

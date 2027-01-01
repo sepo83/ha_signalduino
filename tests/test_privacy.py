@@ -11,15 +11,15 @@ class PrivacyRegressionTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
 
         self.assertNotIn(
-            '"Ignoring unsupported SignalDuino event: %s (%s)", event_data',
+            '"Ignoring unsupported HA SignalDuino event: %s (%s)", event_data',
             event_source,
         )
         self.assertNotIn(
-            '"Ignoring malformed SignalDuino event payload: %s", event_data',
+            '"Ignoring malformed HA SignalDuino event payload: %s", event_data',
             event_source,
         )
-        self.assertNotIn('Ignoring duplicate SignalDuino reception: %s", message', event_source)
-        self.assertNotIn('SignalDuino MS frame not decoded: %s", message', event_source)
+        self.assertNotIn('Ignoring duplicate HA SignalDuino reception: %s", message', event_source)
+        self.assertNotIn('HA SignalDuino MS frame not decoded: %s", message', event_source)
         self.assertNotIn("frame.device_key,\n                )", event_source)
 
     def test_esphome_defaults_do_not_dump_raw_messages(self) -> None:
@@ -32,11 +32,13 @@ class PrivacyRegressionTests(unittest.TestCase):
                 self.assertIn("level: INFO", yaml)
                 self.assertNotIn("dump: raw", yaml)
                 if filename.endswith("_868.yaml"):
-                    self.assertIn('ESP_LOGD("main", "SignalDuino: %s"', yaml)
+                    self.assertIn('ESP_LOGD("main", "HA SignalDuino: %s"', yaml)
                     self.assertIn('log_message = "MN;D="', yaml)
                 else:
-                    self.assertIn('format: "SignalDuino: %s"', yaml)
-                    self.assertIn('level: DEBUG\n          format: "SignalDuino: %s"', yaml)
+                    self.assertIn('format: "HA SignalDuino: %s"', yaml)
+                    self.assertIn(
+                        'level: DEBUG\n          format: "HA SignalDuino: %s"', yaml
+                    )
 
 
 if __name__ == "__main__":

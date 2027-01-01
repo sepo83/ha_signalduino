@@ -1,4 +1,4 @@
-"""Typed data models for the SignalDuino integration."""
+"""Typed data models for the HA SignalDuino integration."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Any
 
 
 class MessageType(StrEnum):
-    """SignalDuino serial message categories."""
+    """SIGNALduino serial message categories."""
 
     MS = "MS"
     MU = "MU"
@@ -55,7 +55,7 @@ class GatewayConfig:
 
 @dataclass(frozen=True, slots=True)
 class SignalDuinoMessage:
-    """Parsed protocol-neutral SignalDuino message."""
+    """Parsed protocol-neutral SIGNALduino message."""
 
     message_type: MessageType
     raw: str

@@ -25,10 +25,10 @@ def parse_signalduino_message(raw: Any) -> SignalDuinoMessage | None:
 def parse_signalduino_message_strict(raw: Any) -> SignalDuinoMessage:
     """Parse a message or raise a typed format error."""
     if not isinstance(raw, str):
-        raise MessageParseError("SignalDuino message must be a string")
+        raise MessageParseError("SIGNALduino message must be a string")
     fields = raw.rstrip(";").split(";")
     if not fields or fields[0] not in _SUPPORTED_TYPES:
-        raise MessageParseError("Unknown SignalDuino message type")
+        raise MessageParseError("Unknown SIGNALduino message type")
 
     patterns: dict[int, int] = {}
     data = ""
@@ -49,7 +49,7 @@ def parse_signalduino_message_strict(raw: Any) -> SignalDuinoMessage:
             elif field.startswith("R="):
                 rssi = int(field[2:], 10)
     except ValueError:
-        raise MessageParseError("Invalid numeric SignalDuino field") from None
+        raise MessageParseError("Invalid numeric SIGNALduino field") from None
 
     return SignalDuinoMessage(
         message_type=MessageType(fields[0]),
@@ -70,7 +70,7 @@ def parse_ms_message(raw: Any) -> SignalDuinoMessage | None:
 
 
 def parse_signalduino_event(data: Any) -> SignalDuinoMessage | None:
-    """Parse a SignalDuino ESPHome event and attach its gateway metadata."""
+    """Parse a SIGNALduino ESPHome event and attach its gateway metadata."""
     try:
         return parse_signalduino_event_strict(data)
     except (MessageParseError, GatewayMetadataError):
@@ -80,7 +80,7 @@ def parse_signalduino_event(data: Any) -> SignalDuinoMessage | None:
 def parse_signalduino_event_strict(data: Any) -> SignalDuinoMessage:
     """Parse an ESPHome event or raise a typed message/metadata error."""
     if not isinstance(data, Mapping):
-        raise GatewayMetadataError("SignalDuino event data must be a mapping")
+        raise GatewayMetadataError("HA SignalDuino event data must be a mapping")
 
     parsed = parse_signalduino_message_strict(data.get("message"))
 

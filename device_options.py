@@ -1,4 +1,4 @@
-"""Pure helpers for approved and pending SignalDuino devices."""
+"""Pure helpers for approved and pending HA SignalDuino devices."""
 
 from typing import Any
 import json

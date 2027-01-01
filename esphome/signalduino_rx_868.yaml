@@ -75,7 +75,7 @@ cc1101:
             log_message.push_back(HEX[byte & 0x0F]);
           }
           log_message += ";";
-          ESP_LOGD("main", "SignalDuino: %s", log_message.c_str());
+          ESP_LOGD("main", "HA SignalDuino: %s", log_message.c_str());
       - homeassistant.event:
           event: esphome.signalduino_ms
           data:

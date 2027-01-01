@@ -1,4 +1,4 @@
-"""Learning-mode remaining-time sensor for SignalDuino."""
+"""Learning-mode remaining-time sensor for HA SignalDuino."""
 
 from __future__ import annotations
 

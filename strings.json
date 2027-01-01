@@ -21,7 +21,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "SignalDuino settings",
+        "title": "HA SignalDuino settings",
         "description": "Select protocols and review {pending_count} detected sender candidate(s).",
         "data": {
           "protocol_whitelist": "Allowed protocols",

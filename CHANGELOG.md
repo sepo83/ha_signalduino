@@ -1,6 +1,12 @@
 # Changelog
 
-All notable changes to `ha_signalduino` are documented here.
+All notable changes to **HA SignalDuino** (`ha_signalduino`) are documented here.
+
+## Unreleased
+
+### Changed
+
+- Standardized the user-facing integration, gateway, notification, and documentation name as **HA SignalDuino** while preserving the `ha_signalduino` technical identifiers and upstream **SIGNALduino** attribution.
 
 ## 0.5.1 — 2027-01-01
 
@@ -130,7 +136,7 @@ Existing Weather 0.1 approvals using the former `P0.1#<bits>` address are not mi
 - Learning is controlled by one automatable switch; the redundant start/stop buttons were removed.
 - Sender payload decoding and entity updates are separated from `event.py` through registry hooks and runtime listeners.
 - Existing protocol-specific logic was split into dedicated hook, weather, and fallback modules.
-- ESPHome `SignalDuino: MS;...` output is available at DEBUG level, while normal logging remains INFO and raw dumping remains opt-in.
+- ESPHome `HA SignalDuino: MS;...` output is available at DEBUG level, while normal logging remains INFO and raw dumping remains opt-in.
 - The current gateway/service device cannot be removed through sender deletion; approved senders remain individually removable.
 
 ### Fixed

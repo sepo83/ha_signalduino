@@ -532,10 +532,12 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         })
 
         self.assertEqual(result["type"], "create_entry")
+        self.assertEqual(result["title"], "HA SignalDuino (rf-gateway-433)")
         self.assertEqual(result["options"]["options_schema_version"], 4)
         self.assertEqual(result["options"]["pending_devices"], {})
         self.assertEqual(result["options"]["approved_devices"], {})
         self.assertEqual(result["data"]["gateway_frequency_hz"], 433_920_000)
+        self.assertEqual(flow.unique_id, "rf-gateway-433")
 
     async def test_config_flow_frequency_is_a_supported_selection(self):
         from importlib import import_module

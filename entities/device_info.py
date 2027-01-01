@@ -12,8 +12,8 @@ from ..device_options import (
 )
 
 
-MANUFACTURER = "SignalDuino"
-GATEWAY_MODEL = "SignalDuino Gateway"
+MANUFACTURER = "HA SignalDuino"
+GATEWAY_MODEL = "HA SignalDuino Gateway"
 
 
 def gateway_device_info(source_id: str) -> DeviceInfo:
@@ -21,7 +21,7 @@ def gateway_device_info(source_id: str) -> DeviceInfo:
     return DeviceInfo(
         entry_type=DeviceEntryType.SERVICE,
         identifiers={(DOMAIN, gateway_service_device_identifier(source_id))},
-        name=f"SignalDuino {source_id}",
+        name=f"HA SignalDuino {source_id}",
         manufacturer=MANUFACTURER,
         model=GATEWAY_MODEL,
     )

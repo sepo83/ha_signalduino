@@ -1,6 +1,6 @@
 # Multi-Gateway Operation
 
-SignalDuino supports multiple ESPHome gateways in one Home Assistant installation. Each gateway is represented by exactly one config entry and owns its runtime state, options, diagnostics, learning mode, and approved devices.
+HA SignalDuino supports multiple ESPHome gateways in one Home Assistant installation. Each gateway is represented by exactly one config entry and owns its runtime state, options, diagnostics, learning mode, and approved devices.
 
 ## Gateway identity
 

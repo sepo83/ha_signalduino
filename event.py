@@ -1,4 +1,4 @@
-"""Event entities for decoded SignalDuino frames."""
+"""Event entities for decoded HA SignalDuino frames."""
 
 from __future__ import annotations
 
@@ -85,11 +85,13 @@ async def async_setup_entry(
             )
         except UnsupportedMessageTypeError as err:
             _LOGGER.debug(
-                "Ignoring unsupported SignalDuino event type (%s)", err.code
+                "Ignoring unsupported HA SignalDuino event type (%s)", err.code
             )
             return
         except SignalDuinoError as err:
-            _LOGGER.debug("Ignoring malformed SignalDuino event payload (%s)", err.code)
+            _LOGGER.debug(
+                "Ignoring malformed HA SignalDuino event payload (%s)", err.code
+            )
             diagnostics = ms_diagnostics(message)
             diagnostics["last_error"] = err.code
             _record_rf_diagnostics(hass, entry, **diagnostics)
@@ -105,7 +107,7 @@ async def async_setup_entry(
             )
         if reception.duplicate:
             _LOGGER.debug(
-                "Ignoring duplicate SignalDuino reception (%s)",
+                "Ignoring duplicate HA SignalDuino reception (%s)",
                 reception.message.message_type.value,
             )
             return
@@ -114,7 +116,7 @@ async def async_setup_entry(
         frames = reception.frames
         if not frames:
             _LOGGER.warning(
-                "SignalDuino %s frame not decoded",
+                "HA SignalDuino %s frame not decoded",
                 reception.message.message_type.value,
             )
             diagnostics = ms_diagnostics(message)

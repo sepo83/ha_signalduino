@@ -1,1 +1,1 @@
-"""Home Assistant entity helpers for SignalDuino."""
+"""Home Assistant entity helpers for HA SignalDuino."""

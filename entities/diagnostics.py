@@ -1,4 +1,4 @@
-"""SignalDuino diagnostic sensor entities."""
+"""HA SignalDuino diagnostic sensor entities."""
 
 from __future__ import annotations
 

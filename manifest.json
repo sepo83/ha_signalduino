@@ -1,6 +1,6 @@
 {
   "domain": "ha_signalduino",
-  "name": "Signalduino",
+  "name": "HA SignalDuino",
   "version": "0.5.1",
   "config_flow": true,
   "requirements": [],

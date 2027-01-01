@@ -1,4 +1,4 @@
-"""SignalDuino event entities."""
+"""HA SignalDuino event entities."""
 
 from __future__ import annotations
 
@@ -51,17 +51,17 @@ class IntertechnoButtonEvent(EventEntity):
             self._attr_translation_key = "doorbell"
             self._attr_device_class = EventDeviceClass.DOORBELL
             self._attr_event_types = ["ring"]
-            default_name = f"SignalDuino {display_address(first_frame)}"
+            default_name = f"HA SignalDuino {display_address(first_frame)}"
         elif self._role == "remote":
             self._attr_translation_key = "remote"
             self._attr_device_class = None
             self._attr_event_types = [EVENT_TYPE_BUTTON_PRESSED]
-            default_name = f"SignalDuino remote {display_address(first_frame)}"
+            default_name = f"HA SignalDuino remote {display_address(first_frame)}"
         else:
             self._attr_translation_key = "button"
             self._attr_device_class = EventDeviceClass.BUTTON
             self._attr_event_types = [EVENT_TYPE_BUTTON_PRESSED]
-            default_name = f"SignalDuino sender {display_address(first_frame)}"
+            default_name = f"HA SignalDuino sender {display_address(first_frame)}"
 
         model = (
             f"Protocol {self._protocol_id} / {first_frame.encoding}"

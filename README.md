@@ -1,8 +1,8 @@
-# SignalDuino for Home Assistant
+# HA SignalDuino
 
-![ha_signalduino](assets/logo.svg)
+![HA SignalDuino](assets/logo.svg)
 
-`ha_signalduino` is a custom Home Assistant integration for receiving 433.92 MHz ASK/OOK and dedicated 868.35 MHz 2-FSK radio messages through an ESP32 and CC1101 running ESPHome.
+**HA SignalDuino** is a custom Home Assistant integration for receiving 433.92 MHz ASK/OOK and dedicated 868.35 MHz 2-FSK radio messages through an ESP32 and CC1101 running ESPHome. Its technical Home Assistant domain remains `ha_signalduino`.
 
 The 433.92 MHz gateway groups raw pulse timings into `MS` messages. The dedicated 868.35 MHz gateway emits byte-aligned `MN` packets from the CC1101 FIFO. Home Assistant routes each format by gateway, decodes registered protocols, and exposes only explicitly approved senders as devices and entities.
 
@@ -43,7 +43,7 @@ Restart Home Assistant after installation or an update.
 
 ### Fresh-install boundary
 
-`ha_signalduino` supports the current version-4 config-entry and options format. Complete 0.3.x version-2 entries and 0.4.x version-3 entries are migrated selectively: entries retaining the exact former default whitelist gain the newly default-enabled protocols, while customized whitelists remain unchanged. Home Assistant rejects unsupported older versions, incomplete options, and legacy device records instead of attempting destructive normalization.
+HA SignalDuino supports the current version-4 config-entry and options format. Complete 0.3.x version-2 entries and 0.4.x version-3 entries are migrated selectively: entries retaining the exact former default whitelist gain the newly default-enabled protocols, while customized whitelists remain unchanged. Home Assistant rejects unsupported older versions, incomplete options, and legacy device records instead of attempting destructive normalization.
 
 If you have an unsupported older installation, remove and recreate the config entry, then relearn and approve its senders. Export any names or area assignments you want to retain before doing so. The radio captures and gateway configuration are not a replacement for persisted Home Assistant options.
 
@@ -92,7 +92,7 @@ GPIO5 is a classic ESP32 strapping pin. If the board does not boot with the modu
 ## Add the gateway to Home Assistant
 
 1. Open **Settings → Devices & services**.
-2. Select **Add integration** and search for **Signalduino**.
+2. Select **Add integration** and search for **HA SignalDuino**.
 3. Enter the exact `signalduino_source_id` used by the ESPHome node.
 4. Select the gateway frequency and receive/transmit capabilities.
 5. Finish the config flow.
@@ -192,7 +192,7 @@ Unknown senders need an active learning window and explicit approval. Also verif
 
 ## License and attribution
 
-`ha_signalduino` is licensed under the GNU General Public License, version 3 or later (`GPL-3.0-or-later`). See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+HA SignalDuino is licensed under the GNU General Public License, version 3 or later (`GPL-3.0-or-later`). See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The `ha_signalduino` identifier is retained for domain, package, event, config-entry, and device-registry compatibility.
 
 Protocol definitions, wire formats, and decoding behavior are derived from the GPL-licensed Ralf9/RFFHEM and SIGNALduino projects. Their authors and source locations are credited in the third-party notices.
 

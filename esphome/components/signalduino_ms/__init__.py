@@ -1,4 +1,4 @@
-"""SignalDuino MS formatter for ESPHome raw receiver timings."""
+"""SIGNALduino MS formatter for ESPHome raw receiver timings."""
 
 from esphome import automation
 import esphome.codegen as cg

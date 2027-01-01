@@ -97,7 +97,7 @@ def receive_signalduino_event(
     message = parse_signalduino_event_strict(data)
     if message.message_type not in (MessageType.MS, MessageType.MN):
         raise UnsupportedMessageTypeError(
-            f"Unsupported SignalDuino message type: {message.message_type.value}"
+            f"Unsupported HA SignalDuino message type: {message.message_type.value}"
         )
 
     frequency_mismatch = (

@@ -9,7 +9,7 @@ from .message import parse_ms_message
 
 
 def ms_diagnostics(message: Any) -> dict[str, int | bool | str | None]:
-    """Extract basic quality indicators from a SignalDuino MS message."""
+    """Extract quality indicators from a SIGNALduino `MS` message."""
     return reception_diagnostics(message).as_dict()
 
 
@@ -105,7 +105,7 @@ def config_entry_diagnostics(
 
 
 async def async_get_config_entry_diagnostics(hass, entry) -> dict[str, Any]:
-    """Return redacted diagnostics for one SignalDuino gateway entry."""
+    """Return redacted diagnostics for one HA SignalDuino gateway entry."""
     return config_entry_diagnostics(
         dict(entry.data),
         dict(entry.options),

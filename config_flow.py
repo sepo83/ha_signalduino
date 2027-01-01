@@ -1,4 +1,4 @@
-"""Config flow for SignalDuino."""
+"""Config flow for HA SignalDuino."""
 
 from typing import Any
 
@@ -55,7 +55,7 @@ from .device_options import approve_pending_device
 
 
 class SignalDuinoConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Set up SignalDuino from an ESPHome MS event source."""
+    """Set up HA SignalDuino from an ESPHome MS event source."""
 
     VERSION = CONFIG_ENTRY_VERSION
 
@@ -92,7 +92,7 @@ class SignalDuinoConfigFlow(ConfigFlow, domain=DOMAIN):
             await self.async_set_unique_id(source_id)
             self._abort_if_unique_id_configured()
             return self.async_create_entry(
-                title=f"SignalDuino ({source_id})",
+                title=f"HA SignalDuino ({source_id})",
                 data={
                     CONF_SOURCE_ID: source_id,
                     CONF_GATEWAY_FREQUENCY_HZ: frequency_hz,

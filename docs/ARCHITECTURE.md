@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the current architecture of the `ha_signalduino` Home Assistant custom integration. It is the developer-facing overview of runtime responsibilities, data flow, extension points, and current boundaries.
+This document describes the current architecture of the **HA SignalDuino** Home Assistant custom integration (`ha_signalduino`). It is the developer-facing overview of runtime responsibilities, data flow, extension points, and current boundaries.
 
 ## Architectural goals
 

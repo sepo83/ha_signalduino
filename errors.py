@@ -1,8 +1,8 @@
-"""Typed errors for SignalDuino message and gateway processing."""
+"""Typed errors for HA SignalDuino message and gateway processing."""
 
 
 class SignalDuinoError(Exception):
-    """Base class for expected SignalDuino processing failures."""
+    """Base class for expected HA SignalDuino processing failures."""
 
     code = "signalduino_error"
 
@@ -13,13 +13,13 @@ class SignalDuinoError(Exception):
 
 
 class MessageParseError(SignalDuinoError):
-    """The raw SignalDuino message cannot be parsed."""
+    """The raw SIGNALduino message cannot be parsed."""
 
     code = "invalid_message"
 
 
 class UnsupportedMessageTypeError(SignalDuinoError):
-    """A valid SignalDuino message uses an unsupported message type."""
+    """A valid SIGNALduino message uses an unsupported message type."""
 
     code = "unsupported_message_type"
 

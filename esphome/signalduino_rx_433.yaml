@@ -81,7 +81,7 @@ signalduino_ms:
     then:
       - logger.log:
           level: DEBUG
-          format: "SignalDuino: %s"
+          format: "HA SignalDuino: %s"
           args: [x.c_str()]
       - homeassistant.event:
           event: esphome.signalduino_ms

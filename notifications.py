@@ -1,4 +1,4 @@
-"""Notifications and activity events for SignalDuino learning."""
+"""Notifications and activity events for HA SignalDuino learning."""
 
 from __future__ import annotations
 
@@ -55,18 +55,18 @@ def notify_candidate(
         message = (
             f"Sender erkannt — Protokoll {protocol_id}: {protocol_name} / {encoding}.\n"
             f"Adresse: {address}\nCode: {command}\n\n"
-            "Einstellungen → Geräte & Dienste → SignalDuino → Konfigurieren öffnen. "
+            "Einstellungen → Geräte & Dienste → HA SignalDuino → Konfigurieren öffnen. "
             "Dort den Sender bestätigen oder ablehnen."
         )
-        title = "SignalDuino: Neuer Sender erkannt"
+        title = "HA SignalDuino: Neuer Sender erkannt"
     else:
         message = (
             f"Sender detected — protocol {protocol_id}: {protocol_name} / {encoding}.\n"
             f"Address: {address}\nCode: {command}\n\n"
-            "Open Settings → Devices & services → SignalDuino → Configure. "
+            "Open Settings → Devices & services → HA SignalDuino → Configure. "
             "Then approve or reject the sender."
         )
-        title = "SignalDuino: New sender detected"
+        title = "HA SignalDuino: New sender detected"
     persistent_notification.async_create(
         hass,
         message,

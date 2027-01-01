@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
-  <title id="title">ha_signalduino icon</title>
-  <desc id="desc">A blue home and radio-wave symbol representing Home Assistant and SIGNALduino.</desc>
+  <title id="title">HA SignalDuino icon</title>
+  <desc id="desc">A blue home and radio-wave symbol representing HA SignalDuino.</desc>
   <defs>
     <linearGradient id="bg" x1="32" y1="24" x2="224" y2="232" gradientUnits="userSpaceOnUse">
       <stop stop-color="#18BCF2"/>

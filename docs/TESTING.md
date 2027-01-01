@@ -1,6 +1,6 @@
 # Testing Guide
 
-This document describes the validation layers for `ha_signalduino`, how to run them, and what to test when changing each part of the integration.
+This document describes the validation layers for **HA SignalDuino** (`ha_signalduino`), how to run them, and what to test when changing each part of the integration.
 
 ## Test philosophy
 

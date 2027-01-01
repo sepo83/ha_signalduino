@@ -90,6 +90,34 @@ class TranslationTests(unittest.TestCase):
                         (language, path),
                     )
 
+    def test_user_facing_branding_uses_ha_signalduino(self) -> None:
+        manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+        logo = (ROOT / "assets" / "logo.svg").read_text(encoding="utf-8")
+
+        self.assertEqual(manifest["name"], "HA SignalDuino")
+        self.assertEqual(
+            self.strings["options"]["step"]["init"]["title"],
+            "HA SignalDuino settings",
+        )
+        self.assertEqual(
+            self.translations["en"]["options"]["step"]["init"]["title"],
+            "HA SignalDuino settings",
+        )
+        self.assertEqual(
+            self.translations["de"]["options"]["step"]["init"]["title"],
+            "HA SignalDuino-Einstellungen",
+        )
+        self.assertIn(">HA SignalDuino</text>", logo)
+        self.assertNotIn(">ha_signalduino</text>", logo)
+
+    def test_branding_change_preserves_technical_identifiers(self) -> None:
+        manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+        const_source = (ROOT / "const.py").read_text(encoding="utf-8")
+
+        self.assertEqual(manifest["domain"], "ha_signalduino")
+        self.assertEqual(ROOT.name, "ha_signalduino")
+        self.assertIn('ESPHOME_MS_EVENT = "esphome.signalduino_ms"', const_source)
+
     @staticmethod
     def _value_at(value, path):
         for key in path:
