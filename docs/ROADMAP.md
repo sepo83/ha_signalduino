@@ -40,7 +40,7 @@ These items are not part of the current completed feature set unless separately 
 
 ### Review ITv1 and FreeTec 32.1 overlap
 
-Recheck ITv1 (protocol 3) and FreeTec 32.1 because two identical doorbell buttons are currently decoded as different protocols. Preserve representative captures, compare decoder matches and priority, and add regression coverage for deterministic protocol selection and stable sender identity.
+Resolved. Ralf9 defines ITv1 with automatic clock selection and FreeTec 32.1 with an absolute 150 µs clock. The generic engine incorrectly substituted a captured `CP` value for fixed-clock protocols, causing the `P32#371BA3` burst to fall into ITv1 even though FHEM classified both physical buttons as protocol 32. Fixed-clock protocols now use `clockabs` for matching after validating observed `CP` tolerance, while FreeTec receives deterministic precedence over the broader ITv1 timing definition. The live captures `P32#371BA3` and `P32#B6B3A3` are regression-covered as protocol 32.1 and both retain stable FHEM-equivalent addresses.
 
 ### Fine Offset WH25 / WH25A / WH32B protocol 205
 

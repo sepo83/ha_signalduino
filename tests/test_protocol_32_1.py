@@ -29,6 +29,34 @@ class Protocol32_1Tests(unittest.TestCase):
 
         self.assertEqual(decode_protocol_ms("32.1", message), [])
 
+    def test_decodes_rffhem_32_live_door_capture_claimed_by_itv1(self) -> None:
+        message = (
+            "MS;P0=171;P1=-6071;P2=-592;P3=569;P4=-220;P5=214;"
+            "D=0102023434023434340202023434023434340234020202343401520"
+            "234340234343402020234340234343402340202023434010202343402"
+            "343434020202343402343434023402020234340102023434023434340"
+            "20202343402343434023402020234340152;CP=0;SP=1;O;"
+        )
+
+        frames = decode_protocol_ms("32.1", message)
+
+        self.assertEqual(len(frames), 1)
+        self.assertEqual(frames[0].address, "P32#371BA3")
+
+    def test_decodes_second_live_freetec_capture(self) -> None:
+        message = (
+            "MS;P0=158;P1=-6324;P2=575;P3=-249;P4=-650;P5=200;P6=150;"
+            "D=0123042323042323042304232304042323230423040404232301230"
+            "423230423230423042323040423232304230404042323012304232304"
+            "232354230423230464232323642364040423230123042323042323042"
+            "30423230404232323042304040423230123;CP=0;SP=1;O;"
+        )
+
+        frames = decode_protocol_ms("32.1", message)
+
+        self.assertEqual(len(frames), 1)
+        self.assertEqual(frames[0].address, "P32#B6B3A3")
+
 
 if __name__ == "__main__":
     unittest.main()

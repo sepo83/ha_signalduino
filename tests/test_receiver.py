@@ -294,6 +294,47 @@ class ReceiverTests(unittest.TestCase):
         self.assertEqual(result.frames[0].protocol_id, "205")
         self.assertEqual(result.frames[0].address, "P205#23")
 
+    def test_freetec_live_bursts_resolve_before_itv1(self) -> None:
+        captures = (
+            (
+                "MS;P0=171;P1=-6071;P2=-592;P3=569;P4=-220;P5=214;"
+                "D=0102023434023434340202023434023434340234020202343401520"
+                "234340234343402020234340234343402340202023434010202343402"
+                "343434020202343402343434023402020234340102023434023434340"
+                "20202343402343434023402020234340152;CP=0;SP=1;O;",
+                "P32#371BA3",
+            ),
+            (
+                "MS;P0=158;P1=-6324;P2=575;P3=-249;P4=-650;P5=200;P6=150;"
+                "D=0123042323042323042304232304042323230423040404232301230"
+                "423230423230423042323040423232304230404042323012304232304"
+                "232354230423230464232323642364040423230123042323042323042"
+                "30423230404232323042304040423230123;CP=0;SP=1;O;",
+                "P32#B6B3A3",
+            ),
+        )
+
+        for message, expected_address in captures:
+            with self.subTest(expected_address=expected_address):
+                result = receive_signalduino_event(
+                    {
+                        "source_id": "rf-gateway-433",
+                        "message_type": "MS",
+                        "gateway_frequency_hz": 433_920_000,
+                        "message": message,
+                    },
+                    "rf-gateway-433",
+                    expected_frequency_hz=433_920_000,
+                )
+
+                self.assertIsNotNone(result)
+                assert result is not None
+                self.assertTrue(result.frames)
+                self.assertTrue(
+                    all(frame.protocol_id == "32.1" for frame in result.frames)
+                )
+                self.assertEqual(result.frames[0].address, expected_address)
+
     def test_routes_protocol_204_mn_fifo_event(self) -> None:
         result = receive_signalduino_event(
             {

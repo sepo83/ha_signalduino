@@ -65,20 +65,22 @@ def _pattern_pairs(
 
 
 def _resolve_clock(spec: ProtocolSpec, message: SignalDuinoMessage) -> float | None:
+    if spec.clockabs is not None and spec.clockabs > 0:
+        if message.clock_pattern is not None and message.clock_pattern in message.patterns:
+            observed = message.patterns[message.clock_pattern]
+            allowed = spec.clockabs * spec.clock_tolerance
+            if abs(observed - spec.clockabs) > max(allowed, 1):
+                return None
+        return float(spec.clockabs)
+
     if message.clock_pattern is not None and message.clock_pattern in message.patterns:
         clock = message.patterns[message.clock_pattern]
-    elif spec.clockabs is not None:
-        clock = spec.clockabs
     else:
         positive = [duration for duration in message.patterns.values() if duration > 0]
         clock = min(positive) if positive else 0
 
     if clock <= 0:
         return None
-    if spec.clockabs is not None:
-        allowed = spec.clockabs * spec.clock_tolerance
-        if abs(clock - spec.clockabs) > max(allowed, 1):
-            return None
     return float(clock)
 
 

@@ -51,6 +51,8 @@ The generic engine currently supports:
 - per-spec frame deduplication;
 - overflow rejection through spec metadata.
 
+For an automatic-clock protocol, `CP` or the shortest positive pulse selects the demodulation clock. For a numeric `clockabs` definition, Ralf9's absolute clock is used for pattern matching; a present `CP` is checked only against the configured tolerance. This fixed-clock behavior prevents measured sync or jitter patterns from shifting protocols such as FreeTec 32.1 into a broader overlapping definition.
+
 Pulse factors are signed durations relative to the resolved clock. A negative value represents a low/space pulse and a positive value represents a high/mark pulse.
 
 Other `ProtocolSpec` fields preserve RFFHEM information but are not yet interpreted by the generic engine. These include `start`, `start2`, `starti`, `pre_sync`, `end`, `pause`, `format`, `remove_zero`, `preamble`, `postamble`, and `modulematch`. Do not assume that setting one of these fields changes decoding. Extend the engine or add an explicit hook and test it.
@@ -190,7 +192,7 @@ The normal receiver iterates `decoder_specs` and stops at the first protocol pro
 | `padding_bits` | Bits removed from the beginning after demodulation. |
 | `reconstruct_bit` | `0` or `1` appended after demodulation. |
 
-If both `CP` and `clockabs` exist, the engine resolves the actual clock from the referenced pattern when present and verifies it against `clockabs`. If there is no valid `CP`, the engine falls back to `clockabs` or the shortest positive pattern.
+If both `CP` and numeric `clockabs` exist, `CP` is checked against the configured tolerance but `clockabs` remains the demodulation clock. This matches Ralf9's numeric fixed-clock definitions. Automatic-clock protocols use the referenced `CP`, falling back to the shortest positive pattern when necessary.
 
 ### Hooks
 

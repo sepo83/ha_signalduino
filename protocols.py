@@ -91,7 +91,7 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         length_max=24,
         development_status="stable",
         enabled_by_default=True,
-        decoder_priority=10,
+        decoder_priority=25,
         device_identity=itv1_device_identity,
         metadata={"deduplicate_frames": False},
     ),
@@ -110,7 +110,7 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         development_status="stable",
         enabled_by_default=True,
         recommended_roles=("bell",),
-        decoder_priority=20,
+        decoder_priority=15,
         device_identity=freetec32_1_device_identity,
     ),
     "41": ProtocolSpec(
