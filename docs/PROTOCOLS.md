@@ -294,7 +294,7 @@ The accepted family bytes are `0x30` and `0x37`. The payload layout is:
 - byte 5: CRC-8 with polynomial `0x31` over bytes 0–4;
 - byte 6: Sum-8 over bytes 0–5.
 
-Malformed hex, unsupported families, invalid CRC or Sum-8, invalid lengths, and non-`MN` messages are rejected. Humidity above 100 percent is unavailable. Stable device identity is `P125#<sensor-id>` and excludes channel, battery, and measurements.
+Malformed hex, unsupported families, invalid CRC or Sum-8, invalid lengths, and non-`MN` messages are rejected. Humidity above 100 percent is unavailable. Stable device identity is `P125#<sensor-id>:CH<channel>`. The channel is part of identity to avoid merging distinct physical sensors that reuse the same sensor ID; battery and measurements remain excluded. The channel is also shown in the Home Assistant device model and as an attribute on the temperature, humidity, and battery entities.
 
 The implementation currently supports the behavior demonstrated by the three preserved Ralf9 captures for WH31/DP50. Live variant confirmation and hardware acceptance are still required before the protocol changes from `experimental` or becomes enabled by default. The related Home Assistant entities are temperature, humidity, and battery.
 

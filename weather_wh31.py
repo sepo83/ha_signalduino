@@ -82,9 +82,11 @@ def weather_wh31_device_identity(spec, message, bits: str) -> DecodedFrame | Non
         protocol_id=spec.id,
         encoding="weather125",
         bits=bits,
-        address=f"P125#{reading.sensor_id:02X}",
+        address=f"P125#{reading.sensor_id:02X}:CH{reading.channel}",
         command=bits,
-        display_address=f"SD_WS_125 #{reading.sensor_id:02X}",
+        display_address=(
+            f"SD_WS_125 #{reading.sensor_id:02X} / channel {reading.channel}"
+        ),
     )
 
 

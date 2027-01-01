@@ -38,16 +38,19 @@ class Weather0_1Sensor(SensorEntity):
         ) = None
         if isinstance(device.get("raw_bits"), str):
             self._reading = decode_frame_payload(approved_device_frame(device))
+        model = (
+            f"Protocol {device.get('protocol_id', '0.1')} / "
+            f"{device.get('encoding', 'weather')}"
+        )
+        if isinstance(self._reading, WeatherWh31Reading):
+            model += f" / channel {self._reading.channel}"
         self._attr_unique_id = f"{entry.entry_id}_{device_key}_{kind}"
         self._attr_translation_key = f"weather_{kind}"
         self._attr_device_info = sender_device_info(
             entry.data[CONF_SOURCE_ID],
             device_key,
             name=device.get("name") or device.get("address") or device_key,
-            model=(
-                f"Protocol {device.get('protocol_id', '0.1')} / "
-                f"{device.get('encoding', 'weather')}"
-            ),
+            model=model,
         )
         if kind == "temperature":
             self._attr_device_class = SensorDeviceClass.TEMPERATURE

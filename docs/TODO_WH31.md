@@ -34,8 +34,9 @@ Reference implementation: Ralf9 `SIGNALduinoAdv_FHEM`, protocol 125 in
 - [x] Ignore trailing CC1101 FIFO padding after the seven WH31 bytes.
 - [x] Reject malformed hex, wrong family, CRC failure, checksum failure, and too-short payloads.
 - [x] Prove that WH31 family codes do not decode as protocol 204.
-- [x] Add a stable identity hook using only the protocol and sensor ID, for example `P125#<id>`.
-- [x] Exclude channel, battery, temperature, humidity, and raw measurements from device identity.
+- [x] Add a stable identity hook from protocol, sensor ID, and channel, for example `P125#<id>:CH<n>`.
+- [x] Exclude battery, temperature, humidity, and raw measurements from device identity.
+- [x] Treat the same sensor ID on a different channel as a separate device.
 
 ## Registry integration
 
@@ -51,7 +52,7 @@ Reference implementation: Ralf9 `SIGNALduinoAdv_FHEM`, protocol 125 in
 
 - [x] Add `weather125` to weather payload setup.
 - [x] Create temperature, humidity, and battery entities.
-- [x] Expose WH31 model and channel as state attributes without using them as device identity.
+- [x] Expose the WH31 channel in the device model and as a state attribute.
 - [x] Reuse existing temperature, humidity, and battery translation keys.
 - [x] Verify learning, approval, reload, initial payload restoration, removal, and unapproved behavior.
 
@@ -62,7 +63,7 @@ Reference implementation: Ralf9 `SIGNALduinoAdv_FHEM`, protocol 125 in
 - [x] Add negative temperature and battery-low cases.
 - [x] Add invalid CRC, invalid Sum-8, wrong family, malformed hex, wrong length, and wrong message-type tests.
 - [x] Add padded 20-byte FIFO tests.
-- [x] Add stable-identity tests with changed channel and measurements.
+- [x] Add stable-identity tests with changed measurements and separate-identity tests for changed channels.
 - [x] Add changed-sensor-ID tests that prove a different device is created.
 - [x] Add protocol-204 overlap and non-match tests.
 - [x] Add receiver routing, whitelist, learning, approval, payload dispatch, and entity lifecycle tests.
@@ -73,7 +74,7 @@ Reference implementation: Ralf9 `SIGNALduinoAdv_FHEM`, protocol 125 in
 - [x] Run focused WH31 tests while iterating.
 - [x] Run the complete Python test suite.
 - [x] Run `git diff --check`.
-- [ ] Perform live capture validation with a real WH31/DP50 sensor.
+- [x] Perform live capture validation with a real WH31 sender: the sender was detected and delivered plausible temperature, humidity, and battery data.
 - [x] Document the payload layout, supported variants, original source, and known limitations in `PROTOCOLS.md`.
 - [x] Mark protocol 125 implemented and tested in `PROTOCOL_MATRIX.md` after reference and regression validation.
 - [ ] Update `ROADMAP.md` and move the WH31 milestone from deferred to completed only after acceptance.
@@ -83,6 +84,6 @@ Reference implementation: Ralf9 `SIGNALduinoAdv_FHEM`, protocol 125 in
 - [x] All reference captures decode deterministically as protocol 125.
 - [x] Invalid CRC, checksum, family, or length is rejected.
 - [x] WH31 remains distinct from WH24/WH65 protocol 204.
-- [x] Device identity stays stable when measurements or channel metadata change.
+- [x] Device identity stays stable when measurements change and separates devices with the same ID on different channels.
 - [x] Approved WH31 devices expose the intended temperature, humidity, and battery entities.
 - [x] The protocol remains disabled by default until a live capture has validated the complete path.

@@ -636,12 +636,12 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
 
         payload = bytes.fromhex("3024817F1CF565")
         bits = "".join(f"{byte:08b}" for byte in payload)
-        device_key = "weather125_P125#24"
+        device_key = "weather125_P125#24:CH1"
         approved = {
             device_key: {
                 "protocol_id": "125",
                 "encoding": "weather125",
-                "address": "P125#24",
+                "address": "P125#24:CH1",
                 "command": bits,
                 "raw_bits": bits,
                 "name": "WH31 sensor",
@@ -675,6 +675,7 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
             all(
                 entity.extra_state_attributes["model"] == "WH31/DP50"
                 and entity.extra_state_attributes["channel"] == 1
+                and entity._attr_device_info.model.endswith("channel 1")
                 for entity in weather_entities
             )
         )
@@ -687,7 +688,7 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
 
         payload = bytes.fromhex("30248A272C78A9")
         bits = "".join(f"{byte:08b}" for byte in payload)
-        device_key = "weather125_P125#24"
+        device_key = "weather125_P125#24:CH1"
         entry = FakeEntry(options={
             "options_schema_version": 2,
             "protocol_whitelist": ["125"],
@@ -713,7 +714,7 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(device_key, entry.options["pending_devices"])
         self.assertNotIn(device_key, entry.options["approved_devices"])
         candidate = entry.options["pending_devices"][device_key]
-        self.assertEqual(candidate["address"], "P125#24")
+        self.assertEqual(candidate["address"], "P125#24:CH1")
         self.assertEqual(candidate["raw_bits"], bits)
 
         flows = import_module(f"{PACKAGE}.config_flow")

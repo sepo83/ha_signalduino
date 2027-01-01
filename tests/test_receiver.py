@@ -274,7 +274,7 @@ class ReceiverTests(unittest.TestCase):
         assert result is not None
         self.assertEqual(len(result.frames), 1)
         self.assertEqual(result.frames[0].protocol_id, "125")
-        self.assertEqual(result.frames[0].address, "P125#24")
+        self.assertEqual(result.frames[0].address, "P125#24:CH1")
 
     def test_routes_protocol_204_mn_fifo_event(self) -> None:
         result = receive_signalduino_event(

@@ -61,7 +61,7 @@ class WeatherWh31Tests(unittest.TestCase):
         self.assertEqual(len(frames), 1)
         self.assertEqual(frames[0].protocol_id, "125")
         self.assertEqual(frames[0].encoding, "weather125")
-        self.assertEqual(frames[0].address, "P125#24")
+        self.assertEqual(frames[0].address, "P125#24:CH1")
         self.assertEqual(len(frames[0].bits), 56)
 
     def test_accepts_supported_family_codes(self) -> None:
@@ -114,9 +114,8 @@ class WeatherWh31Tests(unittest.TestCase):
         self.assertEqual(reading.temperature, -1.7)
         self.assertIsNone(reading.humidity)
 
-    def test_identity_depends_only_on_sensor_id(self) -> None:
+    def test_identity_is_stable_when_measurements_change(self) -> None:
         payload = bytearray.fromhex(REFERENCE_CAPTURES[0][0])
-        payload[2] = (payload[2] & 0x8F) | 0x70
         payload[4] = 70
         changed = decode_weather_wh31_mn(mn_message(with_integrity(payload)))
         original = decode_weather_wh31_mn(
@@ -128,8 +127,23 @@ class WeatherWh31Tests(unittest.TestCase):
 
         payload[1] = 0x25
         moved = decode_weather_wh31_mn(mn_message(with_integrity(payload)))
-        self.assertEqual(moved[0].address, "P125#25")
+        self.assertEqual(moved[0].address, "P125#25:CH1")
         self.assertNotEqual(moved[0].address, original[0].address)
+
+    def test_different_channel_creates_different_identity(self) -> None:
+        payload = bytearray.fromhex(REFERENCE_CAPTURES[0][0])
+        bits = list(bits_from_bytes(payload))
+        bits[17:20] = "110"
+        channel_two_payload = bytearray(
+            int("".join(bits[index:index + 8]), 2) for index in range(0, 56, 8)
+        )
+        changed = decode_weather_wh31_mn(mn_message(with_integrity(channel_two_payload)))
+        original = decode_weather_wh31_mn(
+            mn_message(bytes.fromhex(REFERENCE_CAPTURES[0][0]))
+        )
+
+        self.assertEqual(changed[0].address, "P125#24:CH7")
+        self.assertNotEqual(changed[0].address, original[0].address)
 
     def test_wh31_does_not_decode_as_protocol_204(self) -> None:
         payload = bytes.fromhex(REFERENCE_CAPTURES[0][0])

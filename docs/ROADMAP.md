@@ -16,7 +16,7 @@ The integration currently provides:
 - experimental Fine Offset WH31/DP50 protocol 125 import with reference-capture coverage;
 - complete SIGNALduino/RFFHEM protocol support inventory with registry drift checks.
 
-The current validation baseline is **163 passing Python tests**. Both ESPHome examples pass configuration validation, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
+The current validation baseline is **164 passing Python tests**. Both ESPHome examples pass configuration validation, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
 
 ## Completed milestones
 
@@ -42,16 +42,37 @@ Recheck ITv1 (protocol 3) and FreeTec 32.1 because two identical doorbell button
 
 ### Fine Offset WH31 protocol import
 
-Protocol 125 is now implemented from Ralf9's original definition and remains experimental and disabled by default. The registry, FIFO capture decoder, CRC/Sum-8 validation, stable identity, temperature/humidity/battery entities, learning path, and reference-capture regressions are complete.
+Protocol 125 is now implemented from Ralf9's original definition and remains experimental and disabled by default. The registry, FIFO capture decoder, CRC/Sum-8 validation, channel-aware identity, temperature/humidity/battery entities, learning path, and reference-capture regressions are complete. A real WH31 sender was detected by the integration and delivered plausible temperature, humidity, and battery data. The channel is visible in device metadata and entity attributes; sensors with the same ID on different channels remain separate devices.
 
 Before marking the milestone complete:
 
-- complete live WH31/DP50 hardware capture validation through ESPHome, Home Assistant learning, approval, and entity updates;
 - confirm the exact supported WH31E, WH31B, DP50, and DNT000005 variants from captures rather than by upstream naming alone;
-- decide whether the protocol can become stable and/or enabled by default after overlap evidence;
+- decide whether the protocol can become stable and/or enabled by default after broader variant and overlap evidence;
 - record final acceptance and remaining limitations in a review record.
 
 Current implementation and remaining evidence are tracked in [TODO_WH31.md](TODO_WH31.md).
+
+### Unify project and integration naming
+
+Adopt **HA SignalDuino** as the user-facing and documentation name of this Home Assistant integration. Keep the technical domain, Python package, repository identifiers, config-entry data, and device identifiers on `ha_signalduino` so existing installations and persisted identities remain compatible. Reserve **SIGNALduino** for references to the original firmware, Ralf9/RFFHEM implementation, and upstream protocol behavior. Internal Python classes should continue using `SignalDuino...`.
+
+Before implementing or marking this complete:
+
+- inventory every visible `Signalduino`, `SignalDuino`, `SIGNALduino`, `SIGNALDuino`, and `ha_signalduino` occurrence;
+- classify each occurrence as user-facing branding, technical identifier, internal Python symbol, or upstream attribution;
+- change the manifest integration name, config-flow titles, options-flow titles, README headings, changelog wording, device/model text, notifications, diagnostics labels, and log messages where they refer to this integration to **HA SignalDuino**;
+- preserve `ha_signalduino` for the Home Assistant domain, `manifest.json` domain, imports, event namespaces, diagnostics provider IDs, translations file location, package paths, config-entry identity, unique IDs, and device identifiers;
+- preserve **SIGNALduino** when naming the upstream firmware, FHEM module, Ralf9/RFFHEM sources, protocol definitions, or serialized message terminology;
+- keep Python class and model names in `SignalDuino...` form instead of introducing `HaSignalduino...` aliases;
+- update English and German strings together and adjust translation tests for titles and integration labels;
+- update README, development, architecture, testing, protocol, and release documentation where `ha_signalduino` is used as a display name rather than a technical identifier;
+- add a naming regression test for the manifest and primary English/German config-flow strings;
+- add assertions that existing domain, package path, event type, unique-ID, and device-identifier formats are unchanged;
+- document the compatibility boundary explicitly so users and contributors do not rename the domain or migrate existing config entries as part of this work;
+- run translation tests, the complete Python suite, and `git diff --check`;
+- review the final user interface and documentation for mixed branding before acceptance.
+
+Acceptance requires one visible name, **HA SignalDuino**, while technical and persisted `ha_signalduino` identifiers and upstream **SIGNALduino** attribution remain intact and explicitly documented.
 
 ### Signal-strength placement review
 
