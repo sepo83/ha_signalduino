@@ -19,7 +19,12 @@ from .const import (
     ESPHOME_MS_EVENT,
 )
 from .models import DecodedFrame, GatewayConfig
-from .errors import SignalDuinoError, UnsupportedMessageTypeError
+from .errors import (
+    SignalDuinoError,
+    UnsupportedComponentVersionError,
+    UnsupportedContractVersionError,
+    UnsupportedMessageTypeError,
+)
 from .receiver import (
     dispatch_approved_frame,
     frame_has_payload_decoder,
@@ -83,6 +88,27 @@ async def async_setup_entry(
                 monotonic(),
                 entry.data.get(CONF_GATEWAY_FREQUENCY_HZ),
             )
+        except (
+            UnsupportedContractVersionError,
+            UnsupportedComponentVersionError,
+        ) as err:
+            _LOGGER.warning(
+                "Ignoring incompatible HA SignalDuino firmware contract (%s)", err.code
+            )
+            _record_rf_diagnostics(
+                hass,
+                entry,
+                status="contract_incompatible",
+                last_error=err.code,
+                contract_version=event_data.get("signalduino_contract_version"),
+                contract_status="unsupported",
+                component_version=(
+                    err.version
+                    if isinstance(err, UnsupportedComponentVersionError)
+                    else None
+                ),
+            )
+            return
         except UnsupportedMessageTypeError as err:
             _LOGGER.debug(
                 "Ignoring unsupported HA SignalDuino event type (%s)", err.code
@@ -98,6 +124,21 @@ async def async_setup_entry(
             return
         if reception is None:
             return
+        _record_rf_diagnostics(
+            hass,
+            entry,
+            contract_version=(
+                reception.message.contract_version
+                if reception.message.contract_version is not None
+                else "legacy"
+            ),
+            contract_status=(
+                "supported"
+                if reception.message.contract_version is not None
+                else "legacy_compatible"
+            ),
+            component_version=reception.message.component_version,
+        )
         if reception.frequency_mismatch:
             _record_rf_diagnostics(
                 hass,

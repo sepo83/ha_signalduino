@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <span>
 #include <string>
 #include <vector>
@@ -9,6 +10,8 @@
 #include "esphome/core/component.h"
 
 namespace esphome::signalduino_ms {
+
+static constexpr uint32_t SIGNALDUINO_MS_COMPONENT_VERSION = 1;
 
 using MSMessageTrigger = Trigger<std::string>;
 

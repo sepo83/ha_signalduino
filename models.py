@@ -61,12 +61,14 @@ class SignalDuinoMessage:
     raw: str
     source_id: str | None = None
     gateway_frequency_hz: int | None = None
+    contract_version: int | None = None
     patterns: Mapping[int, int] = field(default_factory=dict)
     data: str = ""
     clock_pattern: int | None = None
     sync_pattern: int | None = None
     overflow: bool = False
     rssi: int | None = None
+    component_version: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

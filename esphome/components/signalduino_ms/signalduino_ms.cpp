@@ -133,8 +133,9 @@ static bool serialize_ms_message(const GroupedCapture &capture, int8_t clock_ind
   }
 
   const int suffix_length =
-      std::snprintf(field, sizeof(field), ";CP=%x;SP=%d;%s",
+      std::snprintf(field, sizeof(field), ";CP=%x;SP=%d;CV=%lu;%s",
                     static_cast<unsigned>(clock_index), static_cast<int>(sync_index),
+                    static_cast<unsigned long>(SIGNALDUINO_MS_COMPONENT_VERSION),
                     overflow ? "O;" : "");
   if (suffix_length <= 0 || static_cast<size_t>(suffix_length) >= sizeof(field))
     return false;

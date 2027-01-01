@@ -47,6 +47,14 @@ HA SignalDuino supports the current version-4 config-entry and options format. C
 
 If you have an unsupported older installation, remove and recreate the config entry, then relearn and approve its senders. Export any names or area assignments you want to retain before doing so. The radio captures and gateway configuration are not a replacement for persisted Home Assistant options.
 
+### Integration and ESPHome compatibility
+
+The event exchange has an independent major contract version. Current example YAML files emit `signalduino_contract_version: 1`; this is separate from the ESPHome release and ESPHome device version. The 433 MHz `signalduino_ms` C++ formatter additionally embeds `CV=1` in its `MS` payload, so HA SignalDuino can identify the actually compiled serializer rather than only the copied YAML.
+
+Updating HA SignalDuino does **not require an ESP flash while the existing event contract remains supported**. Gateways flashed before version reporting continue to work as `legacy_compatible`. An explicitly unsupported future contract is rejected before decoding and exposed in the gateway receive-status diagnostics. Adding the version fields to an older device therefore improves diagnostics but is not required merely to receive an integration-only update.
+
+Contract-breaking YAML or C++ changes must be documented as such and require a deliberate ESPHome reflash. See [ESPHome compatibility](docs/ESPHOME.md#event-contract).
+
 ## Configure the ESPHome gateway
 
 Use one of the supplied examples:

@@ -67,6 +67,10 @@ The suite uses standard-library `unittest` and a small package bootstrap in `tes
 
 `tests/fixtures/signalduino_messages.json` is the serialized contract between the ESPHome `MS` formatter and the Python parser. Each fixture supplies a serialized message and expected typed fields.
 
+Its top-level `version` mirrors the integration's `SIGNALDUINO_CONTRACT_VERSION`. Tests also verify that the 433 MHz and 868 MHz YAML examples emit the same value through `signalduino_contract_version`.
+
+`MS` fixtures additionally carry `CV`, which is linked to the C++ and Python `SIGNALDUINO_MS_COMPONENT_VERSION` constants. This separates copied-YAML compatibility from compiled serializer compatibility.
+
 Current cases cover:
 
 - repeated ITv1 sync framing;
@@ -155,6 +159,11 @@ Every gateway-sensitive change should verify:
 - runtime state is not shared between config entries;
 - the same sender address on different gateways has different device identifiers;
 - deduplication is gateway- and message-type-scoped;
+- legacy unversioned ESPHome events remain accepted and are diagnosed as compatible;
+- current contract events remain accepted;
+- malformed or unsupported future contract versions are rejected before protocol decoding;
+- unsupported `MS` component versions are rejected independently of the envelope contract;
+- incompatible contract status is exposed without parsing sensitive payload fields into diagnostics;
 - 433.92 MHz and 868.35 MHz gateways expose and decode only their compatible protocols;
 - new config-entry defaults contain only protocols for the selected frequency;
 - a frequency mismatch is diagnosed without silently accepting the wrong routing identity;

@@ -543,6 +543,87 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(flow.unique_id, "rf-gateway-433")
 
+    async def test_incompatible_contract_updates_gateway_diagnostics(self):
+        from importlib import import_module
+
+        entry = FakeEntry()
+        entry.runtime_data = self.integration.SignalDuinoRuntimeData()
+        hass = FakeHass()
+        event_platform = import_module(f"{PACKAGE}.event")
+        await event_platform.async_setup_entry(hass, entry, lambda entities: None)
+
+        hass.bus.async_fire("esphome.signalduino_ms", {
+            "source_id": "rf-gateway-433",
+            "message_type": "MS",
+            "gateway_frequency_hz": 433_920_000,
+            "signalduino_contract_version": 2,
+            "message": "MS;P0=300;D=01;CP=0;SP=-1;",
+        })
+
+        self.assertEqual(
+            entry.runtime_data.rf_diagnostics["status"],
+            "contract_incompatible",
+        )
+        self.assertEqual(
+            entry.runtime_data.rf_diagnostics["contract_version"],
+            2,
+        )
+        self.assertEqual(
+            entry.runtime_data.rf_diagnostics["last_error"],
+            "unsupported_contract_version",
+        )
+
+    async def test_legacy_contract_is_diagnosed_as_compatible(self):
+        from importlib import import_module
+
+        entry = FakeEntry()
+        entry.runtime_data = self.integration.SignalDuinoRuntimeData()
+        hass = FakeHass()
+        event_platform = import_module(f"{PACKAGE}.event")
+        await event_platform.async_setup_entry(hass, entry, lambda entities: None)
+
+        hass.bus.async_fire("esphome.signalduino_ms", {
+            "source_id": "rf-gateway-433",
+            "message_type": "MS",
+            "gateway_frequency_hz": 433_920_000,
+            "message": "MS;P0=300;D=01;CP=0;SP=-1;",
+        })
+
+        self.assertEqual(
+            entry.runtime_data.rf_diagnostics["contract_version"],
+            "legacy",
+        )
+        self.assertEqual(
+            entry.runtime_data.rf_diagnostics["contract_status"],
+            "legacy_compatible",
+        )
+
+    async def test_incompatible_component_is_diagnosed_separately(self):
+        from importlib import import_module
+
+        entry = FakeEntry()
+        entry.runtime_data = self.integration.SignalDuinoRuntimeData()
+        hass = FakeHass()
+        event_platform = import_module(f"{PACKAGE}.event")
+        await event_platform.async_setup_entry(hass, entry, lambda entities: None)
+
+        hass.bus.async_fire("esphome.signalduino_ms", {
+            "source_id": "rf-gateway-433",
+            "message_type": "MS",
+            "gateway_frequency_hz": 433_920_000,
+            "signalduino_contract_version": 1,
+            "message": "MS;P0=300;D=01;CP=0;SP=-1;CV=2;",
+        })
+
+        self.assertEqual(
+            entry.runtime_data.rf_diagnostics["component_version"],
+            2,
+        )
+        self.assertEqual(
+            entry.runtime_data.rf_diagnostics["last_error"],
+            "unsupported_component_version",
+        )
+
     async def test_options_filter_protocols_by_gateway_frequency(self):
         from importlib import import_module
 

@@ -125,6 +125,9 @@ Do not report `esphome config` as proof of a firmware build. Record each validat
 Any change to `signalduino_ms.cpp`, event metadata, `message.py`, or `SignalDuinoMessage` must include:
 
 - updated shared fixtures in `tests/fixtures/signalduino_messages.json` when serialized output changed;
+- an explicit compatibility decision for `SIGNALDUINO_CONTRACT_VERSION` and its supported version range;
+- an explicit serializer decision for `SIGNALDUINO_MS_COMPONENT_VERSION` when C++ `MS` output changes;
+- old unversioned firmware coverage when event metadata changes;
 - parser tests for valid and invalid fields;
 - consistency tests for `message_type` and the raw prefix;
 - routing tests for `source_id` and frequency metadata;
@@ -201,4 +204,4 @@ Prefer a delta review for routine work and a full review at final acceptance. Wh
 
 ## Current validation status
 
-The current Python baseline is 193 passing tests after the Fine Offset WH24/WH65 protocol-204 implementation, protocol-matrix drift coverage, stable WH31 protocol-125 decoder and lifecycle coverage, 0.3/0.4 migration regressions, live protocol-205 decoder/entity coverage, Ralf9 FreeTec 32.1 precedence regressions, user-facing **HA SignalDuino** branding coverage, and gateway-frequency protocol filtering. The 433.92 MHz and 868.35 MHz ESPHome configurations have both passed `esphome config` validation with temporary secrets. The 868.35 MHz firmware has also passed a full `esphome compile`. WH31 and protocol 205 are enabled by default after live hardware validation. Protocol 205 battery polarity remains an open FHEM comparison point. Host C++ fixture-runner limitations must still be recorded separately.
+The current Python baseline is 205 passing tests after the Fine Offset WH24/WH65 protocol-204 implementation, protocol-matrix drift coverage, stable WH31 protocol-125 decoder and lifecycle coverage, 0.3/0.4 migration regressions, live protocol-205 decoder/entity coverage, Ralf9 FreeTec 32.1 precedence regressions, user-facing **HA SignalDuino** branding coverage, gateway-frequency protocol filtering, and ESPHome event/C++ component-contract version coverage. The 433.92 MHz and 868.35 MHz ESPHome configurations have both passed `esphome config` validation with temporary secrets, and the 433.92 MHz firmware has passed a full `esphome compile` with the `CV` serializer marker. The 868.35 MHz firmware has also passed a full `esphome compile`. WH31 and protocol 205 are enabled by default after live hardware validation. Protocol 205 battery polarity remains an open FHEM comparison point. Host C++ fixture-runner limitations must still be recorded separately.

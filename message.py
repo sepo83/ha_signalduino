@@ -35,6 +35,7 @@ def parse_signalduino_message_strict(raw: Any) -> SignalDuinoMessage:
     clock_pattern: int | None = None
     sync_pattern: int | None = None
     rssi: int | None = None
+    component_version: int | None = None
 
     try:
         for field in fields[1:]:
@@ -48,8 +49,12 @@ def parse_signalduino_message_strict(raw: Any) -> SignalDuinoMessage:
                 sync_pattern = int(field[3:], 16)
             elif field.startswith("R="):
                 rssi = int(field[2:], 10)
+            elif field.startswith("CV="):
+                component_version = int(field[3:], 10)
     except ValueError:
         raise MessageParseError("Invalid numeric SIGNALduino field") from None
+    if component_version is not None and component_version <= 0:
+        raise MessageParseError("Component version must be positive")
 
     return SignalDuinoMessage(
         message_type=MessageType(fields[0]),
@@ -60,6 +65,7 @@ def parse_signalduino_message_strict(raw: Any) -> SignalDuinoMessage:
         sync_pattern=sync_pattern,
         overflow="O" in fields[1:],
         rssi=rssi,
+        component_version=component_version,
     )
 
 
@@ -105,8 +111,30 @@ def parse_signalduino_event_strict(data: Any) -> SignalDuinoMessage:
         if gateway_frequency_hz <= 0:
             raise GatewayMetadataError("Gateway frequency must be positive")
 
+    contract_value = data.get("signalduino_contract_version")
+    if contract_value is None:
+        contract_version = None
+    elif (
+        type(contract_value) is not int
+        and not (
+            isinstance(contract_value, str)
+            and contract_value.isdecimal()
+        )
+    ):
+        raise GatewayMetadataError("Invalid HA SignalDuino contract version")
+    else:
+        try:
+            contract_version = int(contract_value)
+        except (TypeError, ValueError):
+            raise GatewayMetadataError(
+                "Invalid HA SignalDuino contract version"
+            ) from None
+        if contract_version <= 0:
+            raise GatewayMetadataError("Contract version must be positive")
+
     return replace(
         parsed,
         source_id=source_id,
         gateway_frequency_hz=gateway_frequency_hz,
+        contract_version=contract_version,
     )

@@ -125,9 +125,12 @@ source_id: ${signalduino_source_id}
 message_type: !lambda return x.substr(0, 2);
 message: !lambda return x;
 gateway_frequency_hz: ${signalduino_frequency_hz}
+signalduino_contract_version: 1
 ```
 
-Home Assistant requires all four fields for complete routing and metadata validation. `source_id` must exactly match the config entry. A frequency mismatch is diagnosed but processing continues with the config-entry frequency.
+`source_id`, `message_type`, `message`, and `gateway_frequency_hz` provide complete routing and metadata. `source_id` must exactly match the config entry. A frequency mismatch is diagnosed but processing continues with the config-entry frequency.
+
+`signalduino_contract_version` identifies the major version of the HA SignalDuino event contract independently of ESPHome release and firmware builds. Current YAML emits version 1. Home Assistant continues accepting older, unversioned nodes as `legacy_compatible`, accepts the current version, and rejects unsupported reported versions before decoding. A newly added optional field is not a major contract change; changing meaning, removing fields, or changing serialization requires a reviewed major-version decision.
 
 The message payload currently begins with `MS`. The 433 MHz pulse formatter emits the `MS` message payload. The dedicated 868 MHz packet receiver emits `MN`, containing already aligned hexadecimal FIFO bytes. `MU` and `MC` are modelled in Python but are not accepted by the active reception pipeline.
 
@@ -146,17 +149,20 @@ Its current processing rules are:
 - detect the shortest frequent positive pulse as the clock candidate;
 - detect a negative sync pattern using SIGNALduino-style duration and occurrence constraints;
 - emit `CP` and `SP` pattern indices in the serialized message;
+- emit its independently versioned `CV=1` serializer marker;
 - emit `SP=-1` when a stable clock exists but no acceptable sync was detected.
 
 A serialized result has the general form:
 
 ```text
-MS;P0=300;P1=-9300;P2=900;P3=-300;D=...;CP=0;SP=1;O;
+MS;P0=300;P1=-9300;P2=900;P3=-300;D=...;CP=0;SP=1;CV=1;O;
 ```
 
 Interpretation of `D`, protocol timing, stable device identity, payloads, learning, and Home Assistant entities belongs to Python. ESPHome only normalizes the pulse stream.
 
 The shared Python fixtures in `tests/fixtures/signalduino_messages.json` define serialized contract cases. They are currently consumed by Python parser tests; there is no host-side C++ fixture runner yet.
+
+The fixture file's version is linked to `SIGNALDUINO_CONTRACT_VERSION`, and tests verify that both checked-in YAML examples emit that same contract major version. The fixtures' `CV` marker is linked to the independent C++ `COMPONENT_VERSION`, so formatter drift can be rejected at runtime without confusing it with the YAML envelope contract.
 
 ## Receiver tuning
 

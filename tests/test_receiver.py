@@ -2,7 +2,11 @@
 
 import unittest
 
-from ha_signalduino.errors import UnsupportedMessageTypeError
+from ha_signalduino.errors import (
+    UnsupportedComponentVersionError,
+    UnsupportedContractVersionError,
+    UnsupportedMessageTypeError,
+)
 from ha_signalduino.device_options import approved_device_frame
 from ha_signalduino.models import DecodedFrame, SignalDuinoRuntimeData
 from ha_signalduino.receiver import (
@@ -17,6 +21,63 @@ from ha_signalduino.protocols import protocols_for_frequency
 
 
 class ReceiverTests(unittest.TestCase):
+    def test_accepts_legacy_and_supported_contract_versions(self) -> None:
+        base = {
+            "source_id": "rf-gateway-433",
+            "message_type": "MS",
+            "message": "MS;P0=300;D=01;CP=0;SP=-1;",
+        }
+
+        legacy = receive_signalduino_event(base, "rf-gateway-433")
+        supported = receive_signalduino_event(
+            {
+                **base,
+                "message": "MS;P0=300;D=01;CP=0;SP=-1;CV=1;",
+                "signalduino_contract_version": 1,
+            },
+            "rf-gateway-433",
+        )
+
+        assert legacy is not None and supported is not None
+        self.assertIsNone(legacy.message.contract_version)
+        self.assertIsNone(legacy.message.component_version)
+        self.assertEqual(supported.message.contract_version, 1)
+        self.assertEqual(supported.message.component_version, 1)
+
+    def test_rejects_unsupported_contract_version_before_decoding(self) -> None:
+        with self.assertRaises(UnsupportedContractVersionError) as error:
+            receive_signalduino_event(
+                {
+                    "source_id": "rf-gateway-433",
+                    "message_type": "MS",
+                    "message": "MS;P0=300;D=01;CP=0;SP=-1;",
+                    "signalduino_contract_version": 2,
+                },
+                "rf-gateway-433",
+            )
+
+        self.assertEqual(
+            error.exception.code,
+            "unsupported_contract_version",
+        )
+
+    def test_rejects_unsupported_component_version_before_decoding(self) -> None:
+        with self.assertRaises(UnsupportedComponentVersionError) as error:
+            receive_signalduino_event(
+                {
+                    "source_id": "rf-gateway-433",
+                    "message_type": "MS",
+                    "message": (
+                        "MS;P0=300;D=01;CP=0;SP=-1;CV=2;"
+                    ),
+                    "signalduino_contract_version": 1,
+                },
+                "rf-gateway-433",
+            )
+
+        self.assertEqual(error.exception.code, "unsupported_component_version")
+        self.assertEqual(error.exception.version, 2)
+
     def test_routes_and_decodes_itv1_event(self) -> None:
         message = (
             "MS;P0=300;P1=-9300;P2=900;P3=-300;"

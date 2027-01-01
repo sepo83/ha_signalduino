@@ -69,7 +69,8 @@
           "malformed": "Ungültiges Ereignis",
           "decode_failed": "Telegramm nicht dekodiert",
           "protocol_disabled": "Protokoll deaktiviert",
-          "candidate": "Kandidat erkannt"
+          "candidate": "Kandidat erkannt",
+          "contract_incompatible": "Inkompatibler Firmware-Vertrag"
         }
       }
     },

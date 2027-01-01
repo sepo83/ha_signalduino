@@ -90,6 +90,7 @@ signalduino_ms:
             message_type: !lambda return x.substr(0, 2);
             message: !lambda return x;
             gateway_frequency_hz: ${signalduino_frequency_hz}
+            signalduino_contract_version: "1"
 
 radio_frequency:
   - platform: ir_rf_proxy

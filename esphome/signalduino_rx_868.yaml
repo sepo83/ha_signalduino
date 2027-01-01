@@ -91,6 +91,7 @@ cc1101:
               message += ";";
               return message;
             gateway_frequency_hz: ${signalduino_frequency_hz}
+            signalduino_contract_version: "1"
 
 sensor:
   - platform: wifi_signal

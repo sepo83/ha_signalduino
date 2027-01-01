@@ -37,6 +37,7 @@ class RfDiagnosticsSensor(SensorEntity):
                 "decode_failed",
                 "protocol_disabled",
                 "candidate",
+                "contract_incompatible",
             ]
             self._attr_icon = "mdi:radio-tower"
 

@@ -30,6 +30,10 @@ from ha_signalduino.message import (
     parse_signalduino_message_strict,
 )
 from ha_signalduino.models import MessageType
+from ha_signalduino.const import (
+    SIGNALDUINO_CONTRACT_VERSION,
+    SIGNALDUINO_MS_COMPONENT_VERSION,
+)
 from ha_signalduino.errors import GatewayMetadataError, MessageParseError
 
 
@@ -75,6 +79,7 @@ class MessageParserTests(unittest.TestCase):
                 "gateway_frequency_hz": 433_920_000,
                 "message_type": "MS",
                 "message": "MS;P0=400;D=01;CP=0;SP=-1;",
+                "signalduino_contract_version": 1,
             }
         )
 
@@ -82,7 +87,56 @@ class MessageParserTests(unittest.TestCase):
         assert parsed is not None
         self.assertEqual(parsed.source_id, "rf-gateway-433")
         self.assertEqual(parsed.gateway_frequency_hz, 433_920_000)
+        self.assertEqual(parsed.contract_version, 1)
         self.assertIs(parsed.message_type, MessageType.MS)
+
+    def test_contract_version_is_optional_for_legacy_firmware(self) -> None:
+        parsed = parse_signalduino_event_strict(
+            {
+                "source_id": "rf-gateway-433",
+                "message_type": "MS",
+                "message": "MS;P0=400;D=01;CP=0;SP=-1;",
+            }
+        )
+
+        self.assertIsNone(parsed.contract_version)
+
+    def test_component_version_is_optional_for_legacy_ms_firmware(self) -> None:
+        parsed = parse_signalduino_message_strict(
+            "MS;P0=400;D=01;CP=0;SP=-1;"
+        )
+
+        self.assertIsNone(parsed.component_version)
+
+    def test_rejects_invalid_component_versions(self) -> None:
+        for invalid_version in ("bad", "0", "-1"):
+            with self.subTest(component_version=invalid_version):
+                with self.assertRaises(MessageParseError):
+                    parse_signalduino_message_strict(
+                        "MS;P0=400;D=01;CP=0;SP=-1;"
+                        f"CV={invalid_version};"
+                    )
+
+    def test_rejects_invalid_contract_versions(self) -> None:
+        base = {
+            "source_id": "rf-gateway-433",
+            "message_type": "MS",
+            "message": "MS;P0=400;D=01;CP=0;SP=-1;",
+        }
+
+        for invalid_version in (0, -1, True, 1.5, "invalid"):
+            with self.subTest(contract_version=invalid_version):
+                with self.assertRaises(GatewayMetadataError) as error:
+                    parse_signalduino_event_strict(
+                        {
+                            **base,
+                            "signalduino_contract_version": invalid_version,
+                        }
+                    )
+                self.assertEqual(
+                    error.exception.code,
+                    "invalid_gateway_metadata",
+                )
 
     def test_rejects_inconsistent_gateway_event_metadata(self) -> None:
         base = {
@@ -138,7 +192,7 @@ class MessageParserTests(unittest.TestCase):
         fixture_path = Path(__file__).parent / "fixtures" / "signalduino_messages.json"
         fixtures = json.loads(fixture_path.read_text(encoding="utf-8"))
 
-        self.assertEqual(fixtures["version"], 1)
+        self.assertEqual(fixtures["version"], SIGNALDUINO_CONTRACT_VERSION)
         for fixture in fixtures["messages"]:
             with self.subTest(name=fixture["name"]):
                 parsed = parse_signalduino_message(fixture["serialized"])
@@ -155,6 +209,45 @@ class MessageParserTests(unittest.TestCase):
                 self.assertEqual(parsed.sync_pattern, expected["sync_pattern"])
                 self.assertEqual(parsed.overflow, expected["overflow"])
                 self.assertEqual(parsed.rssi, expected["rssi"])
+                self.assertEqual(
+                    parsed.component_version,
+                    expected["component_version"],
+                )
+
+    def test_esphome_examples_emit_current_contract_version(self) -> None:
+        root = Path(__file__).parents[1]
+        for filename in ("signalduino_rx_433.yaml", "signalduino_rx_868.yaml"):
+            with self.subTest(filename=filename):
+                yaml = (root / "esphome" / filename).read_text(encoding="utf-8")
+                self.assertIn(
+                    (
+                        "signalduino_contract_version: "
+                        f'"{SIGNALDUINO_CONTRACT_VERSION}"'
+                    ),
+                    yaml,
+                )
+
+    def test_component_serializer_uses_current_component_version(self) -> None:
+        component_root = (
+            Path(__file__).parents[1]
+            / "esphome"
+            / "components"
+            / "signalduino_ms"
+        )
+        header = (component_root / "signalduino_ms.h").read_text(encoding="utf-8")
+        source = (component_root / "signalduino_ms.cpp").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn(
+            (
+                "SIGNALDUINO_MS_COMPONENT_VERSION = "
+                f"{SIGNALDUINO_MS_COMPONENT_VERSION}"
+            ),
+            header,
+        )
+        self.assertIn(";CV=%lu;", source)
+        self.assertIn("SIGNALDUINO_MS_COMPONENT_VERSION", source)
 
     def test_esphome_sync_contract_covers_single_and_late_occurrences(self) -> None:
         source = (

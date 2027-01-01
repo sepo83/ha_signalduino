@@ -28,3 +28,19 @@ class GatewayMetadataError(SignalDuinoError):
     """Gateway event metadata is missing, malformed, or inconsistent."""
 
     code = "invalid_gateway_metadata"
+
+
+class UnsupportedContractVersionError(SignalDuinoError):
+    """The ESPHome event contract is outside the supported version range."""
+
+    code = "unsupported_contract_version"
+
+
+class UnsupportedComponentVersionError(SignalDuinoError):
+    """The ESPHome signalduino_ms serializer is unsupported."""
+
+    code = "unsupported_component_version"
+
+    def __init__(self, version: int) -> None:
+        self.version = version
+        super().__init__(f"Unsupported signalduino_ms component version: {version}")

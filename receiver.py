@@ -7,7 +7,17 @@ from dataclasses import dataclass, replace
 from time import monotonic
 from typing import Any, Literal
 
-from .errors import UnsupportedMessageTypeError
+from .const import (
+    MAX_SUPPORTED_CONTRACT_VERSION,
+    MAX_SUPPORTED_MS_COMPONENT_VERSION,
+    MIN_SUPPORTED_CONTRACT_VERSION,
+    MIN_SUPPORTED_MS_COMPONENT_VERSION,
+)
+from .errors import (
+    UnsupportedComponentVersionError,
+    UnsupportedContractVersionError,
+    UnsupportedMessageTypeError,
+)
 from .message import parse_signalduino_event_strict
 from .models import DecodedFrame, MessageType, SignalDuinoMessage
 from .protocol_engine import decode_protocol_frames
@@ -95,6 +105,24 @@ def receive_signalduino_event(
         return None
 
     message = parse_signalduino_event_strict(data)
+    if (
+        message.contract_version is not None
+        and not MIN_SUPPORTED_CONTRACT_VERSION
+        <= message.contract_version
+        <= MAX_SUPPORTED_CONTRACT_VERSION
+    ):
+        raise UnsupportedContractVersionError(
+            f"Unsupported HA SignalDuino event contract version: "
+            f"{message.contract_version}"
+        )
+    if (
+        message.message_type is MessageType.MS
+        and message.component_version is not None
+        and not MIN_SUPPORTED_MS_COMPONENT_VERSION
+        <= message.component_version
+        <= MAX_SUPPORTED_MS_COMPONENT_VERSION
+    ):
+        raise UnsupportedComponentVersionError(message.component_version)
     if message.message_type not in (MessageType.MS, MessageType.MN):
         raise UnsupportedMessageTypeError(
             f"Unsupported HA SignalDuino message type: {message.message_type.value}"

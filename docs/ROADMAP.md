@@ -18,8 +18,9 @@ The integration currently provides:
 - complete SIGNALduino/RFFHEM protocol support inventory with registry drift checks.
 - consistent **HA SignalDuino** user-facing branding with preserved `ha_signalduino` technical identifiers.
 - frequency-specific protocol selection and decoder filtering for each gateway.
+- versioned ESPHome event compatibility with legacy firmware support and incompatible-contract diagnostics.
 
-The current validation baseline is **193 passing Python tests**. Both ESPHome examples pass configuration validation, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
+The current validation baseline is **205 passing Python tests**. Both ESPHome examples pass configuration validation; the 433.92 MHz firmware includes the versioned `MS` C++ formatter, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
 
 ## Completed milestones
 
@@ -33,6 +34,7 @@ The current validation baseline is **193 passing Python tests**. Both ESPHome ex
 | SIGNALduino protocol support matrix | Done | Ralf9/RFFHEM upstream inventory, local implementation/test/default status, explicit ID deviations, and registry-to-documentation drift coverage. |
 | Project and integration naming | Done | User-facing UI, device metadata, notifications, logs, documentation, and branding assets consistently use **HA SignalDuino** while technical `ha_signalduino` identifiers remain unchanged. |
 | Gateway frequency protocol filtering | Done | Options and decoders expose only protocols compatible with the configured 433.92 MHz or 868.35 MHz gateway; new defaults are filtered by frequency. |
+| ESPHome contract versioning | Done | Current YAML reports event-contract major 1, the 433 MHz C++ serializer embeds component major `CV=1`, Home Assistant accepts legacy unversioned firmware, and unsupported reported versions fail with explicit diagnostics before decoding. |
 
 ## Fresh-install persistence boundary
 

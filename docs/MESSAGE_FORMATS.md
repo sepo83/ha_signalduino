@@ -22,6 +22,7 @@ source_id: rf-gateway-433
 message_type: MS
 message: "MS;P0=300;P1=-9300;D=...;CP=0;SP=1;"
 gateway_frequency_hz: 433920000
+signalduino_contract_version: 1
 ```
 
 Field rules:
@@ -31,9 +32,12 @@ Field rules:
 | `source_id` | string | Primary gateway routing key. Must match one configured config entry. |
 | `message_type` | string | Declared serial prefix. If present, it must equal the prefix in `message`. |
 | `message` | string | Raw `MS`, `MU`, or `MC` payload. |
-| `gateway_frequency_hz` | positive integer | Reported radio frequency used for decoder priority and diagnosis. |
+| `gateway_frequency_hz` | positive integer | Reported radio frequency used for decoder filtering and diagnosis. |
+| `signalduino_contract_version` | positive integer | Major version of the HA SignalDuino ESPHome event contract. |
 
 `source_id` and frequency are optional to the generic parser, but the checked-in ESPHome configuration emits both. An empty `source_id`, boolean/invalid frequency, zero/negative frequency, inconsistent `message_type`, or malformed raw message raises a typed gateway or message error in strict parsing mode.
+
+The contract version is optional so ESPHome nodes flashed before contract versioning continue to work as `legacy_compatible`. The current HA integration supports contract major version 1. A newer, explicitly reported major version is rejected before protocol decoding and shown as `contract_incompatible`; it is never treated as a malformed RF frame.
 
 The tolerant event parser returns `None` for the same invalid inputs.
 
@@ -57,13 +61,13 @@ Unknown fields are not currently exposed as structured metadata. Consumers that 
 `MS` represents pulse durations grouped into patterns plus a sequence of references to those patterns. It is the current ESPHome-to-Home-Assistant wire format.
 
 ```text
-MS;P0=<duration>;P1=<duration>;...;D=<pattern-sequence>;CP=<clock-index>;SP=<sync-index>;R=<rssi>;O;
+MS;P0=<duration>;P1=<duration>;...;D=<pattern-sequence>;CP=<clock-index>;SP=<sync-index>;CV=<component-version>;R=<rssi>;O;
 ```
 
 Example:
 
 ```text
-MS;P0=300;P1=-9300;P2=900;P3=-300;D=012323232323;CP=0;SP=1;
+MS;P0=300;P1=-9300;P2=900;P3=-300;D=012323232323;CP=0;SP=1;CV=1;
 ```
 
 ### Pattern fields: `P0` through `PF`
@@ -123,6 +127,10 @@ Overflow does not automatically invalidate a message. A registered protocol may 
 
 The current fixture uses decimal values and the C++ examples do not currently emit RSSI. Reception deduplication intentionally excludes RSSI, so changes in the transient signal level do not produce a different structural reception key.
 
+### Component version: `CV`
+
+`CV` is the major version of the `signalduino_ms` C++ serializer. Current firmware includes `CV=1` directly in generated `MS` messages so Home Assistant can identify the actually compiled formatter, independently of the YAML envelope contract. Older C++ firmware without `CV` remains accepted as legacy-compatible. A future unsupported reported version is rejected before protocol decoding.
+
 ### Current ESPHome `MS` limits
 
 The checked-in formatter:
@@ -178,15 +186,17 @@ message_type
 raw
 source_id
 gateway_frequency_hz
+contract_version
 patterns
 data
 clock_pattern
 sync_pattern
 overflow
 rssi
+component_version
 ```
 
-The serial parser fills the protocol-neutral fields. The event parser then attaches `source_id` and `gateway_frequency_hz`.
+The serial parser fills the protocol-neutral fields and `component_version`. The event parser then attaches `source_id`, `gateway_frequency_hz`, and `contract_version`.
 
 `patterns` is a mapping from hexadecimal index to signed duration. Unknown raw fields are retained only in `raw`.
 
@@ -214,7 +224,7 @@ Shared serialized examples live in `tests/fixtures/signalduino_messages.json`. C
 - RSSI;
 - an unknown field.
 
-The Python suite verifies the expected pattern map, data, clock/sync indices, overflow, and RSSI. When changing the ESPHome serializer or parser, update fixtures and both sides of the contract together.
+The fixture `version` mirrors `SIGNALDUINO_CONTRACT_VERSION`, and every `MS` fixture includes a `CV` value matching `SIGNALDUINO_MS_COMPONENT_VERSION`; both links are guarded by regression tests. The Python suite verifies the expected pattern map, data, clock/sync indices, overflow, RSSI, and component version. When changing the ESPHome serializer or parser, update fixtures and both sides of the contract together.
 
 ## Extension checklist
 

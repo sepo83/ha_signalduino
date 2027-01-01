@@ -47,9 +47,12 @@ source_id
 message_type
 message
 gateway_frequency_hz
+signalduino_contract_version
 ```
 
-The firmware remains independent of Home Assistant devices, approved senders, protocol identities, and weather payload semantics. The sample `433` and `868` files only provide gateway-specific substitutions.
+The contract major version is independent of ESPHome's own version and is optional at the parser boundary for compatibility with existing unversioned nodes. Supported versions are decoded normally; explicitly unsupported versions are rejected and diagnosed before protocol processing. The firmware remains independent of Home Assistant devices, approved senders, protocol identities, and weather payload semantics. The sample `433` and `868` files only provide gateway-specific substitutions.
+
+The 433 MHz `MS` serializer has a second, independent `CV` marker embedded directly by the C++ component. This verifies the actually compiled formatter rather than relying on the copied YAML. The 868 MHz `MN` path has no `signalduino_ms` C++ serializer and therefore uses only the envelope contract.
 
 ### Config entries and gateway identity
 
@@ -92,6 +95,8 @@ The integration does not use `hass.data` for active runtime state. On reload, se
 
 - raw event text;
 - source and gateway frequency metadata;
+- ESPHome event contract version;
+- embedded `signalduino_ms` C++ serializer version for `MS`;
 - indexed pulse patterns;
 - the pattern sequence in `D`;
 - clock and sync pattern indices;

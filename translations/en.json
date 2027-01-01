@@ -69,7 +69,8 @@
           "malformed": "Malformed event",
           "decode_failed": "Frame not decoded",
           "protocol_disabled": "Protocol disabled",
-          "candidate": "Candidate detected"
+          "candidate": "Candidate detected",
+          "contract_incompatible": "Incompatible firmware contract"
         }
       }
     },
