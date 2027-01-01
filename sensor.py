@@ -26,7 +26,7 @@ async def async_setup_entry(
     ]
     for device_key, device in entry.options.get(CONF_APPROVED_DEVICES, {}).items():
         encoding = device.get("encoding")
-        if encoding not in {"weather0.1", "weather0.4", "weather204"}:
+        if encoding not in {"weather0.1", "weather0.4", "weather125", "weather204"}:
             continue
         if encoding == "weather204":
             kinds = [
@@ -40,6 +40,8 @@ async def async_setup_entry(
                 "uv_index",
                 "illuminance",
             ]
+        elif encoding == "weather125":
+            kinds = ["temperature", "humidity", "battery"]
         else:
             kinds = ["temperature", "battery"]
         if encoding == "weather0.1":

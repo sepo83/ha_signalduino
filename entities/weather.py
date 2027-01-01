@@ -11,6 +11,7 @@ from ..const import CONF_SOURCE_ID
 from ..device_options import approved_device_frame
 from ..weather0_1 import Weather0_1Reading
 from ..weather0_4 import Weather0_4Reading
+from ..weather_wh31 import WeatherWh31Reading
 from ..weather_wh65 import WeatherWh65Reading
 from ..receiver import decode_frame_payload
 from .device_info import apply_sender_area, sender_device_info
@@ -28,7 +29,13 @@ class Weather0_1Sensor(SensorEntity):
         self._device_key = device_key
         self._kind = kind
         self._area_id = device.get("area_id")
-        self._reading: Weather0_1Reading | Weather0_4Reading | WeatherWh65Reading | None = None
+        self._reading: (
+            Weather0_1Reading
+            | Weather0_4Reading
+            | WeatherWh31Reading
+            | WeatherWh65Reading
+            | None
+        ) = None
         if isinstance(device.get("raw_bits"), str):
             self._reading = decode_frame_payload(approved_device_frame(device))
         self._attr_unique_id = f"{entry.entry_id}_{device_key}_{kind}"
@@ -88,7 +95,12 @@ class Weather0_1Sensor(SensorEntity):
     def _update_reading(
         self,
         device_key: str,
-        reading: Weather0_1Reading | Weather0_4Reading | WeatherWh65Reading,
+        reading: (
+            Weather0_1Reading
+            | Weather0_4Reading
+            | WeatherWh31Reading
+            | WeatherWh65Reading
+        ),
     ) -> None:
         if device_key == self._device_key:
             self._reading = reading
@@ -122,6 +134,9 @@ class Weather0_1Sensor(SensorEntity):
                 attributes["trend"] = self._reading.trend
         elif isinstance(self._reading, Weather0_4Reading):
             attributes["trend"] = self._reading.trend
+        elif isinstance(self._reading, WeatherWh31Reading):
+            attributes["model"] = "WH31/DP50"
+            attributes["channel"] = self._reading.channel
         elif isinstance(self._reading, WeatherWh65Reading):
             attributes["model"] = "WH65B"
         return attributes

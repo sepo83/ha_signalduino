@@ -631,6 +631,128 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
             await entity.async_will_remove_from_hass()
         self.assertFalse(entry.runtime_data.payload_listeners)
 
+    async def test_protocol_125_entities_restore_and_remove_cleanly(self):
+        from importlib import import_module
+
+        payload = bytes.fromhex("3024817F1CF565")
+        bits = "".join(f"{byte:08b}" for byte in payload)
+        device_key = "weather125_P125#24"
+        approved = {
+            device_key: {
+                "protocol_id": "125",
+                "encoding": "weather125",
+                "address": "P125#24",
+                "command": bits,
+                "raw_bits": bits,
+                "name": "WH31 sensor",
+                "role": "weather",
+                "area_id": None,
+            }
+        }
+        entry = FakeEntry(approved=approved)
+        entry.runtime_data = self.integration.SignalDuinoRuntimeData()
+        produced = []
+        platform = import_module(f"{PACKAGE}.sensor")
+
+        await platform.async_setup_entry(
+            FakeHass(), entry, lambda entities: produced.extend(entities)
+        )
+
+        weather_entities = [
+            entity
+            for entity in produced
+            if entity._attr_unique_id.startswith(f"entry-1_{device_key}")
+        ]
+        self.assertEqual(len(weather_entities), 3)
+        for entity in weather_entities:
+            entity.hass = FakeHass()
+            await entity.async_added_to_hass()
+        values = {entity._kind: entity.native_value for entity in weather_entities}
+        self.assertEqual(values["temperature"], -1.7)
+        self.assertEqual(values["humidity"], 28)
+        self.assertEqual(values["battery"], "ok")
+        self.assertTrue(
+            all(
+                entity.extra_state_attributes["model"] == "WH31/DP50"
+                and entity.extra_state_attributes["channel"] == 1
+                for entity in weather_entities
+            )
+        )
+        for entity in reversed(weather_entities):
+            await entity.async_will_remove_from_hass()
+        self.assertFalse(entry.runtime_data.payload_listeners)
+
+    async def test_protocol_125_learning_approval_and_live_dispatch(self):
+        from importlib import import_module
+
+        payload = bytes.fromhex("30248A272C78A9")
+        bits = "".join(f"{byte:08b}" for byte in payload)
+        device_key = "weather125_P125#24"
+        entry = FakeEntry(options={
+            "options_schema_version": 2,
+            "protocol_whitelist": ["125"],
+            "learning_duration": 30,
+            "pending_devices": {},
+            "approved_devices": {},
+        })
+        entry.data["source_id"] = "rf-gateway-868"
+        entry.data["gateway_frequency_hz"] = 868_350_000
+        entry.runtime_data = self.integration.SignalDuinoRuntimeData(learning_until=1e12)
+        hass = FakeHass()
+
+        event_platform = import_module(f"{PACKAGE}.event")
+        await event_platform.async_setup_entry(hass, entry, lambda entities: None)
+        event = {
+            "source_id": "rf-gateway-868",
+            "message_type": "MN",
+            "gateway_frequency_hz": 868_350_000,
+            "message": f"MN;D={payload.hex().upper()}{'00' * 13};R=24;",
+        }
+        hass.bus.async_fire("esphome.signalduino_ms", event)
+
+        self.assertIn(device_key, entry.options["pending_devices"])
+        self.assertNotIn(device_key, entry.options["approved_devices"])
+        candidate = entry.options["pending_devices"][device_key]
+        self.assertEqual(candidate["address"], "P125#24")
+        self.assertEqual(candidate["raw_bits"], bits)
+
+        flows = import_module(f"{PACKAGE}.config_flow")
+        flow = flows.SignalDuinoOptionsFlow()
+        flow.hass = hass
+        flow.config_entry = entry
+        flow._draft_options = dict(entry.options)
+        flow._selected_candidate = device_key
+        flow._candidate = candidate
+        result = await flow.async_step_confirm_device({
+            "approve_candidate": True,
+            "device_name": "Greenhouse sensor",
+            "role": "weather",
+            "area_id": "greenhouse",
+        })
+        entry.options = result["data"]
+
+        produced = []
+        sensor_platform = import_module(f"{PACKAGE}.sensor")
+        await sensor_platform.async_setup_entry(
+            hass, entry, lambda entities: produced.extend(entities)
+        )
+        weather_entities = [entity for entity in produced if hasattr(entity, "_device_key")]
+        self.assertEqual(len(weather_entities), 3)
+        for entity in weather_entities:
+            entity.hass = hass
+            entity.state_writes = 0
+            await entity.async_added_to_hass()
+
+        live_payload = bytes.fromhex("3024817F1CF565")
+        hass.bus.async_fire("esphome.signalduino_ms", {
+            **event,
+            "message": f"MN;D={live_payload.hex().upper()}{'00' * 13};R=18;",
+        })
+        values = {entity._kind: entity.native_value for entity in weather_entities}
+        self.assertEqual(values["temperature"], -1.7)
+        self.assertEqual(values["humidity"], 28)
+        self.assertEqual(values["battery"], "ok")
+
     async def test_protocol_204_learning_approval_and_removal(self):
         from importlib import import_module
 

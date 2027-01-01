@@ -13,9 +13,10 @@ The integration currently provides:
 - event and weather entities with gateway-scoped Home Assistant devices;
 - separate 433.92 MHz ASK/OOK and 868.35 MHz 2-FSK ESPHome examples;
 - Weather 0.1 RFFHEM framing and Fine Offset WH24/WH65 protocol 204;
+- experimental Fine Offset WH31/DP50 protocol 125 import with reference-capture coverage;
 - complete SIGNALduino/RFFHEM protocol support inventory with registry drift checks.
 
-The current validation baseline is **149 passing Python tests**. Both ESPHome examples pass configuration validation, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
+The current validation baseline is **163 passing Python tests**. Both ESPHome examples pass configuration validation, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
 
 ## Completed milestones
 
@@ -41,16 +42,16 @@ Recheck ITv1 (protocol 3) and FreeTec 32.1 because two identical doorbell button
 
 ### Fine Offset WH31 protocol import
 
-Import the Fine Offset WH31 protocol into the registry and generic reception architecture.
+Protocol 125 is now implemented from Ralf9's original definition and remains experimental and disabled by default. The registry, FIFO capture decoder, CRC/Sum-8 validation, stable identity, temperature/humidity/battery entities, learning path, and reference-capture regressions are complete.
 
-Before marking this complete:
+Before marking the milestone complete:
 
-- obtain and preserve representative WH31 captures and protocol reference behavior;
-- determine the frequency, wire format, frame length, CRC, and model/identity fields;
-- add positive and negative decoder and payload tests;
-- validate stable sender identity independently from mutable measurements;
-- expose only supported weather entities after explicit learning and approval;
-- document supported WH31 variants, default activation, and any overlap with Fine Offset WH24/WH65 protocol 204.
+- complete live WH31/DP50 hardware capture validation through ESPHome, Home Assistant learning, approval, and entity updates;
+- confirm the exact supported WH31E, WH31B, DP50, and DNT000005 variants from captures rather than by upstream naming alone;
+- decide whether the protocol can become stable and/or enabled by default after overlap evidence;
+- record final acceptance and remaining limitations in a review record.
+
+Current implementation and remaining evidence are tracked in [TODO_WH31.md](TODO_WH31.md).
 
 ### Signal-strength placement review
 

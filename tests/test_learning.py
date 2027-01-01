@@ -73,6 +73,8 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertEqual(protocol_id_for_encoding("doorbell41"), "41")
         self.assertEqual(protocol_id_for_encoding("weather0.1"), "0.1")
         self.assertEqual(protocol_id_for_encoding("weather0.4"), "0.4")
+        self.assertEqual(protocol_id_for_encoding("weather125"), "125")
+        self.assertEqual(protocol_id_for_encoding("weather204"), "204")
         self.assertEqual(protocol_id_for_encoding("doorbell"), "0")
 
     def test_learning_window_boundaries(self) -> None:
@@ -95,7 +97,10 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertIn("Unknown", protocol_name_for_id("999"))
 
     def test_protocol_registry_drives_defaults_and_decoder_metadata(self) -> None:
-        self.assertEqual(tuple(PROTOCOL_REGISTRY), ("0", "0.1", "0.4", "3", "32.1", "41", "204"))
+        self.assertEqual(
+            tuple(PROTOCOL_REGISTRY),
+            ("0", "0.1", "0.4", "3", "32.1", "41", "125", "204"),
+        )
         self.assertEqual(
             tuple(spec.id for spec in PROTOCOL_REGISTRY.values() if spec.enabled_by_default),
             DEFAULT_PROTOCOL_IDS,
@@ -119,6 +124,12 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertEqual(weather_204.development_status, "stable")
         self.assertTrue(weather_204.enabled_by_default)
 
+        weather_125 = protocol_spec_for_id("125")
+        self.assertIsNotNone(weather_125)
+        assert weather_125 is not None
+        self.assertEqual(weather_125.development_status, "experimental")
+        self.assertFalse(weather_125.enabled_by_default)
+
         self.assertEqual(tuple(localized_protocols("en")), tuple(PROTOCOL_REGISTRY))
         self.assertEqual(localized_protocols("de")["41"], "Funkklingel (Elro / Kangtai / Unitec)")
         self.assertEqual(
@@ -131,6 +142,9 @@ class LearningMetadataTests(unittest.TestCase):
         )
         self.assertEqual(
             roles_for_encoding("weather0.4"), {"weather": "Weather sensor"}
+        )
+        self.assertEqual(
+            roles_for_encoding("weather125"), {"weather": "Weather sensor"}
         )
         self.assertEqual(
             roles_for_encoding("weather204"), {"weather": "Weather sensor"}

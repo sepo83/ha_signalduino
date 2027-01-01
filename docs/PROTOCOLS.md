@@ -279,6 +279,25 @@ When a decoder supplies a new event role, implement and register the entity beha
 
 English protocol names live in `PROTOCOL_REGISTRY`. The current protocol UI also has explicit German display mappings in `protocols.py`. Update localized mappings and translation-related tests when adding a user-visible protocol label or entity role.
 
+## Protocol 125 / Fine Offset WH31 and DP50
+
+Protocol 125 follows Ralf9's `SIGNALduinoAdv_FHEM` definition and `14_SD_WS.pm` decoder. It uses 868.35 MHz 2-FSK at approximately 17.25769 kBd, sync `0x2DD4`, and the CC1101 FIFO path. The normalized Home Assistant payload is the first seven bytes of the `MN` data; the current 20-byte ESPHome packet buffer may append padding, which the capture hook ignores.
+
+The accepted family bytes are `0x30` and `0x37`. The payload layout is:
+
+- byte 0: family code;
+- byte 1: stable sensor ID;
+- bits 17–19: channel, encoded as zero to seven and exposed as one to eight;
+- bit 20: battery, where zero is OK and one is low;
+- bits 22–31: offset-encoded temperature, decoded as `(raw - 400) / 10`;
+- byte 4: relative humidity;
+- byte 5: CRC-8 with polynomial `0x31` over bytes 0–4;
+- byte 6: Sum-8 over bytes 0–5.
+
+Malformed hex, unsupported families, invalid CRC or Sum-8, invalid lengths, and non-`MN` messages are rejected. Humidity above 100 percent is unavailable. Stable device identity is `P125#<sensor-id>` and excludes channel, battery, and measurements.
+
+The implementation currently supports the behavior demonstrated by the three preserved Ralf9 captures for WH31/DP50. Live variant confirmation and hardware acceptance are still required before the protocol changes from `experimental` or becomes enabled by default. The related Home Assistant entities are temperature, humidity, and battery.
+
 ## Protocol 204 / Fine Offset WH65B
 
 Protocol 204 reproduces the RFFHEM `SD_WS_204` FSK path. It is hardware-validated, enabled for new config entries by default, and prioritized for 868.35 MHz gateways.

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .fine_offset import crc8
 from .models import DecodedFrame, MessageType, SignalDuinoMessage
 
 _UVI_UPPER = (432, 851, 1210, 1570, 2017, 2450, 2761, 3100, 3512, 3918, 4277, 4650, 5029)
@@ -32,22 +33,13 @@ class WeatherWh65PayloadError(ValueError):
     """WH65 payload length or integrity validation failed."""
 
 
-def _crc8(data: bytes) -> int:
-    crc = 0
-    for byte in data:
-        crc ^= byte
-        for _ in range(8):
-            crc = ((crc << 1) ^ 0x31) & 0xFF if crc & 0x80 else (crc << 1) & 0xFF
-    return crc
-
-
 def _payload_bytes(bits: str) -> bytes:
     if len(bits) not in (128, 136) or any(bit not in "01" for bit in bits):
         raise WeatherWh65PayloadError("Protocol 204 payload must contain 16 or 17 bytes")
     payload = bytes(int(bits[index:index + 8], 2) for index in range(0, len(bits), 8))
     if payload[0] != 0x24:
         raise WeatherWh65PayloadError("Protocol 204 family byte is not 0x24")
-    if _crc8(payload[:15]) != payload[15]:
+    if crc8(payload[:15]) != payload[15]:
         raise WeatherWh65PayloadError("Protocol 204 CRC mismatch")
     return payload
 
