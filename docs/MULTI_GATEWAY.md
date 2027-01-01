@@ -15,7 +15,7 @@ Each config entry persists:
 
 Current ESPHome examples include `source_id`, `message_type`, `message`, `gateway_frequency_hz`, and `signalduino_contract_version`. A config entry ignores an event whose `source_id` does not match before parsing its payload. The version field is optional for legacy firmware compatibility; unsupported reported contract majors are diagnosed and rejected before decoding.
 
-The examples in `esphome/signalduino_rx_433.yaml` and `esphome/signalduino_rx_868.yaml` use separate source IDs, frequencies, and API encryption secret names. Both are complete standalone ESPHome configurations using the same protocol-neutral C++ component.
+The examples in `esphome/signalduino_rx_433.yaml` and `esphome/signalduino_rx_868.yaml` use separate source IDs, frequencies, and API encryption secret names. Both are standalone configurations, but use different receive paths: 433.92 MHz uses pulse timing and the `signalduino_ms` C++ component; 868.35 MHz uses CC1101 FIFO packets and emits `MN` directly.
 
 ## Frequency behavior
 

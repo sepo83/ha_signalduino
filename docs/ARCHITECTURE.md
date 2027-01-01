@@ -159,7 +159,7 @@ The registry also drives protocol whitelist labels, encoding-to-role mappings, U
 
 Runtime reception tries registered specs in priority order and stops at the first protocol that produces frames. Protocol 0 remains an opt-in compatibility fallback outside the declarative engine.
 
-Protocol-specific identity hooks live in `protocol_hooks.py`. Weather reading models and payload decoders live in `weather0_1.py`, `weather0_4.py`, and `weather_wh65.py`. The latter owns the byte-aligned `MN` payload and CRC behavior for protocol 204. The optional protocol-0 fallback is isolated in `protocol_fallback.py`; these modules are not a shared compatibility layer and return canonical `DecodedFrame` or payload models directly.
+Protocol-specific identity hooks live in `protocol_hooks.py`. Weather reading models and payload decoders live in `weather0_1.py`, `weather0_4.py`, `weather_wh31.py`, `weather_wh65.py`, and `weather_wh25.py`. The latter three own byte-aligned `MN` payload behavior for protocols 125, 204, and 205. The optional protocol-0 fallback is isolated in `protocol_fallback.py`; these modules are not a shared compatibility layer and return canonical `DecodedFrame` or payload models directly.
 
 The historical collector is removed. Production protocol behavior belongs in the registry, hook, weather, or fallback module that owns it; production imports are package-relative. Test-only timing helpers belong in `tests/helpers.py`.
 
@@ -187,7 +187,7 @@ The runtime uses the registry and generic engine for:
 - Weather 0.4;
 - Protocol 125 / Fine Offset WH31 and DP50;
 - Protocol 204 / Fine Offset WH24 and WH65A/B;
-- Protocol 205 / Fine Offset WH25, WH25A, and WH32B (experimental);
+- Protocol 205 / Fine Offset WH25, WH25A, and WH32B;
 - optional Protocol 0 fallback.
 
 Protocol 125 uses a capture decoder for the 868.35 MHz CC1101 FIFO path. It validates the Fine Offset CRC-8 and Sum-8, extracts the first seven protocol bytes from a padded `MN` packet, and selects identity from the sensor ID and channel. The channel is also exposed in Home Assistant device metadata and weather entity attributes. Live two-channel validation is complete, and the stable protocol is enabled by default.
@@ -307,11 +307,11 @@ When extending the integration, prefer this order:
 4. verify decoding and stable device identity independently;
 5. route payload or events through existing generic paths;
 6. document behavior and any current-schema impact;
-7. update the roadmap and affected technical documentation after validation.
+7. update the backlog and affected technical documentation after validation when long-term scope changed.
 
 ## Related documents
 
 - [DEVELOPMENT.md](DEVELOPMENT.md) — validation and contributor entry point.
-- [ROADMAP.md](ROADMAP.md) — current status and separately scheduled future milestones.
+- [BACKLOG.md](BACKLOG.md) — open long-term work and prioritization candidates.
 - [MULTI_GATEWAY.md](MULTI_GATEWAY.md) — routing, isolation, frequency behavior, and future correlation.
 - [FINAL_REVIEW.md](archive/FINAL_REVIEW.md) — archived release findings and acceptance evidence.

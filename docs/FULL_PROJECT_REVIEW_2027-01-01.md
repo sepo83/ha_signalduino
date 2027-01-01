@@ -123,22 +123,28 @@ ESPHome `config` and `compile` commands were not rerun during this collection re
 
 ### PR-009 — Home Assistant packaging depends on an unverified `radio_frequency` component
 
+- **Status:** Resolved in `dbb8341`
 - **Severity:** Medium
 - **Affected:** `manifest.json`, README, packaging
 - **Observation:** The manifest requires `radio_frequency`, but the repository does not provide that Home Assistant component and the README requirements do not explain it. Only the 433 MHz ESPHome YAML uses the corresponding ESPHome section; Python runtime code does not import it.
 - **Impact:** Installation can fail if the declared dependency is not a core integration in the supported Home Assistant release. Test stubs currently hide this packaging boundary.
 - **Recommended acceptance criterion:** Verify availability in the declared minimum Home Assistant version. Remove the dependency if it is unrelated to Python setup, or document and package the required integration explicitly.
+- **Resolution:** The unused Home Assistant manifest dependency was removed. ESPHome's 433 MHz `radio_frequency` declaration remains independent of Python integration setup.
+- **Validation:** Translation/manifest tests assert the dependency list is empty.
 
 ### PR-010 — `radio_frequency` and 868 MHz documentation describe the wrong ESPHome topology
 
+- **Status:** Resolved
 - **Severity:** Medium
 - **Affected:** `docs/ESPHOME.md`, `docs/MULTI_GATEWAY.md`, README
 - **Observation:** Current ESPHome docs say each example configures receive and transmit paths, the local `signalduino_ms` C++ formatter, and the same protocol-neutral C++ component. The 868 MHz YAML is receive-only packet mode and does not use `signalduino_ms`; only the 433 MHz YAML uses the C++ formatter and TX path.
 - **Impact:** Users can wire or configure a 868 MHz node from instructions that do not match the checked-in file. This also obscures the different `MS` and `MN` operational boundaries.
 - **Recommended acceptance criterion:** Describe the two examples separately in one concise comparison table. Avoid attributing 433-specific C++ or TX behavior to the 868 example.
+- **Resolution:** ESPHome and multi-gateway documentation now distinguish the 433 MHz pulse/TX/C++ path from the 868 MHz receive-only FIFO path.
 
 ### PR-011 — Architecture and protocol status documentation have drifted
 
+- **Status:** Resolved
 - **Severity:** Low
 - **Affected:** `docs/ARCHITECTURE.md`, `docs/PROTOCOL_MATRIX.md`, roadmap
 - **Observation:**
@@ -147,9 +153,11 @@ ESPHome `config` and `compile` commands were not rerun during this collection re
   - The protocol matrix says the ITv1/FreeTec overlap "requires review", while the roadmap marks it resolved and tests cover the precedence.
 - **Impact:** Contributors can select obsolete follow-up work or make changes in incomplete ownership areas.
 - **Recommended acceptance criterion:** Keep module ownership and protocol status generated or checked automatically from the registry and protocol modules.
+- **Resolution:** Active WH31/WH25 modules are listed in architecture ownership, protocol 205 is no longer called experimental, and the matrix marks ITv1/FreeTec precedence as resolved.
 
 ### PR-012 — Documentation repeats volatile status and exceeds the needed user/developer entry points
 
+- **Status:** Partially resolved
 - **Severity:** Low
 - **Affected:** README and all active/current docs
 - **Observation:** Active documentation totals more than 2,200 lines before archived review records. Release state, test counts, protocol lists, migration boundaries, and hardware limitations are repeated in README, ROADMAP, DEVELOPMENT, ARCHITECTURE, specialized guides, and changelog/reviews.
@@ -161,9 +169,11 @@ ESPHome `config` and `compile` commands were not rerun during this collection re
   - retain protocol-specific details only in `docs/PROTOCOLS.md`;
   - retain detailed hardware guidance only in `docs/ESPHOME.md`;
   - retain historical evidence in the archive without linking it as current truth.
+- **Resolution:** Completed/future status was separated by replacing `ROADMAP.md` with a future-only backlog. Current implementation details, development status, and hardware guidance still require a later dedicated shortening pass.
 
 ### PR-013 — The roadmap mixes completed status with future planning
 
+- **Status:** Resolved
 - **Severity:** Low
 - **Affected:** `docs/ROADMAP.md`, `docs/DEVELOPMENT.md`, `docs/ARCHITECTURE.md`, README
 - **Observation:** The roadmap contains current position, completed milestones, resolved items under "explicitly deferred work", future features, validation status, and quality/process rules. Completed state is repeated across the other current documents.
@@ -179,6 +189,7 @@ ESPHome `config` and `compile` commands were not rerun during this collection re
   - implementation boundaries belong in `docs/ARCHITECTURE.md`;
   - short-term implementation tasks belong in issues, not the long-term backlog.
 - **Recommended acceptance criterion:** A contributor can read the renamed backlog once and identify all open non-short-term work without encountering completed or resolved items. Duplicated current-status text no longer appears in README, architecture, development, and backlog documents.
+- **Resolution:** `docs/ROADMAP.md` was replaced by `docs/BACKLOG.md`, containing only open long-term items with goals and acceptance criteria. Active documentation and contributor references now point to the backlog.
 
 ## Additional review notes
 

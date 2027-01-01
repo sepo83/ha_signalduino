@@ -28,7 +28,7 @@ The message format is derived from RFFHEM fields: `sync`/timed pulse-pair defini
 | `0.5` | weather (v6) | 433.92 MHz | MS | — | — | — | Upstream registry definition; no local decoder/capture. FHEM client `CUL_TCM97001`. |
 | `1` | Conrad RSL v1 | Unspecified | MS | — | — | — | Upstream registry definition; no local decoder/capture. FHEM client `SD_RSL`. |
 | `2` | Arduino | Unspecified | MS | — | — | — | Upstream registry definition; no local decoder/capture. Ralf9 advanced source also contains this key. Upstream development flag `m`. FHEM client `SD_AS`. |
-| `3` | chip xx2260 / xx2262 | 433.92 MHz | MS | Yes | test_itv1 / receiver | Default | Local ITv1 implementation; overlap with FreeTec 32.1 requires review. FHEM client `IT`. |
+| `3` | chip xx2260 / xx2262 | 433.92 MHz | MS | Yes | test_itv1 / receiver | Default | Local ITv1 implementation; fixed-clock FreeTec precedence is resolved and regression-tested. FHEM client `IT`. |
 | `3.1 (ID 3)` | itv1_sync40 | 433.92 MHz | MS | — | — | — | RFFHEM definition emits protocol ID 3; not registered locally. Ralf9 advanced source also contains this key. FHEM client `IT`. |
 | `4` | arctech2 | Unspecified | MS | — | — | — | Upstream registry definition; no local decoder/capture. Ralf9 advanced source also contains this key. FHEM client `IT`. |
 | `5` | Unitec | Unspecified | MU | — | — | — | Upstream registry definition; no local decoder/capture. Ralf9 advanced source also contains this key. Upstream development flag `y`. |

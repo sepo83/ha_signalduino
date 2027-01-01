@@ -191,7 +191,7 @@ Current limitations:
 - ESPHome transmit hardware is exposed, but Home Assistant has no protocol encoder or transmit command path;
 - the C++ formatter is protocol-neutral and not a complete state-for-state port of SIGNALduino firmware internals.
 
-See the [roadmap](docs/ROADMAP.md) for planned work and current boundaries.
+See the [backlog](docs/BACKLOG.md) for open long-term work and [development status](docs/DEVELOPMENT.md#current-validation-status) for the current baseline.
 
 ## Troubleshooting
 
@@ -220,7 +220,7 @@ Unknown senders need an active learning window and explicit approval. Also verif
 - [Multiple gateways](docs/MULTI_GATEWAY.md)
 - [Testing](docs/TESTING.md)
 - [Development guide](docs/DEVELOPMENT.md)
-- [Roadmap](docs/ROADMAP.md)
+- [Long-term backlog](docs/BACKLOG.md)
 
 ## Support
 

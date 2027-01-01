@@ -67,12 +67,12 @@ Each example configures:
 - API, Wi-Fi, OTA, logger, and diagnostic sensors;
 - SPI;
 - CC1101 frequency and modulation;
-- receive and transmit paths;
-- the local `signalduino_ms` formatter component;
+- receive paths for both examples; transmission only in the 433.92 MHz example;
+- the local `signalduino_ms` formatter component only in the 433.92 MHz example;
 - the native Home Assistant event;
-- experimental `radio_frequency` entities.
+- experimental ESPHome `radio_frequency` entities in the 433.92 MHz example.
 
-The radio starts in receive mode on boot. Transmission switches the CC1101 to TX and returns it to RX when transmission completes.
+The 433.92 MHz radio starts in receive mode on boot. Its transmitter switches the CC1101 to TX and returns it to RX when transmission completes. The 868.35 MHz example is a dedicated packet-mode receiver and has no Home Assistant runtime TX path.
 
 The substitutions define:
 

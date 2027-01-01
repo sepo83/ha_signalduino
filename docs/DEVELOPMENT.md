@@ -5,7 +5,7 @@ This is the primary developer entry point for contributors and AI coding agents.
 ## Read these first
 
 1. [ARCHITECTURE.md](ARCHITECTURE.md) — runtime boundaries and end-to-end data flow.
-2. [ROADMAP.md](ROADMAP.md) — completed status and remaining milestones.
+2. [BACKLOG.md](BACKLOG.md) — open long-term work and prioritization candidates.
 3. [TESTING.md](TESTING.md) — required validation by change type.
 4. [FINAL_REVIEW.md](archive/FINAL_REVIEW.md) — archived release findings and final acceptance evidence.
 
@@ -19,10 +19,10 @@ Use the specialized documents when changing a specific area:
 
 ## Work rules
 
-- Continue active milestones in the order defined by the roadmap.
+- Track active short-term work in issues; use the backlog only for open long-term work.
 - Keep every intermediate change runnable, and validate persistence changes explicitly against the current schema.
 - Do not mark a milestone complete based only on code presence; verify its acceptance criteria and tests.
-- Update the specialized documentation and `ROADMAP.md` when status or scope changes.
+- Update specialized documentation when status or scope changes; update the backlog only for open long-term work.
 - Keep all new developer and user documentation in English.
 - Do not put protocol-specific decoding or payload branches in `event.py`.
 - Keep ESPHome protocol-neutral; protocol selection, payload decoding, approval, and entities belong to Home Assistant.
@@ -158,7 +158,7 @@ When behavior, architecture, protocol boundaries, or test commands change:
 2. add or update regression coverage;
 3. validate the affected and complete suites;
 4. update the specialized document;
-5. update `ROADMAP.md` if status or scope changed;
+5. update `BACKLOG.md` only if long-term scope changed;
 6. keep `README.md` user-focused rather than duplicating internal details.
 
 Review findings must be collected in a new review record; the archived [`FINAL_REVIEW.md`](archive/FINAL_REVIEW.md) is historical evidence and must not be overwritten for unrelated future work.
@@ -189,7 +189,7 @@ For a delta review, verify:
 1. whether behavior changed intentionally;
 2. regression, security, privacy, migration, concurrency, and lifecycle impact;
 3. positive and negative tests for each behavior change;
-4. documentation and roadmap updates for scope or boundary changes;
+4. documentation and backlog updates for long-term scope or boundary changes;
 5. unrelated or accidental edits;
 6. the narrow test suite and the complete Python suite.
 

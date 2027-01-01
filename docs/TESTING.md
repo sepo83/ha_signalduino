@@ -243,7 +243,7 @@ Treat `hass` diagnostics as potentially logged or exported. A new dynamic map ke
 
 ## Pre-commit checklist
 
-1. Read `docs/DEVELOPMENT.md`, `docs/ARCHITECTURE.md`, and `docs/ROADMAP.md` for the active scope and constraints.
+1. Read `docs/DEVELOPMENT.md`, `docs/ARCHITECTURE.md`, and `docs/BACKLOG.md` for the active scope and constraints.
 2. Keep the implementation and protocol ownership boundaries intact.
 3. Add a regression test before or with the fix.
 4. Run the narrow affected test module.
@@ -252,7 +252,7 @@ Treat `hass` diagnostics as potentially logged or exported. A new dynamic map ke
 7. Build firmware for C++ changes when the toolchain is available.
 8. Run `git diff --check`.
 9. Confirm no secrets or generated build files are present in the diff.
-10. Update the affected technical documentation and roadmap when behavior or milestone status changed.
+10. Update affected technical documentation and the backlog when long-term scope changes.
 
 ## Known validation limits
 

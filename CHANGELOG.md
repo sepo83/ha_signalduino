@@ -164,4 +164,4 @@ Existing Weather 0.1 approvals using the former `P0.1#<bits>` address are not mi
 
 Version 0.2.0 intentionally supports the refactored fresh-install schema. Pre-refactor config-entry versions, incomplete options, legacy weather keys, and unscoped sender identifiers are not migrated. Existing unsupported installations must recreate the config entry and relearn/approve senders.
 
-See [docs/archive/FINAL_REVIEW.md](docs/archive/FINAL_REVIEW.md) for the completed review record and [docs/ROADMAP.md](docs/ROADMAP.md) for separately scheduled future work.
+See [docs/archive/FINAL_REVIEW.md](docs/archive/FINAL_REVIEW.md) for the completed review record and [docs/BACKLOG.md](docs/BACKLOG.md) for open long-term work.

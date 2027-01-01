@@ -1,6 +1,6 @@
 # Final Review
 
-> **Archived release-review record.** This document records completed reviews and is not a source for current roadmap status. Current implementation boundaries live in `ARCHITECTURE.md`, `DEVELOPMENT.md`, and `ROADMAP.md`.
+> **Archived release-review record.** This document records completed reviews and is not a source for current status. Current implementation boundaries live in `ARCHITECTURE.md` and `DEVELOPMENT.md`; open long-term work lives in `BACKLOG.md`.
 
 ## Reviewed revisions
 
