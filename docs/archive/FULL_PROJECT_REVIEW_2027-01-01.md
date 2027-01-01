@@ -1,5 +1,7 @@
 # Full Project Review
 
+> **Archived review record.** Collection and remediation are complete. Open follow-up work is tracked in [BACKLOG.md](../BACKLOG.md).
+
 ## Review scope
 
 - **Collection date:** 2027-01-01
