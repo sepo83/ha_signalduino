@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 import unittest
 
+from ha_signalduino.const import RF_DIAGNOSTIC_STATUSES
+
 
 ROOT = Path(__file__).parents[1]
 ENTITY_KEYS = {
@@ -117,6 +119,11 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(manifest["domain"], "ha_signalduino")
         self.assertEqual(ROOT.name, "ha_signalduino")
         self.assertIn('ESPHOME_MS_EVENT = "esphome.signalduino_ms"', const_source)
+
+    def test_rf_status_states_match_runtime_contract(self) -> None:
+        states = self.strings["entity"]["sensor"]["rf_status"]["state"]
+
+        self.assertEqual(tuple(states), RF_DIAGNOSTIC_STATUSES)
 
     def test_custom_integration_and_hacs_metadata(self) -> None:
         manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))

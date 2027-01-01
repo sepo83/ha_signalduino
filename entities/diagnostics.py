@@ -7,7 +7,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import PERCENTAGE, EntityCategory
 from homeassistant.core import HomeAssistant, callback
 
-from ..const import CONF_SOURCE_ID
+from ..const import CONF_SOURCE_ID, RF_DIAGNOSTIC_STATUSES
 from .device_info import gateway_device_info
 
 
@@ -30,15 +30,7 @@ class RfDiagnosticsSensor(SensorEntity):
             self._attr_icon = "mdi:signal"
         else:
             self._attr_device_class = SensorDeviceClass.ENUM
-            self._attr_options = [
-                "idle",
-                "ok",
-                "malformed",
-                "decode_failed",
-                "protocol_disabled",
-                "candidate",
-                "contract_incompatible",
-            ]
+            self._attr_options = list(RF_DIAGNOSTIC_STATUSES)
             self._attr_icon = "mdi:radio-tower"
 
     @property

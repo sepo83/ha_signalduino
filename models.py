@@ -203,7 +203,7 @@ class SignalDuinoRuntimeData:
 class ReceptionDiagnostics:
     """Typed diagnostics for one RF reception result."""
 
-    quality: int = 0
+    quality: int | None = 0
     status: str = "idle"
     last_error: str | None = None
     pulse_count: int = 0

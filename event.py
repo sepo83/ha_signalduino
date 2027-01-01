@@ -31,7 +31,7 @@ from .receiver import (
     receive_signalduino_event,
 )
 from .notifications import notify_candidate
-from .diagnostics import ms_diagnostics
+from .diagnostics import reception_diagnostics_dict
 from .learning import learning_is_active, process_decoded_frame
 from .protocols import format_frame_address
 from .device_options import approved_device_frame
@@ -119,7 +119,7 @@ async def async_setup_entry(
             _LOGGER.debug(
                 "Ignoring malformed HA SignalDuino event payload (%s)", err.code
             )
-            diagnostics = ms_diagnostics(message)
+            diagnostics = reception_diagnostics_dict(message)
             diagnostics["last_error"] = err.code
             _record_rf_diagnostics(hass, entry, **diagnostics)
             return
@@ -166,7 +166,7 @@ async def async_setup_entry(
                 "HA SignalDuino %s frame not decoded",
                 reception.message.message_type.value,
             )
-            diagnostics = ms_diagnostics(message)
+            diagnostics = reception_diagnostics_dict(message)
             diagnostics["status"] = "decode_failed"
             diagnostics["last_error"] = "unsupported_frame"
             _record_rf_diagnostics(hass, entry, **diagnostics)
@@ -184,7 +184,7 @@ async def async_setup_entry(
                     hass,
                     entry,
                     **{
-                        **ms_diagnostics(message),
+                        **reception_diagnostics_dict(message),
                         "status": "protocol_disabled",
                         "last_error": f"protocol_{protocol_id}",
                         "last_protocol": protocol_id,
@@ -225,7 +225,7 @@ async def async_setup_entry(
                     hass,
                     entry,
                     **{
-                        **ms_diagnostics(message),
+                        **reception_diagnostics_dict(message),
                         "status": "candidate",
                         "last_protocol": protocol_id,
                         "last_address": _display_address(frame),
@@ -237,7 +237,7 @@ async def async_setup_entry(
                 hass,
                 entry,
                 **{
-                    **ms_diagnostics(message),
+                    **reception_diagnostics_dict(message),
                     "status": "ok",
                     "last_error": None,
                     "last_protocol": protocol_id,
@@ -259,7 +259,7 @@ async def async_setup_entry(
                     hass,
                     entry,
                     **{
-                        **ms_diagnostics(message),
+                        **reception_diagnostics_dict(message),
                         "status": "payload_decode_failed",
                         "last_error": "payload_decode_failed",
                         "last_protocol": protocol_id,

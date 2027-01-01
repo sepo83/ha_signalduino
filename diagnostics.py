@@ -5,27 +5,29 @@ from __future__ import annotations
 from typing import Any
 
 from .models import ReceptionDiagnostics
-from .message import parse_ms_message
+from .message import parse_signalduino_message
 
 
-def ms_diagnostics(message: Any) -> dict[str, int | bool | str | None]:
-    """Extract quality indicators from a SIGNALduino `MS` message."""
+def reception_diagnostics_dict(message: Any) -> dict[str, int | bool | str | None]:
+    """Extract format-aware diagnostics from a SIGNALduino message."""
     return reception_diagnostics(message).as_dict()
 
 
 def reception_diagnostics(message: Any) -> ReceptionDiagnostics:
-    """Build typed basic quality indicators from an MS message."""
-    if not isinstance(message, str) or not message.startswith("MS;"):
+    """Build typed diagnostics for an MS pulse capture or MN FIFO packet."""
+    parsed = parse_signalduino_message(message)
+    if parsed is None:
         return ReceptionDiagnostics(
             status="malformed",
             last_error="invalid_message",
         )
 
-    parsed = parse_ms_message(message)
-    if parsed is None:
+    if parsed.message_type.value == "MN":
         return ReceptionDiagnostics(
-            status="malformed",
-            last_error="invalid_message",
+            quality=None,
+            status="ok",
+            last_error=None,
+            quality_basis="fifo_packet",
         )
 
     sync_found = parsed.sync_pattern is not None and parsed.sync_pattern >= 0
@@ -55,10 +57,12 @@ def reception_diagnostics(message: Any) -> ReceptionDiagnostics:
 
 _DIAGNOSTIC_REDACTIONS = {
     "address",
+    "last_address",
     "command",
     "raw_bits",
     "source_id",
     "name",
+    "sensor_id",
 }
 
 

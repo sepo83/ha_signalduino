@@ -21,6 +21,16 @@ CONF_GATEWAY_CAN_RECEIVE = "gateway_can_receive"
 CONF_GATEWAY_CAN_TRANSMIT = "gateway_can_transmit"
 DEFAULT_GATEWAY_FREQUENCY_HZ = 433_920_000
 SUPPORTED_GATEWAY_FREQUENCIES_HZ = (433_920_000, 868_350_000)
+RF_DIAGNOSTIC_STATUSES = (
+    "idle",
+    "ok",
+    "malformed",
+    "decode_failed",
+    "protocol_disabled",
+    "candidate",
+    "payload_decode_failed",
+    "contract_incompatible",
+)
 SIGNALDUINO_CONTRACT_VERSION = 1
 MIN_SUPPORTED_CONTRACT_VERSION = 1
 MAX_SUPPORTED_CONTRACT_VERSION = 1

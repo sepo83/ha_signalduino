@@ -70,6 +70,7 @@
           "decode_failed": "Telegramm nicht dekodiert",
           "protocol_disabled": "Protokoll deaktiviert",
           "candidate": "Kandidat erkannt",
+          "payload_decode_failed": "Nutzdaten konnten nicht dekodiert werden",
           "contract_incompatible": "Inkompatibler Firmware-Vertrag"
         }
       }

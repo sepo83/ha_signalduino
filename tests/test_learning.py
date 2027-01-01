@@ -13,7 +13,11 @@ from ha_signalduino.device_options import (
     removable_device_key,
     remove_approved_device,
 )
-from ha_signalduino.diagnostics import config_entry_diagnostics, ms_diagnostics, reception_diagnostics
+from ha_signalduino.diagnostics import (
+    config_entry_diagnostics,
+    reception_diagnostics,
+    reception_diagnostics_dict,
+)
 from ha_signalduino.learning import (
     expire_learning,
     process_decoded_frame,
@@ -211,7 +215,7 @@ class LearningMetadataTests(unittest.TestCase):
         )
 
     def test_rf_diagnostics_expose_frame_quality_and_errors(self) -> None:
-        malformed = ms_diagnostics("not an ms frame")
+        malformed = reception_diagnostics_dict("not an ms frame")
         self.assertEqual(malformed["status"], "malformed")
         self.assertEqual(malformed["quality"], 0)
 
@@ -219,19 +223,31 @@ class LearningMetadataTests(unittest.TestCase):
             "MS;P0=425;P1=-9585;P2=-2023;P3=-4578;"
             f"D={'01' * 24};CP=0;SP=1;"
         )
-        decoded = ms_diagnostics(message)
+        decoded = reception_diagnostics_dict(message)
         self.assertTrue(decoded["sync_found"])
         self.assertEqual(decoded["pulse_count"], 48)
         self.assertEqual(decoded["quality"], 100)
         self.assertEqual(decoded["quality_basis"], "frame_structure")
 
-        no_sync = ms_diagnostics(message.replace("SP=1", "SP=-1") + "O;")
+        no_sync = reception_diagnostics_dict(
+            message.replace("SP=1", "SP=-1") + "O;"
+        )
         self.assertFalse(no_sync["sync_found"])
         self.assertEqual(no_sync["status"], "decode_failed")
         self.assertTrue(no_sync["overflow"])
 
         typed = reception_diagnostics(message)
         self.assertEqual(typed.as_dict(), decoded)
+
+    def test_mn_diagnostics_are_not_reported_as_malformed_ms_data(self) -> None:
+        diagnostics = reception_diagnostics_dict(
+            "MN;D=245067E287410000000100020000008C14;"
+        )
+
+        self.assertEqual(diagnostics["status"], "ok")
+        self.assertIsNone(diagnostics["last_error"])
+        self.assertIsNone(diagnostics["quality"])
+        self.assertEqual(diagnostics["quality_basis"], "fifo_packet")
 
     def test_gateway_cannot_be_removed_but_scoped_sender_can(self) -> None:
         device_key = "weather0.1_P0.1#Mebus:9B"
@@ -535,7 +551,12 @@ class LearningMetadataTests(unittest.TestCase):
                     candidate_key: {"encoding": "doorbell41"}
                 },
             },
-            {"status": "ok", "last_protocol": "3", "quality": 100},
+            {
+                "status": "ok",
+                "last_protocol": "3",
+                "last_address": "private-address",
+                "quality": 100,
+            },
         )
 
         self.assertEqual(
@@ -549,6 +570,10 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertEqual(device["address"], "**REDACTED**")
         self.assertEqual(device["protocol_id"], "3")
         self.assertEqual(diagnostics["runtime"]["rf_diagnostics"]["quality"], 100)
+        self.assertEqual(
+            diagnostics["runtime"]["rf_diagnostics"]["last_address"],
+            "**REDACTED**",
+        )
 
     def test_identical_sender_address_is_scoped_per_gateway(self) -> None:
         device_key = "ev1527_" + "1010" * 5
