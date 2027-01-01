@@ -6,6 +6,7 @@ from homeassistant.helpers import device_registry as dr
 from .const import (
     CONF_APPROVED_DEVICES,
     CONF_GATEWAY_CAN_RECEIVE,
+    CONF_GATEWAY_FREQUENCY_HZ,
     CONF_SOURCE_ID,
     CONFIG_ENTRY_VERSION,
     DOMAIN,
@@ -49,9 +50,13 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Migrate supported 0.3/0.4 entries or reject unsupported legacy schemas."""
     if entry.version in (2, 3) and gateway_data_matches_current_schema(dict(entry.data)):
         options = (
-            migrate_options_from_v2(dict(entry.options))
+            migrate_options_from_v2(
+                dict(entry.options), entry.data.get(CONF_GATEWAY_FREQUENCY_HZ)
+            )
             if entry.version == 2
-            else migrate_options_from_v3(dict(entry.options))
+            else migrate_options_from_v3(
+                dict(entry.options), entry.data.get(CONF_GATEWAY_FREQUENCY_HZ)
+            )
         )
         if options is None:
             return False

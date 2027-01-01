@@ -103,6 +103,7 @@ class OptionsSchemaTests(unittest.TestCase):
             {key: value for key, value in valid.items() if key != CONF_SOURCE_ID},
             {**valid, CONF_SOURCE_ID: ""},
             {**valid, CONF_GATEWAY_FREQUENCY_HZ: True},
+            {**valid, CONF_GATEWAY_FREQUENCY_HZ: 868_300_000},
             {**valid, CONF_GATEWAY_CAN_RECEIVE: 1},
         ):
             with self.subTest(data=data):
@@ -124,7 +125,9 @@ class OptionsSchemaTests(unittest.TestCase):
             CONF_PROTOCOL_WHITELIST: ["3", "204"],
         }
 
-        migrated_default = migrate_options_from_v2(default_options)
+        migrated_default = migrate_options_from_v2(
+            default_options, 433_920_000
+        )
         migrated_custom = migrate_options_from_v2(custom_options)
 
         self.assertIsNotNone(migrated_default)
@@ -132,7 +135,7 @@ class OptionsSchemaTests(unittest.TestCase):
         self.assertEqual(migrated_default[CONF_OPTIONS_SCHEMA_VERSION], OPTIONS_SCHEMA_VERSION)
         self.assertEqual(
             migrated_default[CONF_PROTOCOL_WHITELIST],
-            ["0.1", "3", "32.1", "41", "125", "204", "205"],
+            ["0.1", "3", "32.1", "41"],
         )
         self.assertIsNotNone(migrated_custom)
         assert migrated_custom is not None
@@ -141,6 +144,16 @@ class OptionsSchemaTests(unittest.TestCase):
             ["3", "204"],
         )
         self.assertTrue(options_match_current_schema(migrated_custom))
+
+        migrated_868 = migrate_options_from_v2(
+            default_options, 868_350_000
+        )
+        self.assertIsNotNone(migrated_868)
+        assert migrated_868 is not None
+        self.assertEqual(
+            migrated_868[CONF_PROTOCOL_WHITELIST],
+            ["125", "204", "205"],
+        )
 
     def test_rejects_incomplete_v2_options_during_migration(self) -> None:
         self.assertIsNone(
@@ -168,14 +181,16 @@ class OptionsSchemaTests(unittest.TestCase):
             CONF_PROTOCOL_WHITELIST: ["125", "204"],
         }
 
-        migrated_default = migrate_options_from_v3(default_options)
+        migrated_default = migrate_options_from_v3(
+            default_options, 868_350_000
+        )
         migrated_custom = migrate_options_from_v3(custom_options)
 
         self.assertIsNotNone(migrated_default)
         assert migrated_default is not None
         self.assertEqual(
             migrated_default[CONF_PROTOCOL_WHITELIST],
-            ["0.1", "3", "32.1", "41", "125", "204", "205"],
+            ["125", "204", "205"],
         )
         self.assertIsNotNone(migrated_custom)
         assert migrated_custom is not None

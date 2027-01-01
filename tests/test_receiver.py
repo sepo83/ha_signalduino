@@ -300,6 +300,27 @@ class ReceiverTests(unittest.TestCase):
         self.assertEqual(result.message.gateway_frequency_hz, 433_920_000)
         self.assertTrue(result.frames)
 
+    def test_missing_legacy_frequency_uses_configured_gateway_frequency(self) -> None:
+        message = (
+            "MS;P0=300;P1=-9300;P2=900;P3=-300;"
+            "D=01" + "23" * 24 + ";CP=0;SP=1;"
+        )
+        result = receive_signalduino_event(
+            {
+                "source_id": "gateway",
+                "message_type": "MS",
+                "message": message,
+            },
+            "gateway",
+            expected_frequency_hz=868_350_000,
+        )
+
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertFalse(result.frequency_mismatch)
+        self.assertEqual(result.message.gateway_frequency_hz, 868_350_000)
+        self.assertFalse(result.frames)
+
     def test_receives_protocol_204_mn_packet(self) -> None:
         message = "MN;D=245067E287410000000100020000008C14;R=71;"
         result = receive_signalduino_event(

@@ -50,7 +50,14 @@ def decode_registered_message(message: SignalDuinoMessage) -> tuple[DecodedFrame
         if frames:
             return tuple(frames)
 
-    if message.message_type is not MessageType.MS:
+    if (
+        message.message_type is not MessageType.MS
+        or (
+            message.gateway_frequency_hz is not None
+            and message.gateway_frequency_hz
+            not in PROTOCOL_REGISTRY["0"].known_freqs_hz
+        )
+    ):
         return ()
 
     # Protocol 0 intentionally remains an opt-in compatibility fallback. It is
@@ -133,7 +140,10 @@ def receive_signalduino_event(
         and message.gateway_frequency_hz is not None
         and message.gateway_frequency_hz != expected_frequency_hz
     )
-    if frequency_mismatch:
+    if (
+        expected_frequency_hz is not None
+        and message.gateway_frequency_hz != expected_frequency_hz
+    ):
         message = replace(message, gateway_frequency_hz=expected_frequency_hz)
 
     if recent_receptions is not None and reception_is_duplicate(

@@ -15,6 +15,7 @@ from .const import (
     CONF_PROTOCOL_WHITELIST,
     CONF_SOURCE_ID,
     OPTIONS_SCHEMA_VERSION,
+    SUPPORTED_GATEWAY_FREQUENCIES_HZ,
 )
 
 _REQUIRED_DEVICE_FIELDS = {
@@ -45,7 +46,7 @@ def gateway_data_matches_current_schema(data: dict[str, Any]) -> bool:
         isinstance(source_id, str)
         and bool(source_id.strip())
         and type(frequency_hz) is int
-        and frequency_hz > 0
+        and frequency_hz in SUPPORTED_GATEWAY_FREQUENCIES_HZ
         and type(data.get(CONF_GATEWAY_CAN_RECEIVE)) is bool
         and type(data.get(CONF_GATEWAY_CAN_TRANSMIT)) is bool
     )
@@ -80,7 +81,9 @@ def options_match_current_schema(options: dict[str, Any]) -> bool:
     return options_match_schema(options, OPTIONS_SCHEMA_VERSION)
 
 
-def migrate_options_from_v2(options: dict[str, Any]) -> dict[str, Any] | None:
+def migrate_options_from_v2(
+    options: dict[str, Any], frequency_hz: int | None = None
+) -> dict[str, Any] | None:
     """Upgrade complete v0.3 options while preserving custom whitelists."""
     if not options_match_schema(options, _OPTIONS_SCHEMA_VERSION_2):
         return None
@@ -88,16 +91,18 @@ def migrate_options_from_v2(options: dict[str, Any]) -> dict[str, Any] | None:
     migrated = dict(options)
     whitelist = list(migrated[CONF_PROTOCOL_WHITELIST])
     if set(whitelist) == _V030_DEFAULT_PROTOCOL_IDS:
-        from .protocols import DEFAULT_PROTOCOL_IDS
+        from .protocols import default_protocol_ids_for_frequency
 
-        whitelist = list(DEFAULT_PROTOCOL_IDS)
+        whitelist = list(default_protocol_ids_for_frequency(frequency_hz))
 
     migrated[CONF_OPTIONS_SCHEMA_VERSION] = OPTIONS_SCHEMA_VERSION
     migrated[CONF_PROTOCOL_WHITELIST] = whitelist
     return migrated
 
 
-def migrate_options_from_v3(options: dict[str, Any]) -> dict[str, Any] | None:
+def migrate_options_from_v3(
+    options: dict[str, Any], frequency_hz: int | None = None
+) -> dict[str, Any] | None:
     """Upgrade complete v0.4 options while preserving custom whitelists."""
     if not options_match_schema(options, _OPTIONS_SCHEMA_VERSION_3):
         return None
@@ -105,9 +110,9 @@ def migrate_options_from_v3(options: dict[str, Any]) -> dict[str, Any] | None:
     migrated = dict(options)
     whitelist = list(migrated[CONF_PROTOCOL_WHITELIST])
     if set(whitelist) == _V040_DEFAULT_PROTOCOL_IDS:
-        from .protocols import DEFAULT_PROTOCOL_IDS
+        from .protocols import default_protocol_ids_for_frequency
 
-        whitelist = list(DEFAULT_PROTOCOL_IDS)
+        whitelist = list(default_protocol_ids_for_frequency(frequency_hz))
 
     migrated[CONF_OPTIONS_SCHEMA_VERSION] = OPTIONS_SCHEMA_VERSION
     migrated[CONF_PROTOCOL_WHITELIST] = whitelist
