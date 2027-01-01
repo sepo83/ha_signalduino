@@ -10,23 +10,34 @@ from .protocol_hooks import (
     freetec32_1_device_identity,
     itv1_device_identity,
 )
-from .protocol_model import ProtocolSpec
-from .weather0_1 import decode_weather0_1_payload, weather0_1_device_identity
-from .weather0_4 import decode_weather0_4_payload, weather0_4_device_identity
+from .protocol_model import PayloadEntitySpec, ProtocolSpec
+from .weather0_1 import (
+    decode_weather0_1_payload,
+    weather0_1_device_identity,
+    weather0_1_payload_metadata,
+)
+from .weather0_4 import (
+    decode_weather0_4_payload,
+    weather0_4_device_identity,
+    weather0_4_payload_metadata,
+)
 from .weather_wh31 import (
     decode_protocol_125_capture,
     decode_weather_wh31_payload,
     weather_wh31_device_identity,
+    weather_wh31_payload_metadata,
 )
 from .weather_wh25 import (
     decode_protocol_205_capture,
     decode_weather_wh25_payload,
     weather_wh25_device_identity,
+    weather_wh25_payload_metadata,
 )
 from .weather_wh65 import (
     decode_protocol_204_capture,
     decode_weather_wh65_payload,
     weather_wh65_device_identity,
+    weather_wh65_payload_metadata,
 )
 
 PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
@@ -57,6 +68,12 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         recommended_roles=("weather",),
         decoder_priority=200,
         payload_decoder=decode_weather0_1_payload,
+        payload_entities=(
+            PayloadEntitySpec("temperature", "temperature"),
+            PayloadEntitySpec("humidity", "humidity", optional=True),
+            PayloadEntitySpec("battery", "battery_ok"),
+        ),
+        payload_metadata=weather0_1_payload_metadata,
         device_identity=weather0_1_device_identity,
     ),
     "0.4": ProtocolSpec(
@@ -75,6 +92,11 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         recommended_roles=("weather",),
         decoder_priority=190,
         payload_decoder=decode_weather0_4_payload,
+        payload_entities=(
+            PayloadEntitySpec("temperature", "temperature"),
+            PayloadEntitySpec("battery", "battery_ok"),
+        ),
+        payload_metadata=weather0_4_payload_metadata,
         device_identity=weather0_4_device_identity,
     ),
     "3": ProtocolSpec(
@@ -147,6 +169,12 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         decoder_priority=50,
         capture_decoder=decode_protocol_125_capture,
         payload_decoder=decode_weather_wh31_payload,
+        payload_entities=(
+            PayloadEntitySpec("temperature", "temperature"),
+            PayloadEntitySpec("humidity", "humidity"),
+            PayloadEntitySpec("battery", "battery_ok"),
+        ),
+        payload_metadata=weather_wh31_payload_metadata,
         device_identity=weather_wh31_device_identity,
     ),
     "204": ProtocolSpec(
@@ -163,6 +191,18 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         decoder_priority=40,
         capture_decoder=decode_protocol_204_capture,
         payload_decoder=decode_weather_wh65_payload,
+        payload_entities=(
+            PayloadEntitySpec("temperature", "temperature"),
+            PayloadEntitySpec("humidity", "humidity"),
+            PayloadEntitySpec("battery", "battery_ok"),
+            PayloadEntitySpec("wind_direction", "wind_direction"),
+            PayloadEntitySpec("wind_speed", "wind_speed"),
+            PayloadEntitySpec("gust_speed", "gust_speed"),
+            PayloadEntitySpec("rainfall", "rainfall"),
+            PayloadEntitySpec("uv_index", "uv_index"),
+            PayloadEntitySpec("illuminance", "illuminance"),
+        ),
+        payload_metadata=weather_wh65_payload_metadata,
         device_identity=weather_wh65_device_identity,
     ),
     "205": ProtocolSpec(
@@ -179,6 +219,13 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         decoder_priority=45,
         capture_decoder=decode_protocol_205_capture,
         payload_decoder=decode_weather_wh25_payload,
+        payload_entities=(
+            PayloadEntitySpec("temperature", "temperature"),
+            PayloadEntitySpec("humidity", "humidity"),
+            PayloadEntitySpec("pressure", "pressure"),
+            PayloadEntitySpec("battery", "battery_ok"),
+        ),
+        payload_metadata=weather_wh25_payload_metadata,
         device_identity=weather_wh25_device_identity,
     ),
 }

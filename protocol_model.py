@@ -11,6 +11,23 @@ ProtocolHook = Callable[..., Any]
 
 
 @dataclass(frozen=True, slots=True)
+class PayloadEntitySpec:
+    """One Home Assistant entity produced from a protocol payload."""
+
+    kind: str
+    value_field: str
+    optional: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class PayloadMetadata:
+    """Protocol-specific entity attributes and device-model suffix."""
+
+    attributes: Mapping[str, int | bool | str] = field(default_factory=dict)
+    model_suffix: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class ProtocolSpec:
     """One protocol definition with optional non-declarative hooks."""
 
@@ -52,5 +69,7 @@ class ProtocolSpec:
     capture_decoder: ProtocolHook | None = None
     post_demodulation: ProtocolHook | None = None
     payload_decoder: ProtocolHook | None = None
+    payload_entities: tuple[PayloadEntitySpec, ...] = ()
+    payload_metadata: ProtocolHook | None = None
     device_identity: ProtocolHook | None = None
     metadata: Mapping[str, Any] = field(default_factory=dict)

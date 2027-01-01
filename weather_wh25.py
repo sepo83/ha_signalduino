@@ -7,6 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .models import DecodedFrame, MessageType, SignalDuinoMessage
+from .protocol_model import PayloadMetadata
 
 
 @dataclass(frozen=True)
@@ -72,6 +73,13 @@ def decode_weather_wh25_payload(bits: str) -> WeatherWh25Reading | None:
         pressure=pressure if 800 <= pressure <= 1200 else None,
         battery_ok=bit_string[12] == "1",
         bitsum_validated=len(payload) == 8,
+    )
+
+
+def weather_wh25_payload_metadata(reading: WeatherWh25Reading) -> PayloadMetadata:
+    """Return protocol-205 entity metadata."""
+    return PayloadMetadata(
+        {"model": "WH25A" if reading.bitsum_validated else "WH25/WH32B"}
     )
 
 

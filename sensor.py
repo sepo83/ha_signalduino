@@ -11,6 +11,9 @@ from .const import CONF_APPROVED_DEVICES
 from .entities.diagnostics import RfDiagnosticsSensor
 from .entities.learning import LearningTimeRemainingSensor
 from .entities.weather import Weather0_1Sensor
+from .protocols import protocol_spec_for_id
+from .device_options import approved_device_frame
+from .receiver import decode_frame_payload
 
 
 async def async_setup_entry(
@@ -25,40 +28,19 @@ async def async_setup_entry(
         RfDiagnosticsSensor(hass, entry, "status"),
     ]
     for device_key, device in entry.options.get(CONF_APPROVED_DEVICES, {}).items():
-        encoding = device.get("encoding")
-        if encoding not in {
-            "weather0.1",
-            "weather0.4",
-            "weather125",
-            "weather204",
-            "weather205",
-        }:
+        spec = protocol_spec_for_id(str(device.get("protocol_id", "")))
+        if spec is None or spec.payload_decoder is None:
             continue
-        if encoding == "weather204":
-            kinds = [
-                "temperature",
-                "humidity",
-                "battery",
-                "wind_direction",
-                "wind_speed",
-                "gust_speed",
-                "rainfall",
-                "uv_index",
-                "illuminance",
-            ]
-        elif encoding == "weather125":
-            kinds = ["temperature", "humidity", "battery"]
-        elif encoding == "weather205":
-            kinds = ["temperature", "humidity", "pressure", "battery"]
-        else:
-            kinds = ["temperature", "battery"]
-        if encoding == "weather0.1":
-            from .device_options import approved_device_frame
-            from .receiver import decode_frame_payload
-
-            reading = decode_frame_payload(approved_device_frame(device))
-            if getattr(reading, "humidity", None) is not None:
-                kinds.insert(1, "humidity")
+        reading = decode_frame_payload(approved_device_frame(device))
+        kinds = [
+            entity.kind
+            for entity in spec.payload_entities
+            if not entity.optional
+            or (
+                reading is not None
+                and getattr(reading, entity.value_field, None) is not None
+            )
+        ]
         entities.extend(
             Weather0_1Sensor(entry, device_key, device, kind) for kind in kinds
         )

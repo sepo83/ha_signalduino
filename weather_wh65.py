@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from .fine_offset import crc8
 from .models import DecodedFrame, MessageType, SignalDuinoMessage
+from .protocol_model import PayloadMetadata
 
 _UVI_UPPER = (432, 851, 1210, 1570, 2017, 2450, 2761, 3100, 3512, 3918, 4277, 4650, 5029)
 
@@ -82,6 +83,11 @@ def decode_weather_wh65_payload(bits: str) -> WeatherWh65Reading | None:
         illuminance=None if light_raw == 0xFFFFFF else light_raw * 0.1,
         battery_ok=bool(payload[3] & 0x08),
     )
+
+
+def weather_wh65_payload_metadata(reading: WeatherWh65Reading) -> PayloadMetadata:
+    """Return protocol-204 entity metadata."""
+    return PayloadMetadata({"model": "WH65B"})
 
 
 def decode_protocol_204_capture(spec, message: SignalDuinoMessage) -> tuple[str, ...]:

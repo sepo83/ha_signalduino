@@ -296,7 +296,7 @@ Gateway service devices are not removed through this sender-device path.
 - The generic engine covers the implemented pulse-pair and sync framing subset, not every descriptive RFFHEM field.
 - Cross-gateway deduplication and automatic merging are intentionally absent.
 - Gateway TX capability is represented in configuration, but no integration runtime transmit command is implemented yet.
-- Payload/entity updates are registry-driven, while some entity setup remains explicit for currently supported sensor types.
+- Payload/entity updates and entity selection are registry-driven. Units and Home Assistant device classes remain owned by the generic sensor entity for each supported entity kind.
 - ESPHome and Python share serialized fixture expectations, but the same fixture file is not yet executed by a host-side C++ test runner.
 
 When extending the integration, prefer this order:

@@ -137,6 +137,9 @@ class LearningMetadataTests(unittest.TestCase):
         assert weather_125 is not None
         self.assertEqual(weather_125.development_status, "stable")
         self.assertTrue(weather_125.enabled_by_default)
+        for spec in PROTOCOL_REGISTRY.values():
+            if spec.payload_decoder is not None:
+                self.assertTrue(spec.payload_entities, spec.id)
 
         self.assertEqual(tuple(localized_protocols("en")), tuple(PROTOCOL_REGISTRY))
         self.assertEqual(localized_protocols("de")["41"], "Funkklingel (Elro / Kangtai / Unitec)")

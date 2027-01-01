@@ -228,6 +228,8 @@ def decode_example_payload(bits: str):
 
 Registering a payload decoder changes dispatch behavior: approved frames go through the payload path and do not create non-payload sender event entities.
 
+    Payload protocols also declare `payload_entities` in the registry. Each description maps an entity kind to a payload field and can mark it optional. A protocol-specific `payload_metadata` hook supplies model attributes and device-model suffixes without making the entity module import individual reading classes.
+
 ## Stable identity rules
 
 A sender's persisted identity is based on its encoding and address, then scoped by gateway:

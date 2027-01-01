@@ -117,11 +117,14 @@ ESPHome `config` and `compile` commands were not rerun during this collection re
 
 ### PR-008 — Protocol selection, entity construction, and payload typing are only partly registry-driven
 
+- **Status:** Resolved
 - **Severity:** Medium
 - **Affected:** `sensor.py`, `entities/weather.py`, protocol model, architecture docs
 - **Observation:** Protocol decoding is registry-driven, but supported encodings, entity kinds, reading classes, attributes, units, and device model behavior are hard-coded across the sensor platform and weather entity module.
 - **Impact:** A new payload protocol can be fully registered and still have no entities, wrong entities, or no live model metadata. The current design duplicates protocol knowledge in several locations and makes consistency dependent on documentation and tests.
 - **Recommended acceptance criterion:** Define a canonical entity-description contract in the protocol/payload model, or clearly document the current explicit setup requirement as an accepted boundary for each release. Add a drift test between registered payload encoders and supported entity descriptions.
+- **Resolution:** `ProtocolSpec` now owns `PayloadEntitySpec` and `PayloadMetadata` contracts. Entity kinds, optional values, protocol-specific attributes, and model suffixes are registry/hook-driven; the sensor platform no longer contains protocol encoding or entity-kind branches. A drift regression requires every payload decoder to declare entities.
+- **Validation:** 102 focused protocol, entity lifecycle, and weather tests pass.
 
 ### PR-009 — Home Assistant packaging depends on an unverified `radio_frequency` component
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import PERCENTAGE, UnitOfPressure, UnitOfTemperature
@@ -9,12 +11,8 @@ from homeassistant.core import callback
 
 from ..const import CONF_SOURCE_ID
 from ..device_options import approved_device_frame
-from ..weather0_1 import Weather0_1Reading
-from ..weather0_4 import Weather0_4Reading
-from ..weather_wh25 import WeatherWh25Reading
-from ..weather_wh31 import WeatherWh31Reading
-from ..weather_wh65 import WeatherWh65Reading
 from ..receiver import decode_frame_payload
+from ..protocols import protocol_spec_for_id
 from .device_info import apply_sender_area, sender_device_info
 
 
@@ -29,23 +27,25 @@ class Weather0_1Sensor(SensorEntity):
         self._source_id = entry.data[CONF_SOURCE_ID]
         self._device_key = device_key
         self._kind = kind
+        self._protocol_id = str(device.get("protocol_id", ""))
         self._area_id = device.get("area_id")
-        self._reading: (
-            Weather0_1Reading
-            | Weather0_4Reading
-            | WeatherWh25Reading
-            | WeatherWh31Reading
-            | WeatherWh65Reading
-            | None
-        ) = None
+        self._reading: Any | None = None
         if isinstance(device.get("raw_bits"), str):
             self._reading = decode_frame_payload(approved_device_frame(device))
+        spec = protocol_spec_for_id(self._protocol_id)
+        metadata = (
+            spec.payload_metadata(self._reading)
+            if spec is not None
+            and spec.payload_metadata is not None
+            and self._reading is not None
+            else None
+        )
         model = (
             f"Protocol {device.get('protocol_id', '0.1')} / "
             f"{device.get('encoding', 'weather')}"
         )
-        if isinstance(self._reading, WeatherWh31Reading):
-            model += f" / channel {self._reading.channel}"
+        if metadata is not None and metadata.model_suffix is not None:
+            model += metadata.model_suffix
         self._attr_unique_id = f"{entry.entry_id}_{device_key}_{kind}"
         self._attr_translation_key = f"weather_{kind}"
         self._attr_device_info = sender_device_info(
@@ -103,13 +103,7 @@ class Weather0_1Sensor(SensorEntity):
     def _update_reading(
         self,
         device_key: str,
-        reading: (
-            Weather0_1Reading
-            | Weather0_4Reading
-            | WeatherWh25Reading
-            | WeatherWh31Reading
-            | WeatherWh65Reading
-        ),
+        reading: Any,
     ) -> None:
         if device_key == self._device_key:
             self._reading = reading
@@ -135,21 +129,7 @@ class Weather0_1Sensor(SensorEntity):
         manual_mode = getattr(self._reading, "manual_mode", None)
         if manual_mode is not None:
             attributes["manual_mode"] = manual_mode
-        if isinstance(self._reading, Weather0_1Reading):
-            attributes["model"] = self._reading.model
-            if self._reading.channel is not None:
-                attributes["channel"] = self._reading.channel
-            if self._reading.trend is not None:
-                attributes["trend"] = self._reading.trend
-        elif isinstance(self._reading, Weather0_4Reading):
-            attributes["trend"] = self._reading.trend
-        elif isinstance(self._reading, WeatherWh25Reading):
-            attributes["model"] = (
-                "WH25A" if self._reading.bitsum_validated else "WH25/WH32B"
-            )
-        elif isinstance(self._reading, WeatherWh31Reading):
-            attributes["model"] = "WH31/DP50"
-            attributes["channel"] = self._reading.channel
-        elif isinstance(self._reading, WeatherWh65Reading):
-            attributes["model"] = "WH65B"
+        spec = protocol_spec_for_id(self._protocol_id)
+        if spec is not None and spec.payload_metadata is not None:
+            attributes.update(spec.payload_metadata(self._reading).attributes)
         return attributes

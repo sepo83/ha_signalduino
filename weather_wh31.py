@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from .fine_offset import crc8
 from .models import DecodedFrame, MessageType, SignalDuinoMessage
+from .protocol_model import PayloadMetadata
 
 WH31_FAMILY_CODES = (0x30, 0x37)
 
@@ -57,6 +58,14 @@ def decode_weather_wh31_payload(bits: str) -> WeatherWh31Reading | None:
         temperature=temperature if -40 <= temperature <= 80 else None,
         humidity=payload[4] if payload[4] <= 100 else None,
         battery_ok=bit_string[20] == "0",
+    )
+
+
+def weather_wh31_payload_metadata(reading: WeatherWh31Reading) -> PayloadMetadata:
+    """Return protocol-125 entity metadata."""
+    return PayloadMetadata(
+        {"model": "WH31/DP50", "channel": reading.channel},
+        f" / channel {reading.channel}",
     )
 
 

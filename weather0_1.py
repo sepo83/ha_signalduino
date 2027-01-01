@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from .models import DecodedFrame
 from .protocol_engine import decode_protocol_frames
+from .protocol_model import PayloadMetadata
 
 
 def weather0_1_device_identity(spec, message, bits: str) -> DecodedFrame | None:
@@ -49,6 +50,16 @@ def decode_weather0_1_payload(bits: str) -> Weather0_1Reading | None:
         if mebus is not None:
             return mebus
     return _decode_auriol(nibbles)
+
+
+def weather0_1_payload_metadata(reading: Weather0_1Reading) -> PayloadMetadata:
+    """Return protocol-0.1 entity metadata."""
+    attributes: dict[str, int | bool | str] = {"model": reading.model}
+    if reading.channel is not None:
+        attributes["channel"] = reading.channel
+    if reading.trend is not None:
+        attributes["trend"] = reading.trend
+    return PayloadMetadata(attributes)
 
 
 def _valid_temperature(temperature: float) -> bool:

@@ -89,12 +89,6 @@ Use an item’s acceptance criteria to create a focused issue or milestone. Do n
 - **Goal:** define concrete reception and decoder behavior for `MU` and `MC`.
 - **Acceptance:** documented wire contracts, typed fields, captures, decoder semantics, and positive/negative routing tests before runtime enablement.
 
-### Define generic payload entity descriptions
-
-- **Priority:** P0
-- **Goal:** let registered payload protocols describe supported entities without hard-coded branches in the sensor platform.
-- **Acceptance:** stable schemas for values, units, device/state classes, optional attributes, availability, migration, and entity naming.
-
 ## Backlog rules
 
 - Keep only open long-term work here.

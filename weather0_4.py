@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from .models import DecodedFrame
 from .protocol_engine import decode_protocol_frames
+from .protocol_model import PayloadMetadata
 
 
 def weather0_4_device_identity(spec, message, bits: str) -> DecodedFrame:
@@ -50,6 +51,11 @@ def decode_weather0_4_payload(bits: str) -> Weather0_4Reading | None:
         manual_mode=bool(status & 0x4),
         trend=trend,
     )
+
+
+def weather0_4_payload_metadata(reading: Weather0_4Reading) -> PayloadMetadata:
+    """Return protocol-0.4 entity metadata."""
+    return PayloadMetadata({"trend": reading.trend})
 
 
 @dataclass(frozen=True)
