@@ -226,10 +226,12 @@ The receiver first selects the highest-priority decoded protocol and the event l
 
 ## Prioritized follow-up order
 
-1. **PR-001:** remove sender address leakage from exported diagnostics.
-2. **PR-002 and PR-003:** align format diagnostics and status contracts.
-3. **PR-004 through PR-006:** make legacy event frequency, migration defaults, and current schema frequency rules consistent.
-4. **PR-010 through PR-013:** establish one concise and consistent documentation structure and a future-only prioritized backlog.
-5. **PR-007 through PR-009:** close packaging and validation gaps before relying on release automation.
+1. **Completed:** PR-001 through PR-006, PR-008 through PR-013.
+2. **Partially completed:** PR-007; CI now covers Python and ESPHome configuration validation.
+3. **P1 follow-up:** add a C++ formatter fixture runner and real Home Assistant acceptance coverage.
 
 No implementation or documentation cleanup was performed as part of this review.
+
+## Remediation status after implementation
+
+The initial review record was findings-only. Subsequent implementation work resolved PR-001 through PR-006, PR-008 through PR-013, and implemented the available automated portion of PR-007. Each remediation block was committed separately and validated before the next block.
