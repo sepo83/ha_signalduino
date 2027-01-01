@@ -34,6 +34,7 @@ from .const import (
     CONF_ROLE,
     CONF_SELECTED_CANDIDATE,
     CONF_SOURCE_ID,
+    CONFIG_ENTRY_VERSION,
     DEFAULT_GATEWAY_FREQUENCY_HZ,
     DEFAULT_LEARNING_DURATION,
     DOMAIN,
@@ -56,7 +57,7 @@ from .device_options import approve_pending_device
 class SignalDuinoConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up SignalDuino from an ESPHome MS event source."""
 
-    VERSION = 2
+    VERSION = CONFIG_ENTRY_VERSION
 
     @staticmethod
     @callback

@@ -219,7 +219,7 @@ The options flow lets the user:
 
 Approvals are stored in `approved_devices` per config entry. Options also store the protocol whitelist, learning duration, pending devices, and schema version.
 
-`migrations.py` is a current-schema validator, not a legacy migration layer. Config entries must already use version 2 and the current complete options schema. Incomplete options, older schema versions, and legacy or ambiguous device records are rejected so that a fresh installation remains deterministic.
+`migrations.py` validates the current version-3 schema and narrowly upgrades complete version-2 options created by release 0.3.x. That migration adds protocol 125 only when the whitelist exactly represents the former 0.3 default set; customized whitelists are preserved. Incomplete options, older config-entry versions, and legacy or ambiguous device records are rejected so that the fresh-install boundary remains deterministic.
 
 Validation uses strict scalar types, supported registry protocol IDs, complete pending/approved records, and canonical device-map keys of the form `<encoding>_<address>`. An accepted persisted sender matches `DecodedFrame.device_key`; setup never repairs or normalizes a partial record.
 

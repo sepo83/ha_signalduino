@@ -43,9 +43,9 @@ Restart Home Assistant after installation or an update.
 
 ### Fresh-install boundary
 
-Starting with the refactored schema, `ha_signalduino` supports clean installations of the current config-entry and options format. Persisted entries created before that schema are not migrated. Home Assistant rejects an unsupported entry version or incomplete device options instead of attempting destructive normalization.
+`ha_signalduino` supports the current config-entry and options format and narrowly migrates complete version-2 entries created by 0.3.x to version 3. That migration adds protocol 125 only to entries that retain the former 0.3 default whitelist; customized whitelists remain unchanged. Home Assistant rejects unsupported older versions, incomplete options, and legacy device records instead of attempting destructive normalization.
 
-If you have an older installation, remove and recreate the config entry, then relearn and approve its senders. Export any names or area assignments you want to retain before doing so. The radio captures and gateway configuration are not a replacement for persisted Home Assistant options.
+If you have an unsupported older installation, remove and recreate the config entry, then relearn and approve its senders. Export any names or area assignments you want to retain before doing so. The radio captures and gateway configuration are not a replacement for persisted Home Assistant options.
 
 ## Configure the ESPHome gateway
 

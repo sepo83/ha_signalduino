@@ -7,10 +7,12 @@ from .const import (
     CONF_APPROVED_DEVICES,
     CONF_GATEWAY_CAN_RECEIVE,
     CONF_SOURCE_ID,
+    CONFIG_ENTRY_VERSION,
     DOMAIN,
 )
 from .migrations import (
     gateway_data_matches_current_schema,
+    migrate_options_from_v2,
     options_match_current_schema,
 )
 from .notifications import fire_activity
@@ -43,8 +45,18 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Reject config entries outside the current, non-legacy schema."""
-    if entry.version != 2:
+    """Migrate supported 0.3 entries or reject unsupported legacy schemas."""
+    if entry.version == 2 and gateway_data_matches_current_schema(dict(entry.data)):
+        options = migrate_options_from_v2(dict(entry.options))
+        if options is None:
+            return False
+        hass.config_entries.async_update_entry(
+            entry,
+            version=CONFIG_ENTRY_VERSION,
+            options=options,
+        )
+        return True
+    if entry.version != CONFIG_ENTRY_VERSION:
         return False
     return (
         gateway_data_matches_current_schema(dict(entry.data))
@@ -54,7 +66,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if not (
-        entry.version == 2
+        entry.version == CONFIG_ENTRY_VERSION
         and gateway_data_matches_current_schema(dict(entry.data))
         and options_match_current_schema(dict(entry.options))
     ):

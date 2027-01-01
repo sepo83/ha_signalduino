@@ -135,7 +135,7 @@ Any change to `signalduino_ms.cpp`, event metadata, `message.py`, or `SignalDuin
 
 ## Persistence and current-schema boundary
 
-The integration is treated as a fresh installation from the refactored schema onward. `async_migrate_entry` accepts config entry version 2 only, and `migrations.py` validates complete current options instead of converting legacy structures. A schema change must update the validator, config flow, models, and regression tests together; old persisted entries are intentionally unsupported.
+The integration is treated as a fresh installation from the refactored schema onward. Current config entries use version 3 and complete options schema 3. `async_migrate_entry` narrowly upgrades complete version-2 options from 0.3.x, including the former default whitelist's new protocol 125 entry, while preserving customized whitelists. Other legacy structures remain unsupported. A schema change must update the validator, config flow, migration boundary, and regression tests together.
 
 Device registry identifiers and sender keys use the current gateway-scoped canonical format only. Device options must contain the complete required fields for pending and approved devices. Do not reintroduce fallback key matching, partial-device normalization, or legacy registry migration without a separately approved migration milestone.
 
@@ -201,4 +201,4 @@ Prefer a delta review for routine work and a full review at final acceptance. Wh
 
 ## Current validation status
 
-The current Python baseline is 164 passing tests after the Fine Offset WH24/WH65 protocol-204 implementation, protocol-matrix drift coverage, and stable WH31 protocol-125 decoder and lifecycle coverage. The 433.92 MHz and 868.35 MHz ESPHome configurations have both passed `esphome config` validation with temporary secrets. The 868.35 MHz firmware has also passed a full `esphome compile`. WH31 passed live two-channel hardware validation and is enabled by default. Host C++ fixture-runner limitations must still be recorded separately.
+The current Python baseline is 168 passing tests after the Fine Offset WH24/WH65 protocol-204 implementation, protocol-matrix drift coverage, stable WH31 protocol-125 decoder and lifecycle coverage, and 0.3-to-0.4 migration regressions. The 433.92 MHz and 868.35 MHz ESPHome configurations have both passed `esphome config` validation with temporary secrets. The 868.35 MHz firmware has also passed a full `esphome compile`. WH31 passed live two-channel hardware validation and is enabled by default. Host C++ fixture-runner limitations must still be recorded separately.

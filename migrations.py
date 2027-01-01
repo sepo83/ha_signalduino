@@ -27,6 +27,10 @@ _REQUIRED_DEVICE_FIELDS = {
     "role",
     "area_id",
 }
+_OPTIONS_SCHEMA_VERSION_2 = 2
+_V030_DEFAULT_PROTOCOL_IDS = frozenset(
+    {"0.1", "3", "32.1", "41", "204"}
+)
 
 
 def gateway_data_matches_current_schema(data: dict[str, Any]) -> bool:
@@ -43,13 +47,13 @@ def gateway_data_matches_current_schema(data: dict[str, Any]) -> bool:
     )
 
 
-def options_match_current_schema(options: dict[str, Any]) -> bool:
-    """Return whether persisted options already match the current schema."""
+def options_match_schema(options: dict[str, Any], schema_version: int) -> bool:
+    """Return whether persisted options match a supported complete schema."""
     from .protocols import PROTOCOL_REGISTRY
 
     whitelist = options.get(CONF_PROTOCOL_WHITELIST)
     learning_duration = options.get(CONF_LEARNING_DURATION)
-    if options.get(CONF_OPTIONS_SCHEMA_VERSION) != OPTIONS_SCHEMA_VERSION:
+    if options.get(CONF_OPTIONS_SCHEMA_VERSION) != schema_version:
         return False
     if not isinstance(whitelist, list):
         return False
@@ -65,6 +69,28 @@ def options_match_current_schema(options: dict[str, Any]) -> bool:
     return _valid_devices(options.get(CONF_PENDING_DEVICES)) and _valid_devices(
         options.get(CONF_APPROVED_DEVICES)
     )
+
+
+def options_match_current_schema(options: dict[str, Any]) -> bool:
+    """Return whether persisted options already match the current schema."""
+    return options_match_schema(options, OPTIONS_SCHEMA_VERSION)
+
+
+def migrate_options_from_v2(options: dict[str, Any]) -> dict[str, Any] | None:
+    """Upgrade complete v0.3 options while preserving custom whitelists."""
+    if not options_match_schema(options, _OPTIONS_SCHEMA_VERSION_2):
+        return None
+
+    migrated = dict(options)
+    whitelist = list(migrated[CONF_PROTOCOL_WHITELIST])
+    if set(whitelist) == _V030_DEFAULT_PROTOCOL_IDS:
+        from .protocols import DEFAULT_PROTOCOL_IDS
+
+        whitelist = list(DEFAULT_PROTOCOL_IDS)
+
+    migrated[CONF_OPTIONS_SCHEMA_VERSION] = OPTIONS_SCHEMA_VERSION
+    migrated[CONF_PROTOCOL_WHITELIST] = whitelist
+    return migrated
 
 
 def _valid_devices(devices: Any) -> bool:

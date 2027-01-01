@@ -16,6 +16,7 @@ from ha_signalduino.const import (
 )
 from ha_signalduino.migrations import (
     gateway_data_matches_current_schema,
+    migrate_options_from_v2,
     options_match_current_schema,
 )
 
@@ -105,6 +106,50 @@ class OptionsSchemaTests(unittest.TestCase):
         ):
             with self.subTest(data=data):
                 self.assertFalse(gateway_data_matches_current_schema(data))
+
+    def test_migrates_v030_default_whitelist_without_changing_custom_lists(self) -> None:
+        base = {
+            CONF_OPTIONS_SCHEMA_VERSION: 2,
+            CONF_LEARNING_DURATION: 60,
+            CONF_PENDING_DEVICES: {},
+            CONF_APPROVED_DEVICES: {},
+        }
+        default_options = {
+            **base,
+            CONF_PROTOCOL_WHITELIST: ["0.1", "3", "32.1", "41", "204"],
+        }
+        custom_options = {
+            **base,
+            CONF_PROTOCOL_WHITELIST: ["3", "204"],
+        }
+
+        migrated_default = migrate_options_from_v2(default_options)
+        migrated_custom = migrate_options_from_v2(custom_options)
+
+        self.assertIsNotNone(migrated_default)
+        assert migrated_default is not None
+        self.assertEqual(migrated_default[CONF_OPTIONS_SCHEMA_VERSION], OPTIONS_SCHEMA_VERSION)
+        self.assertEqual(
+            migrated_default[CONF_PROTOCOL_WHITELIST],
+            ["0.1", "3", "32.1", "41", "125", "204"],
+        )
+        self.assertIsNotNone(migrated_custom)
+        assert migrated_custom is not None
+        self.assertEqual(
+            migrated_custom[CONF_PROTOCOL_WHITELIST],
+            ["3", "204"],
+        )
+        self.assertTrue(options_match_current_schema(migrated_custom))
+
+    def test_rejects_incomplete_v2_options_during_migration(self) -> None:
+        self.assertIsNone(
+            migrate_options_from_v2({
+                CONF_OPTIONS_SCHEMA_VERSION: 2,
+                CONF_PROTOCOL_WHITELIST: ["3"],
+                CONF_LEARNING_DURATION: 60,
+                CONF_PENDING_DEVICES: {},
+            })
+        )
 
 
 if __name__ == "__main__":

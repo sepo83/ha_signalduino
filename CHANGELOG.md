@@ -2,6 +2,31 @@
 
 All notable changes to `ha_signalduino` are documented here.
 
+## 0.4.0 — 2027-01-01
+
+### Added
+
+- Stable Fine Offset WH31/DP50 protocol 125 reception over byte-aligned 868.35 MHz `MN` packets.
+- CRC-8 and Sum-8 validation, channel-aware sender identity, and Home Assistant temperature, humidity, and battery entities.
+- Complete SIGNALduino/RFFHEM protocol support matrix with registry drift coverage.
+- Shared Fine Offset CRC helper reused by protocols 125 and 204.
+
+### Changed
+
+- Protocol 125 is enabled by default for new config entries after successful live testing of one sender on two channels.
+- Config entries and options advance to schema version 3. Complete 0.3.x default entries selectively gain protocol 125 during migration; customized whitelists remain unchanged.
+- WH31 channels are visible in device metadata and weather entity attributes and keep same-ID senders on different channels as separate devices.
+
+### Fixed
+
+- Existing 0.3.x installations that retained the former default whitelist now receive the newly default-enabled WH31 protocol after migration.
+
+### Validation
+
+- 168 Python tests pass.
+- The WH31 reference captures and a real sender on two channels pass decoder, identity, learning, approval, and entity tests.
+- `git diff --check` passes.
+
 ## 0.3.0 — 2026-12-26
 
 ### Added
