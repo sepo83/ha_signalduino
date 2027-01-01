@@ -131,6 +131,7 @@ class TranslationTests(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
 
         self.assertEqual(manifest["codeowners"], ["@sepo83"])
+        self.assertEqual(manifest["dependencies"], [])
         self.assertEqual(
             manifest["documentation"],
             "https://github.com/sepo83/ha_signalduino",
