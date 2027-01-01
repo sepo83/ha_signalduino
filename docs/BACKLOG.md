@@ -37,7 +37,8 @@ Use an item’s acceptance criteria to create a focused issue or milestone. Do n
 
 - **Priority:** P0
 - **Goal:** run the supported Python, translation, static, and ESPHome validation automatically.
-- **Acceptance:** CI executes the full Python suite, `git diff --check`, both ESPHome `config` commands with temporary test secrets, and clearly reports skipped hardware-only checks.
+- **Status:** Partially implemented; Python/static checks and both ESPHome `config` commands run in GitHub Actions. Full firmware builds and hardware-only checks remain explicit.
+- **Acceptance:** extend CI as toolchain cost permits, while clearly reporting skipped hardware-only checks.
 
 ### Add a shared C++ fixture runner
 

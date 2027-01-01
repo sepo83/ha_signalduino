@@ -103,6 +103,7 @@ ESPHome `config` and `compile` commands were not rerun during this collection re
 
 ### PR-007 — Current validation is not close to a real Home Assistant or formatter integration test
 
+- **Status:** Partially resolved
 - **Severity:** Medium
 - **Affected:** test infrastructure, CI/release process
 - **Observation:**
@@ -112,6 +113,7 @@ ESPHome `config` and `compile` commands were not rerun during this collection re
   - ESPHome and Python versions are not pinned by a project-wide development environment.
 - **Impact:** Green unit results do not prove manifest dependency availability, real entity-platform behavior, UI validation, native ESPHome event delivery, or actual C++ serialization. Several current architectural bugs are not covered.
 - **Recommended acceptance criterion:** Add at least one automated pipeline for the full Python suite, translation/static checks, both ESPHome configs, and a host or firmware-level serializer fixture. Keep explicit real-HA smoke-test instructions where full automation is impractical.
+- **Resolution:** GitHub Actions now runs the complete Python suite, syntax compilation, whitespace checks, and both ESPHome configuration validations with temporary secrets and pinned ESPHome. The C++ fixture runner and real Home Assistant acceptance path remain open P1 backlog items.
 
 ### PR-008 — Protocol selection, entity construction, and payload typing are only partly registry-driven
 

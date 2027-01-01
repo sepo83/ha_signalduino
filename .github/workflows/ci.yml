@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run Python tests
+        run: |
+          python -m compileall -q -f . -x 'esphome/.esphome|esphome/build'
+          python -m unittest discover -s tests -t . -p 'test_*.py'
+          git diff --check
+
+  esphome-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install ESPHome
+        run: python -m pip install --disable-pip-version-check esphome==2026.12.3
+      - name: Validate example configurations
+        run: |
+          sudo mkdir -p /config/custom_components
+          sudo ln -s "$GITHUB_WORKSPACE" /config/custom_components/ha_signalduino
+          cat > esphome/secrets.yaml <<'EOF'
+          wifi_ssid: "test-wifi"
+          wifi_password: "test-password"
+          rf_gateway_433_api_encryption_key: "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+          rf_gateway_868_api_encryption_key: "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
+          EOF
+          esphome config esphome/signalduino_rx_433.yaml
+          esphome config esphome/signalduino_rx_868.yaml
+          rm esphome/secrets.yaml

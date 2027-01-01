@@ -83,6 +83,8 @@ git diff --check
 
 Review [TESTING.md](TESTING.md) for protocol, migration, entity, diagnostics, and multi-gateway change matrices.
 
+The GitHub Actions workflow runs the complete Python suite, syntax compilation, whitespace validation, and both ESPHome configuration checks. ESPHome is pinned to `2026.12.3` in CI.
+
 ## ESPHome validation requires temporary secrets
 
 > **AI/test instruction:** Before running any ESPHome `config` or `compile` command, create `esphome/secrets.yaml` with test-only values. The file is intentionally ignored by Git and must not be committed.
