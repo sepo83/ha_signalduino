@@ -69,7 +69,7 @@ Persisted gateway data includes:
 
 The config flow stores complete current gateway data and versioned options immediately. Both setup and migration validate the complete entry and reject incomplete or malformed current-version data without filling missing fields from defaults.
 
-A gateway creates one Home Assistant service device with identifier `gateway_<source_id>`. Sender devices link to that gateway and use scoped identifiers:
+A gateway creates one Home Assistant service device with identifier `gateway_<source_id>` before platform entities are set up. Sender devices link to that registry entry through its concrete `via_device_id` and use scoped identifiers:
 
 ```text
 sender:<source_id>:<device_key>
@@ -83,6 +83,7 @@ When an ESPHome native event contains its registry `device_id`, Home Assistant v
 
 `SignalDuinoRuntimeData` is stored in `ConfigEntry.runtime_data`. It owns transient state for exactly one config entry:
 
+- the gateway device-registry ID used by sender `via_device_id` links;
 - learning deadline and listeners;
 - payload readings and listeners;
 - RF diagnostics and listeners;

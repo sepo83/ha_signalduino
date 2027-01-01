@@ -74,6 +74,7 @@ class IntertechnoButtonEvent(EventEntity):
             self._device_key,
             name=device_name or default_name,
             model=model,
+            gateway_device_id=entry.runtime_data.gateway_device_id,
         )
         self._pending_frames: list[DecodedFrame] = []
         self._added = False

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers import device_registry as dr
@@ -36,15 +37,33 @@ def sender_device_info(
     *,
     name: str,
     model: str,
+    gateway_device_id: str | None = None,
 ) -> DeviceInfo:
     """Build gateway-scoped DeviceInfo for an approved sender."""
-    return DeviceInfo(
+    device_info: dict[str, Any] = dict(
         identifiers={(DOMAIN, gateway_device_identifier(source_id, device_key))},
         name=name,
         manufacturer=MANUFACTURER,
         model=model,
-        via_device=(DOMAIN, gateway_service_device_identifier(source_id)),
     )
+    if gateway_device_id is not None:
+        device_info["via_device_id"] = gateway_device_id
+    return DeviceInfo(**device_info)
+
+
+def ensure_gateway_device(hass, entry) -> str:
+    """Create or update the gateway service device and return its registry ID."""
+    source_id = str(entry.data["source_id"])
+    registry = dr.async_get(hass)
+    device = registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        entry_type=DeviceEntryType.SERVICE,
+        identifiers={(DOMAIN, gateway_service_device_identifier(source_id))},
+        name=f"HA SignalDuino {source_id}",
+        manufacturer=MANUFACTURER,
+        model=GATEWAY_MODEL,
+    )
+    return device.id
 
 
 def apply_sender_area(
@@ -54,8 +73,8 @@ def apply_sender_area(
     if not area_id:
         return
     registry = dr.async_get(hass)
-    device_entry = registry.async_get_device(
-        identifiers={(DOMAIN, gateway_device_identifier(source_id, device_key))}
+    device_entry = registry.async_get_device_by_identifier(
+        (DOMAIN, gateway_device_identifier(source_id, device_key))
     )
     if device_entry is not None:
         registry.async_update_device(device_entry.id, area_id=area_id)
@@ -72,17 +91,13 @@ def link_gateway_to_esphome_device(
     esphome_device = registry.async_get(esphome_device_id)
     if esphome_device is None:
         return False
-    if not any(
-        (config_entry := hass.config_entries.async_get_entry(config_entry_id))
-        is not None
-        and config_entry.domain == "esphome"
-        for config_entry_id in esphome_device.config_entries
-    ):
+    config_entry = hass.config_entries.async_get_entry(esphome_device.config_entry_id)
+    if config_entry is None or config_entry.domain != "esphome":
         _LOGGER.debug("Ignoring non-ESPHome gateway device reference")
         return False
 
-    gateway = registry.async_get_device(
-        identifiers={(DOMAIN, gateway_service_device_identifier(source_id))}
+    gateway = registry.async_get_device_by_identifier(
+        (DOMAIN, gateway_service_device_identifier(source_id))
     )
     if gateway is None or gateway.id == esphome_device.id:
         return False

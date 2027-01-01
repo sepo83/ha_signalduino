@@ -18,6 +18,7 @@ from .migrations import (
     options_match_current_schema,
 )
 from .notifications import fire_activity
+from .entities.device_info import ensure_gateway_device
 from .device_options import (
     platform_reload_signature,
     remove_approved_device,
@@ -89,6 +90,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         runtime.payload_readings = existing_runtime.payload_readings
         runtime.rf_diagnostics = existing_runtime.rf_diagnostics
     runtime.reload_signature = _reload_signature(entry)
+    runtime.gateway_device_id = ensure_gateway_device(hass, entry)
     entry.runtime_data = runtime
 
     await hass.config_entries.async_forward_entry_setups(

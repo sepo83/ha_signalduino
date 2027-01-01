@@ -124,8 +124,28 @@ class FakeRegistry:
         self.devices = {}
         self.updates = []
 
-    def async_get_device(self, identifiers):
-        return self.devices.get(frozenset(identifiers))
+    def async_get_device_by_identifier(self, identifier):
+        return self.devices.get(frozenset({identifier}))
+
+    def async_get_or_create(self, **kwargs):
+        identifiers = frozenset(kwargs["identifiers"])
+        device = self.devices.get(identifiers)
+        if device is None:
+            device = SimpleNamespace(
+                id=next(iter(identifiers))[1],
+                via_device_id=kwargs.get("via_device_id"),
+                **{
+                    key: value
+                    for key, value in kwargs.items()
+                    if key
+                    not in {
+                        "identifiers",
+                        "via_device_id",
+                    }
+                },
+            )
+            self.devices[identifiers] = device
+        return device
 
     def async_get(self, device_id):
         for device in self.devices.values():
@@ -295,7 +315,7 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         )
         esphome_device = SimpleNamespace(
             id="esphome-device",
-            config_entries={"esphome-entry"},
+            config_entry_id="esphome-entry",
             via_device_id=None,
         )
         REGISTRY.devices[
@@ -343,7 +363,7 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         ] = gateway
         REGISTRY.devices[frozenset({("other", "other-device")})] = SimpleNamespace(
             id="other-device",
-            config_entries={"other-entry"},
+            config_entry_id="other-entry",
         )
         event_platform = import_module(f"{PACKAGE}.event")
         await event_platform.async_setup_entry(hass, entry, lambda entities: None)
@@ -387,6 +407,11 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         entry = FakeEntry(receive=False)
 
         self.assertTrue(await self.integration.async_setup_entry(hass, entry))
+        gateway = REGISTRY.devices[
+            frozenset({("ha_signalduino", "gateway_rf-gateway-433")})
+        ]
+        self.assertEqual(gateway.id, "gateway_rf-gateway-433")
+        self.assertEqual(entry.runtime_data.gateway_device_id, gateway.id)
         self.assertEqual(
             tuple(platform.value if hasattr(platform, "value") else platform
                   for platform in hass.config_entries.forwarded[-1][1]),
@@ -398,6 +423,21 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
                   for platform in hass.config_entries.unloaded[-1][1]),
             ("event",),
         )
+
+    def test_sender_device_info_uses_gateway_device_id(self):
+        from importlib import import_module
+
+        device_info = import_module(f"{PACKAGE}.entities.device_info")
+        info = device_info.sender_device_info(
+            "rf-gateway-433",
+            "itv1_1234",
+            name="Remote",
+            model="ITv1",
+            gateway_device_id="gateway-device",
+        )
+
+        self.assertEqual(info.via_device_id, "gateway-device")
+        self.assertFalse(hasattr(info, "via_device"))
 
     async def test_config_entry_reload_only_follows_significant_changes(self):
         hass = FakeHass()

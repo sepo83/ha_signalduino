@@ -170,6 +170,7 @@ PayloadListener = Callable[[str, Any], None]
 class SignalDuinoRuntimeData:
     """Typed runtime state for one configured gateway."""
 
+    gateway_device_id: str | None = None
     learning_until: float = 0.0
     learning_listeners: set[LearningListener] = field(default_factory=set)
     payload_listeners: set[PayloadListener] = field(default_factory=set)

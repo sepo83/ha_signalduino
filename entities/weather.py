@@ -53,6 +53,7 @@ class Weather0_1Sensor(SensorEntity):
             device_key,
             name=device.get("name") or device.get("address") or device_key,
             model=model,
+            gateway_device_id=entry.runtime_data.gateway_device_id,
         )
         if kind == "temperature":
             self._attr_device_class = SensorDeviceClass.TEMPERATURE
