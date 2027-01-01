@@ -2,6 +2,19 @@
 
 All notable changes to **HA SignalDuino** (`ha_signalduino`) are documented here.
 
+## 0.6.1 — 2027-01-01
+
+### Fixed
+
+- Updated Home Assistant device-registry lookups for config-entry-scoped identifiers and `DeviceEntry.config_entry_id`.
+- Registered gateway service devices before sender platforms and linked sender devices through concrete `via_device_id` values instead of the deprecated `via_device` parameter.
+- Fixed gateway-to-ESPHome linking and sender-area updates with the current Home Assistant registry API.
+
+### Validation
+
+- 214 Python tests pass.
+- `python -m compileall -q -f .` and `git diff --check` pass.
+
 ## 0.6.0 — 2027-01-01
 
 ### Added
