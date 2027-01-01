@@ -20,6 +20,10 @@ class PrivacyRegressionTests(unittest.TestCase):
         )
         self.assertNotIn('Ignoring duplicate HA SignalDuino reception: %s", message', event_source)
         self.assertNotIn('HA SignalDuino MS frame not decoded: %s", message', event_source)
+        self.assertNotIn(
+            '_LOGGER.warning(\n                "HA SignalDuino %s frame not decoded"',
+            event_source,
+        )
         self.assertNotIn("frame.device_key,\n                )", event_source)
 
     def test_esphome_defaults_do_not_dump_raw_messages(self) -> None:

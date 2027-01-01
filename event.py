@@ -162,7 +162,7 @@ async def async_setup_entry(
         message = reception.message.raw
         frames = reception.frames
         if not frames:
-            _LOGGER.warning(
+            _LOGGER.debug(
                 "HA SignalDuino %s frame not decoded",
                 reception.message.message_type.value,
             )

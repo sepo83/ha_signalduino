@@ -81,6 +81,7 @@ Unknown or rejected senders do not create entities. Remove an approved sender fr
 
 - Current entries require the version-4 config-entry/options schema.
 - Supported 0.3.x and 0.4.x entries receive a narrow, frequency-aware migration.
+- Valid packets from unsupported or unknown nearby transmitters are retained only in gateway diagnostics and debug logs.
 - Radio payloads identify payload addresses but do not authenticate transmitters.
 - Reception supports `MS` and registered `MN` capture formats.
 - Home Assistant transmission, `MU`/`MC` reception, and cross-gateway correlation are not implemented.

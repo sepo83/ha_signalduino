@@ -6,6 +6,7 @@ All notable changes to **HA SignalDuino** (`ha_signalduino`) are documented here
 
 ### Changed
 
+- Reduced unsupported ambient RF frames from warning-level log entries to debug-level diagnostics; valid sender updates remain unchanged.
 - Standardized the user-facing integration, gateway, notification, and documentation name as **HA SignalDuino** while preserving the `ha_signalduino` technical identifiers and upstream **SIGNALduino** attribution.
 - Limited protocol selection and decoding to formats compatible with each gateway frequency, and filtered new config-entry defaults accordingly.
 - Added independent ESPHome event-contract versioning. Contract 1 is reported by current YAML examples, the 433 MHz `signalduino_ms` C++ serializer embeds `CV=1`, older unversioned firmware remains accepted, and unsupported future contracts are rejected with gateway diagnostics.
