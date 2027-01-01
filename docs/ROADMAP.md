@@ -21,7 +21,7 @@ The integration currently provides:
 - versioned ESPHome event compatibility with legacy firmware support and incompatible-contract diagnostics.
 - HACS-compatible packaging metadata and current custom-integration user documentation.
 
-The current validation baseline is **206 passing Python tests**. Both ESPHome examples pass configuration validation; the 433.92 MHz firmware includes the versioned `MS` C++ formatter, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
+The current validation baseline is **207 passing Python tests**. Both ESPHome examples pass configuration validation; the 433.92 MHz firmware includes the versioned `MS` C++ formatter, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
 
 ## Completed milestones
 
@@ -52,16 +52,20 @@ Resolved. Ralf9 defines ITv1 with automatic clock selection and FreeTec 32.1 wit
 
 ### Fine Offset WH25 / WH25A / WH32B protocol 205
 
-Protocol 205 is implemented from the Ralf9 `SD_WS_205` source path and is stable and enabled by default. The registry, seven/eight-byte capture handling, Sum-8, optional reversed-nibble bitsum, stable ID-only identity, pressure payload field, and temperature/humidity/pressure/battery entities are covered by source-layout and live-capture regressions.
+Protocol 205 is implemented from the Ralf9 `SD_WS_205` source path and is stable and enabled by default. The registry, seven/eight-byte capture handling, Sum-8, optional reversed-nibble bitsum, stable ID-only identity, pressure payload field, and temperature/humidity/pressure/battery entities are covered by live seven-byte captures and synthetic/reference eight-byte regressions.
 
-Before marking this complete:
+Remaining external validation:
 
-- compare the captured battery bit with FHEM output and determine whether the
-  live sensor reports a real low-battery condition or a firmware-specific
-  polarity exception;
-- preserve the current Ralf9 mapping until that comparison is conclusive.
+- capture an actual eight-byte WH25A packet from hardware. The currently
+  available live WH25/WH32B sender is verified to emit only seven-byte packets,
+  so this check requires a different physical sensor;
+- resolve the battery-bit interpretation. The current live seven-byte captures
+  carry bit 12 = `0`, while Ralf9/FHEM maps that value to low battery. A
+  same-packet FHEM comparison is no longer available, so the Ralf9 mapping is
+  deliberately retained and any future polarity conclusion needs a different
+  independent reference.
 
-Current implementation evidence and the remaining battery comparison are tracked in [TODO_WS205.md](TODO_WS205.md).
+The decoder and Home Assistant lifecycle are complete. Seven/eight-byte reference fixtures and malformed integrity fixtures remain in the test suite. These open points are external evidence gaps, not implementation blockers.
 
 ### Signal-strength placement review
 

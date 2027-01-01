@@ -1,5 +1,7 @@
 """Regression tests for Fine Offset WH25/WH25A/WH32B FSK captures."""
 
+import json
+from pathlib import Path
 import unittest
 
 from ha_signalduino.protocol_engine import decode_protocol_frames
@@ -43,6 +45,38 @@ def _mn_message(payload: bytes) -> str:
 
 
 class WeatherWh25Tests(unittest.TestCase):
+    def test_preserved_protocol_205_capture_fixtures(self) -> None:
+        fixture_path = (
+            Path(__file__).parent
+            / "fixtures"
+            / "protocol_205_messages.json"
+        )
+        fixtures = json.loads(fixture_path.read_text(encoding="utf-8"))
+
+        self.assertEqual(fixtures["version"], 1)
+        for fixture in fixtures["messages"]:
+            with self.subTest(name=fixture["name"]):
+                frames = decode_protocol_frames(
+                    PROTOCOL_REGISTRY["205"],
+                    fixture["serialized"],
+                )
+                if fixture["variant"] == "invalid":
+                    self.assertEqual(frames, [])
+                    continue
+
+                self.assertEqual(len(frames), 1)
+                self.assertEqual(
+                    frames[0].bits,
+                    _bits(bytes.fromhex(fixture["payload"])),
+                )
+                reading = decode_weather_wh25_payload(frames[0].bits)
+                self.assertIsNotNone(reading)
+                assert reading is not None
+                self.assertEqual(
+                    reading.bitsum_validated,
+                    fixture["bitsum_validated"],
+                )
+
     def test_decodes_live_sd_ws_205_captures(self) -> None:
         captures = (
             ("ECC25E38258DF6", 20.6, 56, 961.3),

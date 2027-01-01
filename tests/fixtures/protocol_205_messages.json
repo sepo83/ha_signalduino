@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "description": "Protocol-205 reference payloads for capture-decoder and integrity regressions.",
+  "messages": [
+    {
+      "name": "wh25_seven_byte",
+      "message_type": "MN",
+      "serialized": "MN;D=ECC25E38258DF600000000000000000000000000;R=61;",
+      "payload": "ECC25E38258DF6",
+      "variant": "205",
+      "bitsum_validated": false
+    },
+    {
+      "name": "wh25a_eight_byte",
+      "message_type": "MN",
+      "serialized": "MN;D=E23A874127101B92000000000000000000000000;R=61;",
+      "payload": "E23A874127101B92",
+      "variant": "205.1",
+      "bitsum_validated": true
+    },
+    {
+      "name": "bad_checksum",
+      "message_type": "MN",
+      "serialized": "MN;D=ECC25E38258DF500000000000000000000000000;R=61;",
+      "payload": "ECC25E38258DF5",
+      "variant": "invalid",
+      "bitsum_validated": false
+    },
+    {
+      "name": "bad_bitsum",
+      "message_type": "MN",
+      "serialized": "MN;D=E23A874127101B93000000000000000000000000;R=61;",
+      "payload": "E23A874127101B93",
+      "variant": "invalid",
+      "bitsum_validated": false
+    }
+  ]
+}

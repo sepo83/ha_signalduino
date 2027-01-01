@@ -313,7 +313,7 @@ Temperature is decoded as `((high-bits & 3) * 256 + low-byte - 400) / 10`, humid
 
 The capture hook accepts synchronized `MN` packets. A valid nonzero eighth byte is treated as the WH25A bitsum and must validate; zero is treated as the padded seven-byte protocol-205 form. Protocol 205 is stable and enabled by default after real `SD_WS_205` capture validation confirmed the field positions, pressure range, and seven-byte classification.
 
-Known open point: live packets carry bit 12 = `0`, which the Ralf9/FHEM mapping interprets as low battery. New batteries did not change the visible status. The current mapping is intentionally preserved until a same-capture FHEM result proves either a real low-voltage condition or a firmware-specific polarity exception.
+The current live seven-byte sensor carries bit 12 = `0`, which the Ralf9/FHEM mapping interprets as low battery. The current mapping is intentionally preserved. A same-capture FHEM comparison is no longer available, so any future change requires another independent reference. The available hardware emits only the seven-byte variant; a live eight-byte WH25A capture still requires a different physical sensor.
 
 ## Protocol 204 / Fine Offset WH65B
 
