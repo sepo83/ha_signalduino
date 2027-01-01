@@ -1,5 +1,8 @@
 # HA SignalDuino
 
+[![Latest release](https://img.shields.io/github/v/release/sepo83/ha_signalduino)](https://github.com/sepo83/ha_signalduino/releases)
+[![License](https://img.shields.io/github/license/sepo83/ha_signalduino)](LICENSE)
+
 ![HA SignalDuino](assets/logo.svg)
 
 **HA SignalDuino** is a custom Home Assistant integration for receiving 433.92 MHz ASK/OOK and dedicated 868.35 MHz 2-FSK radio messages through an ESP32 and CC1101 running ESPHome. Its technical Home Assistant domain remains `ha_signalduino`.
@@ -16,14 +19,16 @@ The current registry includes:
 - Auriol / Mebus weather sensor v2 (Protocol 0.1)
 - Auriol Z31092 weather sensor v5 (Protocol 0.4)
 - Fine Offset WH24 / WH65A/B weather station (Protocol 204, 868.35 MHz 2-FSK)
+- Fine Offset WH31 / DP50 weather sensor (Protocol 125, 868.35 MHz 2-FSK)
+- Fine Offset WH25 / WH25A / WH32B weather sensor (Protocol 205, 868.35 MHz 2-FSK)
 
 Protocol 0 is an optional generic, heuristic fallback. It is disabled by default because it can misclassify noisy or incompletely recognized frames.
 
-Weather protocols 0.1 and Protocol 204 are enabled for new config entries by default. Weather 0.4 remains selectable in the integration options. Supported sender roles can create event entities or weather sensor entities after approval.
+For new 433.92 MHz gateways, protocols 0.1, 3, 32.1, and 41 are enabled by default. For new 868.35 MHz gateways, protocols 125, 204, and 205 are enabled by default. Protocol 0 and Weather 0.4 remain opt-in. Supported sender roles can create event entities or weather sensor entities after approval.
 
 ## Requirements
 
-- Home Assistant with custom component support
+- Home Assistant 2026.12.0 or newer with custom-integration support
 - One ESP32 per configured RF gateway
 - A CC1101 module wired for SPI; the 868 example is dedicated to 2-FSK packet reception
 - ESPHome with native API connectivity
@@ -31,7 +36,24 @@ Weather protocols 0.1 and Protocol 204 are enabled for new config entries by def
 
 The integration receives data over the ESPHome native API event `esphome.signalduino_ms`. MQTT is not required.
 
-## Install the integration
+## Installation
+
+### HACS
+
+HA SignalDuino is structured for installation through HACS.
+
+1. Open HACS in Home Assistant.
+2. Select the menu in the upper-right corner and choose **Custom repositories**.
+3. Enter `https://github.com/sepo83/ha_signalduino` as the repository.
+4. Select **Integration** as the category and add the repository.
+5. Search for **HA SignalDuino** and download it.
+6. Restart Home Assistant.
+
+HACS uses published GitHub releases when available. After updates, review the release notes before flashing ESPHome firmware; integration-only updates do not require an ESP flash while the existing event contract remains supported.
+
+[Open HA SignalDuino in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=sepo83&repository=ha_signalduino&category=integration)
+
+### Manual installation
 
 Copy the complete `ha_signalduino` directory into Home Assistant's custom components directory:
 
@@ -39,7 +61,7 @@ Copy the complete `ha_signalduino` directory into Home Assistant's custom compon
 /config/custom_components/ha_signalduino
 ```
 
-Restart Home Assistant after installation or an update.
+Restart Home Assistant after installation or an update. This is a custom integration and is not included in Home Assistant Core.
 
 ### Fresh-install boundary
 
@@ -115,7 +137,7 @@ Keep the list as narrow as practical. Enable Protocol 0 only when you intentiona
 
 ## Learn and approve a sender
 
-1. Start **Learning mode** with the switch or the start button.
+1. Start **Learning mode** with the integration's switch.
 2. Select the desired learning duration in the integration options.
 3. Operate the radio sender once while learning is active.
 4. Review the pending candidate in the integration **Configure** dialog.
@@ -197,6 +219,13 @@ Unknown senders need an active learning window and explicit approval. Also verif
 - [Testing](docs/TESTING.md)
 - [Development guide](docs/DEVELOPMENT.md)
 - [Roadmap](docs/ROADMAP.md)
+
+## Support
+
+- Report reproducible issues in the [GitHub issue tracker](https://github.com/sepo83/ha_signalduino/issues).
+- Include the Home Assistant version, integration version, ESPHome version, gateway frequency, and redacted diagnostics.
+- Do not post Wi-Fi credentials, API keys, raw sender addresses, commands, or unredacted RF payloads.
+- See the [changelog](CHANGELOG.md) before updating, especially when a release announces an ESPHome contract or C++ component major change.
 
 ## License and attribution
 

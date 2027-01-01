@@ -118,6 +118,34 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(ROOT.name, "ha_signalduino")
         self.assertIn('ESPHOME_MS_EVENT = "esphome.signalduino_ms"', const_source)
 
+    def test_custom_integration_and_hacs_metadata(self) -> None:
+        manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+        hacs = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+
+        self.assertEqual(manifest["codeowners"], ["@sepo83"])
+        self.assertEqual(
+            manifest["documentation"],
+            "https://github.com/sepo83/ha_signalduino",
+        )
+        self.assertEqual(
+            manifest["issue_tracker"],
+            "https://github.com/sepo83/ha_signalduino/issues",
+        )
+        self.assertEqual(manifest["integration_type"], "hub")
+        self.assertEqual(
+            hacs,
+            {
+                "name": "HA SignalDuino",
+                "content_in_root": True,
+                "homeassistant": "2026.12.0",
+            },
+        )
+        self.assertIn("Home Assistant 2026.12.0 or newer", readme)
+        self.assertIn("Fine Offset WH31 / DP50", readme)
+        self.assertIn("Fine Offset WH25 / WH25A / WH32B", readme)
+        self.assertNotIn("switch or the start button", readme)
+
     @staticmethod
     def _value_at(value, path):
         for key in path:

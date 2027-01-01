@@ -19,8 +19,9 @@ The integration currently provides:
 - consistent **HA SignalDuino** user-facing branding with preserved `ha_signalduino` technical identifiers.
 - frequency-specific protocol selection and decoder filtering for each gateway.
 - versioned ESPHome event compatibility with legacy firmware support and incompatible-contract diagnostics.
+- HACS-compatible packaging metadata and current custom-integration user documentation.
 
-The current validation baseline is **205 passing Python tests**. Both ESPHome examples pass configuration validation; the 433.92 MHz firmware includes the versioned `MS` C++ formatter, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
+The current validation baseline is **206 passing Python tests**. Both ESPHome examples pass configuration validation; the 433.92 MHz firmware includes the versioned `MS` C++ formatter, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
 
 ## Completed milestones
 
@@ -35,6 +36,7 @@ The current validation baseline is **205 passing Python tests**. Both ESPHome ex
 | Project and integration naming | Done | User-facing UI, device metadata, notifications, logs, documentation, and branding assets consistently use **HA SignalDuino** while technical `ha_signalduino` identifiers remain unchanged. |
 | Gateway frequency protocol filtering | Done | Options and decoders expose only protocols compatible with the configured 433.92 MHz or 868.35 MHz gateway; new defaults are filtered by frequency. |
 | ESPHome contract versioning | Done | Current YAML reports event-contract major 1, the 433 MHz C++ serializer embeds component major `CV=1`, Home Assistant accepts legacy unversioned firmware, and unsupported reported versions fail with explicit diagnostics before decoding. |
+| Custom-integration packaging | Done | Manifest supplies documentation, owner, issue tracker, integration type, and version metadata; HACS root packaging and user-facing installation/support documentation are present. |
 
 ## Fresh-install persistence boundary
 
