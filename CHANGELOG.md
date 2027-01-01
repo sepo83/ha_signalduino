@@ -2,6 +2,20 @@
 
 All notable changes to `ha_signalduino` are documented here.
 
+## 0.5.1 — 2027-01-01
+
+### Fixed
+
+- Fixed FreeTec protocol 32.1 demodulation for Ralf9's absolute 150 µs clock definition.
+- Prevented live FreeTec doorbell captures from being claimed by the broader ITv1/EV1527 protocol-3 timing.
+- Added regression coverage for FHEM-equivalent addresses `P32#371BA3` and `P32#B6B3A3`.
+
+### Validation
+
+- 189 Python tests pass.
+- A real doorbell capture is now learned as protocol 32.1.
+- `git diff --check` passes.
+
 ## 0.5.0 — 2027-01-01
 
 ### Added

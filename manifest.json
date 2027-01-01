@@ -1,7 +1,7 @@
 {
   "domain": "ha_signalduino",
   "name": "Signalduino",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "config_flow": true,
   "requirements": [],
   "dependencies": ["radio_frequency"],

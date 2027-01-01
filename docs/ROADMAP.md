@@ -17,7 +17,7 @@ The integration currently provides:
 - stable Fine Offset WH25/WH25A/WH32B protocol 205 with live capture validation;
 - complete SIGNALduino/RFFHEM protocol support inventory with registry drift checks.
 
-The current validation baseline is **186 passing Python tests**. Both ESPHome examples pass configuration validation, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
+The current validation baseline is **189 passing Python tests**. Both ESPHome examples pass configuration validation, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
 
 ## Completed milestones
 
