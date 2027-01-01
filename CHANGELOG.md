@@ -2,16 +2,38 @@
 
 All notable changes to **HA SignalDuino** (`ha_signalduino`) are documented here.
 
-## Unreleased
+## 0.6.0 — 2027-01-01
+
+### Added
+
+- Added GitHub Actions validation for the complete Python suite and both ESPHome example configurations.
 
 ### Changed
 
 - Reduced unsupported ambient RF frames from warning-level log entries to debug-level diagnostics; valid sender updates remain unchanged.
+- Made payload entity descriptions and protocol-specific metadata registry-driven.
+- Replaced the mixed completed/future roadmap with a prioritized long-term backlog.
+- Shortened user documentation and separated archived review evidence from current guidance.
 - Standardized the user-facing integration, gateway, notification, and documentation name as **HA SignalDuino** while preserving the `ha_signalduino` technical identifiers and upstream **SIGNALduino** attribution.
 - Limited protocol selection and decoding to formats compatible with each gateway frequency, and filtered new config-entry defaults accordingly.
 - Added independent ESPHome event-contract versioning. Contract 1 is reported by current YAML examples, the 433 MHz `signalduino_ms` C++ serializer embeds `CV=1`, older unversioned firmware remains accepted, and unsupported future contracts are rejected with gateway diagnostics.
 - Added Home Assistant custom-integration manifest metadata and HACS root-repository metadata; refreshed installation, support, compatibility, and supported-device documentation.
 - Linked HA SignalDuino gateway service devices to their verified ESPHome device through the native event `device_id`, without merging device identities.
+
+### Fixed
+
+- Prevented sender addresses from leaking through exported runtime diagnostics.
+- Diagnosed byte-aligned `MN` packets separately from `MS` pulse captures.
+- Added the missing payload-decoding status to the RF status entity contract.
+- Enforced configured gateway frequency for legacy events without frequency metadata and for protocol 0 fallback.
+- Made historical default-whitelist migrations frequency-aware and rejected unsupported persisted gateway frequencies.
+- Removed the unused `radio_frequency` Home Assistant manifest dependency.
+
+### Validation
+
+- 213 Python tests pass.
+- Both ESPHome configurations pass `esphome config` with ESPHome 2026.12.3.
+- `python -m compileall -q -f .` and `git diff --check` pass.
 
 ## 0.5.1 — 2027-01-01
 
