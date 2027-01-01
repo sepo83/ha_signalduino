@@ -178,11 +178,11 @@ The runtime uses the registry and generic engine for:
 - Protocol 41;
 - Weather 0.1;
 - Weather 0.4;
-- Protocol 125 / Fine Offset WH31 and DP50 (experimental);
+- Protocol 125 / Fine Offset WH31 and DP50;
 - Protocol 204 / Fine Offset WH24 and WH65A/B;
 - optional Protocol 0 fallback.
 
-Protocol 125 uses a capture decoder for the 868.35 MHz CC1101 FIFO path. It validates the Fine Offset CRC-8 and Sum-8, extracts the first seven protocol bytes from a padded `MN` packet, and selects identity from the sensor ID and channel. The channel is also exposed in Home Assistant device metadata and weather entity attributes. The protocol is registered but disabled by default until final variant and live acceptance.
+Protocol 125 uses a capture decoder for the 868.35 MHz CC1101 FIFO path. It validates the Fine Offset CRC-8 and Sum-8, extracts the first seven protocol bytes from a padded `MN` packet, and selects identity from the sensor ID and channel. The channel is also exposed in Home Assistant device metadata and weather entity attributes. Live two-channel validation is complete, and the stable protocol is enabled by default.
 
 Protocol 204 uses a capture decoder because CC1101 FIFO mode completes sync and packet alignment before Python receives the `MN` frame. Its protocol-local payload hook validates CRC, applies the `WH24_65B` scaling, and selects stable identity from the sensor ID.
 

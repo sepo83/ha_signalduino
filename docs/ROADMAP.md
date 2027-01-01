@@ -13,7 +13,7 @@ The integration currently provides:
 - event and weather entities with gateway-scoped Home Assistant devices;
 - separate 433.92 MHz ASK/OOK and 868.35 MHz 2-FSK ESPHome examples;
 - Weather 0.1 RFFHEM framing and Fine Offset WH24/WH65 protocol 204;
-- experimental Fine Offset WH31/DP50 protocol 125 import with reference-capture coverage;
+- Fine Offset WH31/DP50 protocol 125 with two-channel live hardware validation;
 - complete SIGNALduino/RFFHEM protocol support inventory with registry drift checks.
 
 The current validation baseline is **164 passing Python tests**. Both ESPHome examples pass configuration validation, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
@@ -26,6 +26,7 @@ The current validation baseline is **164 passing Python tests**. Both ESPHome ex
 | Multi-gateway and frequency isolation | Done | Independent source IDs, frequencies, runtime state, and sender device identifiers. |
 | Weather 0.1 RFFHEM takeover | Done | Reference timing, CUL framing, model branches, Mebus CRC, model-aware identity, and relearning documentation. |
 | Fine Offset WH24 / WH65 protocol 204 | Done | Hardware-validated 868.35 MHz `MN` reception, CRC payload decoding, nine weather entities, stable identity, and default enablement. |
+| Fine Offset WH31 / DP50 protocol 125 | Done | Ralf9-compatible 868.35 MHz `MN` reception, CRC/Sum-8 validation, channel-aware identity, live two-channel verification, weather entities, and default enablement. |
 | SIGNALduino protocol support matrix | Done | Ralf9/RFFHEM upstream inventory, local implementation/test/default status, explicit ID deviations, and registry-to-documentation drift coverage. |
 
 ## Fresh-install persistence boundary
@@ -39,18 +40,6 @@ These items are not part of the current completed feature set unless separately 
 ### Review ITv1 and FreeTec 32.1 overlap
 
 Recheck ITv1 (protocol 3) and FreeTec 32.1 because two identical doorbell buttons are currently decoded as different protocols. Preserve representative captures, compare decoder matches and priority, and add regression coverage for deterministic protocol selection and stable sender identity.
-
-### Fine Offset WH31 protocol import
-
-Protocol 125 is now implemented from Ralf9's original definition and remains experimental and disabled by default. The registry, FIFO capture decoder, CRC/Sum-8 validation, channel-aware identity, temperature/humidity/battery entities, learning path, and reference-capture regressions are complete. A real WH31 sender was detected by the integration and delivered plausible temperature, humidity, and battery data. The channel is visible in device metadata and entity attributes; sensors with the same ID on different channels remain separate devices.
-
-Before marking the milestone complete:
-
-- confirm the exact supported WH31E, WH31B, DP50, and DNT000005 variants from captures rather than by upstream naming alone;
-- decide whether the protocol can become stable and/or enabled by default after broader variant and overlap evidence;
-- record final acceptance and remaining limitations in a review record.
-
-Current implementation and remaining evidence are tracked in [TODO_WH31.md](TODO_WH31.md).
 
 ### Unify project and integration naming
 

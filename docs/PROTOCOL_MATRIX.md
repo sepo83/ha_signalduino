@@ -168,7 +168,7 @@ The message format is derived from RFFHEM fields: `sync`/timed pulse-pair defini
 | `121` | Busch-Transcontrol | Unspecified | MU | — | — | — | Upstream registry definition; no local decoder/capture. Ralf9 advanced source also contains this key. FHEM client `SD_UT`. |
 | `122` | TM40 | 433.92 MHz | MU | — | — | — | Upstream registry definition; no local decoder/capture. Ralf9 advanced source also contains this key. FHEM client `SD_WS`. |
 | `123` | IBS-P01R | 433.92 MHz | MN | — | — | — | Upstream registry definition; no local decoder/capture. Ralf9 advanced source also contains this key. FHEM client `SD_WS`. |
-| `125` | Fine Offset WH31 / DP50 | 868.35 MHz | MN | Yes | test_weather_wh31 + live WH31 | Optional | Ralf9 protocol 125 capture, payload, integrity, identity, and live reception with plausible values; experimental and disabled by default. FHEM client `SD_WS`. |
+| `125` | Fine Offset WH31 / DP50 | 868.35 MHz | MN | Yes | test_weather_wh31 + two-channel live WH31 | Default | Ralf9 protocol 125 capture, payload, integrity, channel-aware identity, and successful two-channel live reception with plausible values. FHEM client `SD_WS`. |
 | `126 (ID 125)` | WH40 | 868.35 MHz | MN | — | — | — | Upstream registry definition; no local decoder/capture. Ralf9 advanced source also contains this key. FHEM client `SD_WS`. |
 | `127` | RCnoName127 | 433.92 MHz | MU | — | — | — | Upstream registry definition; no local decoder/capture. Ralf9 advanced source also contains this key. FHEM client `SD_UT`. |
 | `127.1` | RCnoName127 | 433.92 MHz | MS | — | — | — | Upstream registry definition; no local decoder/capture. Ralf9 advanced source also contains this key. FHEM client `SD_UT`. |
