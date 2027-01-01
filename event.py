@@ -127,6 +127,7 @@ async def async_setup_entry(
             return
         link_gateway_to_esphome_device(
             hass,
+            entry.entry_id,
             entry.data[CONF_SOURCE_ID],
             event_data.get("device_id"),
         )

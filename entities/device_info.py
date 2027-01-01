@@ -67,21 +67,25 @@ def ensure_gateway_device(hass, entry) -> str:
 
 
 def apply_sender_area(
-    hass, source_id: str, device_key: str, area_id: str | None
+    hass, config_entry_id: str, source_id: str, device_key: str, area_id: str | None
 ) -> None:
     """Apply a stored area to an existing gateway-scoped sender device."""
     if not area_id:
         return
     registry = dr.async_get(hass)
     device_entry = registry.async_get_device_by_identifier(
-        (DOMAIN, gateway_device_identifier(source_id, device_key))
+        config_entry_id,
+        (DOMAIN, gateway_device_identifier(source_id, device_key)),
     )
     if device_entry is not None:
         registry.async_update_device(device_entry.id, area_id=area_id)
 
 
 def link_gateway_to_esphome_device(
-    hass, source_id: str, esphome_device_id: str | None
+    hass,
+    config_entry_id: str,
+    source_id: str,
+    esphome_device_id: str | None,
 ) -> bool:
     """Link a gateway service device to its verified ESPHome device."""
     if not isinstance(esphome_device_id, str) or not esphome_device_id:
@@ -97,7 +101,8 @@ def link_gateway_to_esphome_device(
         return False
 
     gateway = registry.async_get_device_by_identifier(
-        (DOMAIN, gateway_service_device_identifier(source_id))
+        config_entry_id,
+        (DOMAIN, gateway_service_device_identifier(source_id)),
     )
     if gateway is None or gateway.id == esphome_device.id:
         return False

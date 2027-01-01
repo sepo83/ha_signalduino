@@ -124,8 +124,13 @@ class FakeRegistry:
         self.devices = {}
         self.updates = []
 
-    def async_get_device_by_identifier(self, identifier):
-        return self.devices.get(frozenset({identifier}))
+    def async_get_device_by_identifier(self, config_entry_id, identifier):
+        device = self.devices.get(frozenset({identifier}))
+        if device is None:
+            return None
+        if getattr(device, "config_entry_id", config_entry_id) != config_entry_id:
+            return None
+        return device
 
     def async_get_or_create(self, **kwargs):
         identifiers = frozenset(kwargs["identifiers"])
@@ -391,12 +396,12 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertFalse(
             device_info.link_gateway_to_esphome_device(
-                hass, "rf-gateway-433", None
+                hass, "entry-1", "rf-gateway-433", None
             )
         )
         self.assertFalse(
             device_info.link_gateway_to_esphome_device(
-                hass, "rf-gateway-433", "missing-device"
+                hass, "entry-1", "rf-gateway-433", "missing-device"
             )
         )
         self.assertIsNone(gateway.via_device_id)

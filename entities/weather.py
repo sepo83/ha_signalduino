@@ -93,7 +93,11 @@ class Weather0_1Sensor(SensorEntity):
             self._reading = cached_reading
             self.async_write_ha_state()
         apply_sender_area(
-            self.hass, self._source_id, self._device_key, self._area_id
+            self.hass,
+            self._entry.entry_id,
+            self._source_id,
+            self._device_key,
+            self._area_id,
         )
 
     async def async_will_remove_from_hass(self) -> None:

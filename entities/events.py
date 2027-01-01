@@ -36,6 +36,7 @@ class IntertechnoButtonEvent(EventEntity):
     def __init__(
         self, entry: ConfigEntry, first_frame: DecodedFrame, device: dict[str, str | None]
     ) -> None:
+        self._entry = entry
         self._attr_unique_id = f"{entry.entry_id}_{first_frame.device_key}_button_event"
         self._role = device.get("role") or "button"
         self._protocol_id = str(device.get("protocol_id") or first_frame.protocol_id)
@@ -89,7 +90,11 @@ class IntertechnoButtonEvent(EventEntity):
         self._pending_frames.clear()
 
         apply_sender_area(
-            self.hass, self._source_id, self._device_key, self._area_id
+            self.hass,
+            self._entry.entry_id,
+            self._source_id,
+            self._device_key,
+            self._area_id,
         )
 
     @callback
