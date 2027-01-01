@@ -144,6 +144,24 @@ ESPHome `config` and `compile` commands were not rerun during this collection re
   - retain detailed hardware guidance only in `docs/ESPHOME.md`;
   - retain historical evidence in the archive without linking it as current truth.
 
+### PR-013 — The roadmap mixes completed status with future planning
+
+- **Severity:** Low
+- **Affected:** `docs/ROADMAP.md`, `docs/DEVELOPMENT.md`, `docs/ARCHITECTURE.md`, README
+- **Observation:** The roadmap contains current position, completed milestones, resolved items under "explicitly deferred work", future features, validation status, and quality/process rules. Completed state is repeated across the other current documents.
+- **Impact:** The document cannot serve as a reliable prioritization backlog. Finished work obscures remaining long-term decisions, resolved items look actionable, and volatile status must be synchronized across several files.
+- **Recommended target role:** Rename the document to a future-oriented backlog, for example `BACKLOG.md`. Keep there all non-short-term TODOs and feature ideas, grouped and ready for prioritization. Keep only:
+  - open features and capability gaps;
+  - external validation gaps;
+  - architecture decisions still to be made;
+  - priority, dependency, rationale, and acceptance criteria for each item;
+- **Relocation rules:**
+  - completed milestones belong in `CHANGELOG.md` or archived review/release records;
+  - the current validated state belongs in one concise status section, ideally in `docs/DEVELOPMENT.md`;
+  - implementation boundaries belong in `docs/ARCHITECTURE.md`;
+  - short-term implementation tasks belong in issues, not the long-term backlog.
+- **Recommended acceptance criterion:** A contributor can read the renamed backlog once and identify all open non-short-term work without encountering completed or resolved items. Duplicated current-status text no longer appears in README, architecture, development, and backlog documents.
+
 ## Additional review notes
 
 ### Approved sender entities survive a disabled protocol
@@ -176,7 +194,7 @@ The receiver first selects the highest-priority decoded protocol and the event l
 1. **PR-001:** remove sender address leakage from exported diagnostics.
 2. **PR-002 and PR-003:** align format diagnostics and status contracts.
 3. **PR-004 through PR-006:** make legacy event frequency, migration defaults, and current schema frequency rules consistent.
-4. **PR-010 through PR-012:** establish one concise and consistent documentation structure.
+4. **PR-010 through PR-013:** establish one concise and consistent documentation structure and a future-only prioritized backlog.
 5. **PR-007 through PR-009:** close packaging and validation gaps before relying on release automation.
 
 No implementation or documentation cleanup was performed as part of this review.
