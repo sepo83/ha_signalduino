@@ -4,6 +4,8 @@ This guide explains how to add or migrate a SIGNALduino/RFFHEM protocol without 
 
 The registry in `protocols.py`, the `ProtocolSpec` model, and the generic engine in `protocol_engine.py` are the extension points. Simple pulse-pair protocols should require a definition, an identity hook, and tests. Add other hooks only when the protocol cannot be represented by the declarative fields.
 
+See [PROTOCOL_MATRIX.md](PROTOCOL_MATRIX.md) for the complete Ralf9/RFFHEM inventory and the implemented, tested, and default-enabled status of every upstream definition.
+
 ## Current registration pipeline
 
 The runtime uses this path:

@@ -14,6 +14,7 @@ Use the specialized documents when changing a specific area:
 - [ESPHOME.md](ESPHOME.md) for the CC1101 and firmware boundary.
 - [MESSAGE_FORMATS.md](MESSAGE_FORMATS.md) for `MS`, `MU`, `MC`, and event metadata.
 - [PROTOCOLS.md](PROTOCOLS.md) for registry definitions and new decoder work.
+- [PROTOCOL_MATRIX.md](PROTOCOL_MATRIX.md) for upstream and local protocol support status.
 - [MULTI_GATEWAY.md](MULTI_GATEWAY.md) for source IDs, frequency behavior, and isolation.
 
 ## Work rules
@@ -200,4 +201,4 @@ Prefer a delta review for routine work and a full review at final acceptance. Wh
 
 ## Current validation status
 
-The current Python baseline is 148 passing tests after the Fine Offset WH24/WH65 protocol-204 implementation and live-capture regression. The 433.92 MHz and 868.35 MHz ESPHome configurations have both passed `esphome config` validation with temporary secrets. The 868.35 MHz firmware has also passed a full `esphome compile`. Host C++ fixture-runner limitations must still be recorded separately.
+The current Python baseline is 149 passing tests after the Fine Offset WH24/WH65 protocol-204 implementation, live-capture regression, and protocol-matrix drift coverage. The 433.92 MHz and 868.35 MHz ESPHome configurations have both passed `esphome config` validation with temporary secrets. The 868.35 MHz firmware has also passed a full `esphome compile`. Host C++ fixture-runner limitations must still be recorded separately.

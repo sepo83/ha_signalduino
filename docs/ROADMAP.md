@@ -12,9 +12,10 @@ The integration currently provides:
 - receiver routing, learning, approval, diagnostics, and per-gateway deduplication;
 - event and weather entities with gateway-scoped Home Assistant devices;
 - separate 433.92 MHz ASK/OOK and 868.35 MHz 2-FSK ESPHome examples;
-- Weather 0.1 RFFHEM framing and Fine Offset WH24/WH65 protocol 204.
+- Weather 0.1 RFFHEM framing and Fine Offset WH24/WH65 protocol 204;
+- complete SIGNALduino/RFFHEM protocol support inventory with registry drift checks.
 
-The current validation baseline is **148 passing Python tests**. Both ESPHome examples pass configuration validation, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
+The current validation baseline is **149 passing Python tests**. Both ESPHome examples pass configuration validation, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
 
 ## Completed milestones
 
@@ -24,6 +25,7 @@ The current validation baseline is **148 passing Python tests**. Both ESPHome ex
 | Multi-gateway and frequency isolation | Done | Independent source IDs, frequencies, runtime state, and sender device identifiers. |
 | Weather 0.1 RFFHEM takeover | Done | Reference timing, CUL framing, model branches, Mebus CRC, model-aware identity, and relearning documentation. |
 | Fine Offset WH24 / WH65 protocol 204 | Done | Hardware-validated 868.35 MHz `MN` reception, CRC payload decoding, nine weather entities, stable identity, and default enablement. |
+| SIGNALduino protocol support matrix | Done | Ralf9/RFFHEM upstream inventory, local implementation/test/default status, explicit ID deviations, and registry-to-documentation drift coverage. |
 
 ## Fresh-install persistence boundary
 
@@ -32,6 +34,10 @@ The integration accepts config-entry version 2 and complete schema-versioned opt
 ## Explicitly deferred work
 
 These items are not part of the current completed feature set unless separately scheduled and accepted.
+
+### Review ITv1 and FreeTec 32.1 overlap
+
+Recheck ITv1 (protocol 3) and FreeTec 32.1 because two identical doorbell buttons are currently decoded as different protocols. Preserve representative captures, compare decoder matches and priority, and add regression coverage for deterministic protocol selection and stable sender identity.
 
 ### Fine Offset WH31 protocol import
 
@@ -45,21 +51,6 @@ Before marking this complete:
 - validate stable sender identity independently from mutable measurements;
 - expose only supported weather entities after explicit learning and approval;
 - document supported WH31 variants, default activation, and any overlap with Fine Offset WH24/WH65 protocol 204.
-
-### SIGNALduino protocol support matrix
-
-Create and maintain a tabular overview of all known SIGNALduino/RFFHEM protocols. The matrix should distinguish declared upstream protocol support from the behavior implemented and validated in this integration.
-
-The table must include at least these columns:
-
-- protocol ID and protocol/device name;
-- frequency and message format;
-- `Implemented` status;
-- `Tested` status;
-- supported default/optional activation;
-- known references, captures, and limitations.
-
-The overview must be generated from or checked against `protocols.py` where practical so implemented status and registry drift are detectable in tests or review.
 
 ### Signal-strength placement review
 
