@@ -103,7 +103,7 @@ ESPHome `config` and `compile` commands were not rerun during this collection re
 
 ### PR-007 — Current validation is not close to a real Home Assistant or formatter integration test
 
-- **Status:** Partially resolved
+- **Status:** Resolved
 - **Severity:** Medium
 - **Affected:** test infrastructure, CI/release process
 - **Observation:**
@@ -174,7 +174,8 @@ ESPHome `config` and `compile` commands were not rerun during this collection re
   - retain protocol-specific details only in `docs/PROTOCOLS.md`;
   - retain detailed hardware guidance only in `docs/ESPHOME.md`;
   - retain historical evidence in the archive without linking it as current truth.
-- **Resolution:** Completed/future status was separated by replacing `ROADMAP.md` with a future-only backlog. Current implementation details, development status, and hardware guidance still require a later dedicated shortening pass.
+- **Resolution:** Completed/future status was separated by replacing `ROADMAP.md` with a future-only backlog. The README is now a short user entry point; protocol details remain in protocol docs, hardware details in the ESPHome guide, architecture details in the architecture guide, and volatile validation status in development documentation.
+- **Validation:** Translation/metadata tests pass and active documentation references resolve to the new backlog structure.
 
 ### PR-013 — The roadmap mixes completed status with future planning
 
