@@ -43,6 +43,26 @@ def _mn_message(payload: bytes) -> str:
 
 
 class WeatherWh25Tests(unittest.TestCase):
+    def test_decodes_live_sd_ws_205_captures(self) -> None:
+        captures = (
+            ("ECC25E38258DF6", 20.6, 56, 961.3),
+            ("ECC2665F258C24", 21.4, 95, 961.2),
+            ("ECC2665F258D25", 21.4, 95, 961.3),
+        )
+
+        for encoded, temperature, humidity, pressure in captures:
+            with self.subTest(encoded=encoded):
+                reading = decode_weather_wh25_payload(_bits(bytes.fromhex(encoded)))
+
+                self.assertIsNotNone(reading)
+                assert reading is not None
+                self.assertEqual(reading.sensor_id, 0xCC)
+                self.assertEqual(reading.temperature, temperature)
+                self.assertEqual(reading.humidity, humidity)
+                self.assertEqual(reading.pressure, pressure)
+                self.assertFalse(reading.battery_ok)
+                self.assertFalse(reading.bitsum_validated)
+
     def test_decodes_reference_shape_without_bitsum(self) -> None:
         reading = decode_weather_wh25_payload(_bits(_payload()))
 
@@ -172,8 +192,8 @@ class WeatherWh25Tests(unittest.TestCase):
 
         self.assertEqual(spec.name, "Fine Offset WH25 / WH25A / WH32B FSK weather sensor")
         self.assertEqual(spec.known_freqs_hz, (868_300_000, 868_350_000))
-        self.assertEqual(spec.development_status, "experimental")
-        self.assertFalse(spec.enabled_by_default)
+        self.assertEqual(spec.development_status, "stable")
+        self.assertTrue(spec.enabled_by_default)
         self.assertEqual((spec.length_min, spec.length_max), (56, 64))
 
 

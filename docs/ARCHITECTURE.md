@@ -187,7 +187,7 @@ Protocol 125 uses a capture decoder for the 868.35 MHz CC1101 FIFO path. It vali
 
 Protocol 204 uses a capture decoder because CC1101 FIFO mode completes sync and packet alignment before Python receives the `MN` frame. Its protocol-local payload hook validates CRC, applies the `WH24_65B` scaling, and selects stable identity from the sensor ID.
 
-Protocol 205 uses one registry entry for Ralf9's 205 and 205.1 payload variants. It validates Sum-8, optionally validates the reversed-nibble bitsum, and exposes temperature, humidity, pressure, and battery through the generic payload path. It is disabled by default pending a real `SD_WS_205` capture.
+Protocol 205 uses one registry entry for Ralf9's 205 and 205.1 payload variants. It validates Sum-8, optionally validates the reversed-nibble bitsum, and exposes temperature, humidity, pressure, and battery through the generic payload path. It is stable and enabled by default after live seven-byte capture validation. The Ralf9 battery-bit polarity remains documented as an open comparison point.
 
 Weather definitions own payload and device-identity hooks. Current migrated definitions do not require post-demodulation hooks.
 

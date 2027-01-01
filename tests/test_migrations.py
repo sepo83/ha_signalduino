@@ -131,7 +131,7 @@ class OptionsSchemaTests(unittest.TestCase):
         self.assertEqual(migrated_default[CONF_OPTIONS_SCHEMA_VERSION], OPTIONS_SCHEMA_VERSION)
         self.assertEqual(
             migrated_default[CONF_PROTOCOL_WHITELIST],
-            ["0.1", "3", "32.1", "41", "125", "204"],
+            ["0.1", "3", "32.1", "41", "125", "204", "205"],
         )
         self.assertIsNotNone(migrated_custom)
         assert migrated_custom is not None

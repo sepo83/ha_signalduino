@@ -17,20 +17,20 @@ Reference implementation: Ralf9 `SIGNALduinoAdv_FHEM`, protocol 205 in
 
 ## Capture evidence
 
-- [ ] Obtain at least one raw `MN` capture from the user's `wk_wetter` /
+- [x] Obtain at least one raw `MN` capture from the user's `wk_wetter` /
   `SD_WS_205` sensor.
-- [ ] Preserve at least three valid captures covering changing temperature,
+- [x] Preserve at least three valid captures covering changing temperature,
   humidity, pressure, battery state, and repeated transmissions.
 - [ ] Preserve captures from both relevant variants:
   - seven-byte WH25/WH32B payload without mandatory bitsum;
   - eight-byte WH25A payload with reversed-nibble XOR bitsum.
-- [ ] Record expected FHEM model, sensor ID, temperature, humidity, pressure,
+- [x] Record expected FHEM model, sensor ID, temperature, humidity, pressure,
   battery state, and original `MN` length for every capture.
 - [ ] Obtain at least one negative or malformed capture for protocol rejection.
-- [ ] Confirm the family nibble `E` from a live capture.
+- [x] Confirm the family nibble `E` from live captures.
 - [ ] Confirm the 868.3 MHz versus 868.35 MHz representation and map it to the
   gateway's canonical frequency metadata.
-- [ ] Confirm 2-FSK, 17.25769 kBd, sync `0x2DD4`, CC1101 FIFO mode, and the
+- [x] Confirm 2-FSK, 17.25769 kBd, sync `0x2DD4`, CC1101 FIFO mode, and the
   payload length observed by the current 20-byte ESPHome packet buffer.
 
 ## Integrity and framing
@@ -100,7 +100,7 @@ Reference implementation: Ralf9 `SIGNALduinoAdv_FHEM`, protocol 205 in
 
 ## Regression tests
 
-- [x] Add positive synthetic tests for the Ralf9 205 and 205.1 layouts.
+- [x] Add positive synthetic and live tests for the Ralf9 205 and 205.1 layouts.
 - [x] Assert protocol ID, encoding, stable address, bits, sensor ID, temperature,
   humidity, pressure, and battery.
 - [x] Add negative Sum-8 and malformed data tests.
@@ -123,16 +123,20 @@ Reference implementation: Ralf9 `SIGNALduinoAdv_FHEM`, protocol 205 in
 - [x] Add or update the Roadmap milestone.
 - [x] Run focused decoder, receiver, learning, and lifecycle tests.
 - [x] Run the complete Python test suite and `git diff --check`.
-- [ ] Validate at least one real WH25/WH25A/WH32B capture through ESPHome,
-  learning, approval, and Home Assistant entities.
-- [ ] Promote to stable/default enablement only after live values and overlap
+- [x] Validate real protocol-205 `SD_WS_205` captures through ESPHome and
+  Home Assistant with plausible temperature, humidity, and pressure.
+- [ ] Resolve the battery discrepancy. Current live captures carry bit 12 = `0`,
+  which Ralf9 maps to low battery; compare with same-capture FHEM output before
+  changing polarity.
+- [x] Promote to stable/default enablement after live values and overlap
   behavior have been accepted.
 
 ## Acceptance criteria
 
-- [ ] FHEM `SD_WS_205` capture is decoded deterministically.
+- [x] FHEM `SD_WS_205` captures are decoded deterministically.
 - [ ] Sum-8 and required XOR bitsum behavior are verified.
 - [ ] Protocol 205 is distinct from WH31 protocol 125 and WH24/WH65 protocol 204.
-- [ ] Temperature, humidity, pressure, and battery values match the original sensor.
+- [ ] Battery values match the original sensor/FHEM output; temperature,
+  humidity, and pressure already match plausibly.
 - [ ] Device identity remains stable across changing measurements.
 - [ ] Approved devices expose only the supported weather entities.

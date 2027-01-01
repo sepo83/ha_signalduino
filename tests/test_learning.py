@@ -90,7 +90,10 @@ class LearningMetadataTests(unittest.TestCase):
 
     def test_generic_protocol_is_not_enabled_by_default(self) -> None:
         self.assertNotIn("0", DEFAULT_PROTOCOL_IDS)
-        self.assertEqual(DEFAULT_PROTOCOL_IDS, ("0.1", "3", "32.1", "41", "125", "204"))
+        self.assertEqual(
+            DEFAULT_PROTOCOL_IDS,
+            ("0.1", "3", "32.1", "41", "125", "204", "205"),
+        )
 
     def test_protocol_names_are_user_facing(self) -> None:
         self.assertEqual(protocol_name_for_id("3"), "ITv1 / EV1527 / PT2262")

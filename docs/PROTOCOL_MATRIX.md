@@ -195,7 +195,7 @@ The message format is derived from RFFHEM fields: `sync`/timed pulse-pair defini
 | `202` | TX22 | 868.3 MHz | MN | — | — | — | Present in Ralf9 advanced source only. FHEM client `LaCrosse`. |
 | `203` | TX38 | 868.3 MHz | MN | — | — | — | Present in Ralf9 advanced source only. FHEM client `LaCrosse`. |
 | `204` | WH24 / WH65A/B | 868.3 MHz | MN | Yes | test_weather_wh65 / live capture | Default | Ralf9 upstream definition with sync `2DD4`, 2-FSK FIFO mode, and FHEM client `SD_WS`. |
-| `205` | WH25 / WH25A / WH32B | 868.3 / 868.35 MHz | MN | Yes | test_weather_wh25 | Optional | Ralf9 protocol 205 payload, Sum-8, and optional 205.1 bitsum decoder; experimental and disabled by default. FHEM client `SD_WS`. |
+| `205` | WH25 / WH25A / WH32B | 868.3 / 868.35 MHz | MN | Yes | test_weather_wh25 + live SD_WS_205 | Default | Ralf9 protocol 205 capture and Sum-8; the live seven-byte sender delivered plausible temperature, humidity, and pressure. Battery polarity remains an open known issue for a FHEM cross-check. FHEM client `SD_WS`. |
 | `205.1` | WH25 / WH25A | 868.3 MHz | MN | Via 205 | test_weather_wh25 | Via 205 | Integrated into the protocol-205 capture path; a valid reversed-nibble bitsum yields an eight-byte normalized frame. FHEM client `SD_WS`. |
 | `206` | W136 | 868.3 MHz | MN | — | — | — | Present in Ralf9 advanced source only. FHEM client `SD_WS`. |
 | `207` | Bresser Profi 7in1 | 868.35 MHz | MN | — | — | — | Present in Ralf9 advanced source only. FHEM client `SD_WS`. |

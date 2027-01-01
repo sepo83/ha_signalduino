@@ -489,7 +489,7 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(await self.integration.async_migrate_entry(hass, entry))
         self.assertEqual(
             entry.options["protocol_whitelist"],
-            ["0.1", "3", "32.1", "41", "125", "204"],
+            ["0.1", "3", "32.1", "41", "125", "204", "205"],
         )
 
     async def test_config_entry_migration_rejects_unsupported_version(self):

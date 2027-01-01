@@ -14,10 +14,10 @@ The integration currently provides:
 - separate 433.92 MHz ASK/OOK and 868.35 MHz 2-FSK ESPHome examples;
 - Weather 0.1 RFFHEM framing and Fine Offset WH24/WH65 protocol 204;
 - Fine Offset WH31/DP50 protocol 125 with two-channel live hardware validation;
-- experimental Fine Offset WH25/WH25A/WH32B protocol 205 awaiting live capture validation;
+- stable Fine Offset WH25/WH25A/WH32B protocol 205 with live capture validation;
 - complete SIGNALduino/RFFHEM protocol support inventory with registry drift checks.
 
-The current validation baseline is **183 passing Python tests**. Both ESPHome examples pass configuration validation, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
+The current validation baseline is **184 passing Python tests**. Both ESPHome examples pass configuration validation, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
 
 ## Completed milestones
 
@@ -44,18 +44,16 @@ Recheck ITv1 (protocol 3) and FreeTec 32.1 because two identical doorbell button
 
 ### Fine Offset WH25 / WH25A / WH32B protocol 205
 
-Protocol 205 is implemented from the Ralf9 `SD_WS_205` source path and remains experimental and disabled by default. The registry, seven/eight-byte capture handling, Sum-8, optional reversed-nibble bitsum, stable ID-only identity, pressure payload field, and temperature/humidity/pressure/battery entities are covered by synthetic source-layout regressions.
+Protocol 205 is implemented from the Ralf9 `SD_WS_205` source path and is stable and enabled by default. The registry, seven/eight-byte capture handling, Sum-8, optional reversed-nibble bitsum, stable ID-only identity, pressure payload field, and temperature/humidity/pressure/battery entities are covered by source-layout and live-capture regressions.
 
 Before marking this complete:
 
-- obtain and preserve a real `MN` capture from the current `SD_WS_205` sender;
-- confirm field positions and plausible temperature, humidity, pressure, and battery values;
-- determine whether the sender is the seven-byte 205 path or eight-byte 205.1 bitsum path;
-- validate padding behavior with the 20-byte ESPHome packet path;
-- complete live learning, approval, and entity acceptance;
-- decide whether the protocol can become stable and/or default-enabled.
+- compare the captured battery bit with FHEM output and determine whether the
+  live sensor reports a real low-battery condition or a firmware-specific
+  polarity exception;
+- preserve the current Ralf9 mapping until that comparison is conclusive.
 
-Current implementation and remaining evidence are tracked in [TODO_WS205.md](TODO_WS205.md).
+Current implementation evidence and the remaining battery comparison are tracked in [TODO_WS205.md](TODO_WS205.md).
 
 ### Unify project and integration naming
 

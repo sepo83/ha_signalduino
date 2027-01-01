@@ -309,7 +309,9 @@ The first hexadecimal nibble is `E`. The FHEM source lays out the remainder as s
 
 Temperature is decoded as `((high-bits & 3) * 256 + low-byte - 400) / 10`, humidity is a byte value, pressure is a two-byte value divided by 10, and bit 12 maps `1` to battery OK and `0` to low battery. Stable identity is `P205#<sensor-id>`; mutable weather measurements and battery state are excluded.
 
-The capture hook accepts synchronized `MN` packets. A valid nonzero eighth byte is treated as the WH25A bitsum and must validate; zero is treated as the padded seven-byte protocol-205 form. Protocol 205 remains experimental and disabled by default until real `SD_WS_205` captures validate the field positions, pressure range, and 205/205.1 classification.
+The capture hook accepts synchronized `MN` packets. A valid nonzero eighth byte is treated as the WH25A bitsum and must validate; zero is treated as the padded seven-byte protocol-205 form. Protocol 205 is stable and enabled by default after real `SD_WS_205` capture validation confirmed the field positions, pressure range, and seven-byte classification.
+
+Known open point: live packets carry bit 12 = `0`, which the Ralf9/FHEM mapping interprets as low battery. New batteries did not change the visible status. The current mapping is intentionally preserved until a same-capture FHEM result proves either a real low-voltage condition or a firmware-specific polarity exception.
 
 ## Protocol 204 / Fine Offset WH65B
 
