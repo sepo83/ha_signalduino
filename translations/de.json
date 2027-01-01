@@ -46,6 +46,7 @@
       "learning_time_remaining": {"name": "Verbleibende Lernzeit"},
       "weather_temperature": {"name": "Temperatur"},
       "weather_humidity": {"name": "Luftfeuchtigkeit"},
+      "weather_pressure": {"name": "Luftdruck"},
       "weather_battery": {
         "name": "Batterie",
         "state": {"ok": "OK", "low": "Niedrig"}

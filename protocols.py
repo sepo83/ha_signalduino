@@ -18,6 +18,11 @@ from .weather_wh31 import (
     decode_weather_wh31_payload,
     weather_wh31_device_identity,
 )
+from .weather_wh25 import (
+    decode_protocol_205_capture,
+    decode_weather_wh25_payload,
+    weather_wh25_device_identity,
+)
 from .weather_wh65 import (
     decode_protocol_204_capture,
     decode_weather_wh65_payload,
@@ -159,6 +164,21 @@ PROTOCOL_REGISTRY: dict[str, ProtocolSpec] = {
         payload_decoder=decode_weather_wh65_payload,
         device_identity=weather_wh65_device_identity,
     ),
+    "205": ProtocolSpec(
+        id="205",
+        name="Fine Offset WH25 / WH25A / WH32B FSK weather sensor",
+        comment="Ralf9 protocol 205; checksum mode with optional WH25A bitsum",
+        encodings=("weather205",),
+        known_freqs_hz=(868_300_000, 868_350_000),
+        length_min=56,
+        length_max=64,
+        development_status="experimental",
+        recommended_roles=("weather",),
+        decoder_priority=45,
+        capture_decoder=decode_protocol_205_capture,
+        payload_decoder=decode_weather_wh25_payload,
+        device_identity=weather_wh25_device_identity,
+    ),
 }
 PROTOCOLS: dict[str, str] = {
     protocol_id: spec.name for protocol_id, spec in PROTOCOL_REGISTRY.items()
@@ -193,6 +213,7 @@ _PROTOCOLS_DE = {
     "41": "Funkklingel (Elro / Kangtai / Unitec)",
     "125": "Fine Offset WH31-/DP50-FSK-Wettersensor",
     "204": "Fine Offset WH24-/WH65-FSK-Wetterstation",
+    "205": "Fine Offset WH25-/WH25A-/WH32B-FSK-Wettersensor",
 }
 _ROLES_DE = {
     "bell": "Türklingel",

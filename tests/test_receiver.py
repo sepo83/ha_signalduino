@@ -214,7 +214,7 @@ class ReceiverTests(unittest.TestCase):
 
         self.assertEqual(
             set(prioritized),
-            {"0", "0.1", "0.4", "3", "32.1", "41", "125", "204"},
+            {"0", "0.1", "0.4", "3", "32.1", "41", "125", "204", "205"},
         )
         self.assertEqual(prioritized[0], "204")
 
@@ -275,6 +275,24 @@ class ReceiverTests(unittest.TestCase):
         self.assertEqual(len(result.frames), 1)
         self.assertEqual(result.frames[0].protocol_id, "125")
         self.assertEqual(result.frames[0].address, "P125#24:CH1")
+
+    def test_receives_protocol_205_mn_packet(self) -> None:
+        result = receive_signalduino_event(
+            {
+                "source_id": "rf-gateway-868",
+                "message_type": "MN",
+                "gateway_frequency_hz": 868_350_000,
+                "message": "MN;D=E23A874127101B00000000000000000000000000;R=18;",
+            },
+            "rf-gateway-868",
+            expected_frequency_hz=868_350_000,
+        )
+
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertEqual(len(result.frames), 1)
+        self.assertEqual(result.frames[0].protocol_id, "205")
+        self.assertEqual(result.frames[0].address, "P205#23")
 
     def test_routes_protocol_204_mn_fifo_event(self) -> None:
         result = receive_signalduino_event(

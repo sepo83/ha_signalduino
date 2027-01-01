@@ -298,6 +298,19 @@ Malformed hex, unsupported families, invalid CRC or Sum-8, invalid lengths, and 
 
 The implementation supports the behavior demonstrated by the three preserved Ralf9 captures and a real WH31 sender tested successfully on two channels with plausible values. Protocol 125 is stable and enabled by default. The related Home Assistant entities are temperature, humidity, and battery; the tested channels remain separate sender devices.
 
+## Protocol 205 / Fine Offset WH25, WH25A, and WH32B
+
+Protocol 205 follows Ralf9's 868 MHz 2-FSK FIFO definitions and `SD_WS_205` payload decoder. The current Home Assistant implementation keeps one registry ID, `205`, and recognizes both source variants:
+
+- protocol 205: seven-byte payload without mandatory XOR bitsum;
+- protocol 205.1: eight-byte payload with a required reversed-nibble XOR bitsum.
+
+The first hexadecimal nibble is `E`. The FHEM source lays out the remainder as sensor ID, battery and high temperature bits, low temperature byte, humidity, pressure, Sum-8, and optionally the reversed-nibble XOR result. Sum-8 covers bytes 0–5 and is stored in byte 6. For the eight-byte variant, XOR over bytes 0–5 is nibble-reversed and stored in byte 7.
+
+Temperature is decoded as `((high-bits & 3) * 256 + low-byte - 400) / 10`, humidity is a byte value, pressure is a two-byte value divided by 10, and bit 12 maps `1` to battery OK and `0` to low battery. Stable identity is `P205#<sensor-id>`; mutable weather measurements and battery state are excluded.
+
+The capture hook accepts synchronized `MN` packets. A valid nonzero eighth byte is treated as the WH25A bitsum and must validate; zero is treated as the padded seven-byte protocol-205 form. Protocol 205 remains experimental and disabled by default until real `SD_WS_205` captures validate the field positions, pressure range, and 205/205.1 classification.
+
 ## Protocol 204 / Fine Offset WH65B
 
 Protocol 204 reproduces the RFFHEM `SD_WS_204` FSK path. It is hardware-validated, enabled for new config entries by default, and prioritized for 868.35 MHz gateways.

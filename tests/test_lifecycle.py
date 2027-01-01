@@ -187,6 +187,7 @@ def _install_homeassistant_stubs() -> None:
     )
     const.UnitOfTime = SimpleNamespace(SECONDS="s")
     const.UnitOfTemperature = SimpleNamespace(CELSIUS="°C")
+    const.UnitOfPressure = SimpleNamespace(HPA="hPa")
 
     _module(
         "homeassistant.components.persistent_notification",
@@ -200,7 +201,12 @@ def _install_homeassistant_stubs() -> None:
     _module("homeassistant.components.event", EventEntity=FakeEntity,
             EventDeviceClass=SimpleNamespace(BUTTON="button", DOORBELL="doorbell"))
     _module("homeassistant.components.sensor", SensorEntity=FakeEntity,
-            SensorDeviceClass=SimpleNamespace(TEMPERATURE="temperature", HUMIDITY="humidity", ENUM="enum"),
+            SensorDeviceClass=SimpleNamespace(
+                TEMPERATURE="temperature",
+                HUMIDITY="humidity",
+                PRESSURE="pressure",
+                ENUM="enum",
+            ),
             SensorStateClass=SimpleNamespace(MEASUREMENT="measurement"))
     _module("homeassistant.components.switch", SwitchEntity=FakeEntity)
     _module("homeassistant.components.button", ButtonEntity=FakeEntity)
@@ -710,6 +716,124 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         for entity in reversed(weather_entities):
             await entity.async_will_remove_from_hass()
         self.assertFalse(entry.runtime_data.payload_listeners)
+
+    async def test_protocol_205_entities_restore_and_remove_cleanly(self):
+        from importlib import import_module
+
+        payload = bytes.fromhex("E23A874127101B")
+        bits = "".join(f"{byte:08b}" for byte in payload)
+        device_key = "weather205_P205#23"
+        approved = {
+            device_key: {
+                "protocol_id": "205",
+                "encoding": "weather205",
+                "address": "P205#23",
+                "command": bits,
+                "raw_bits": bits,
+                "name": "WH25 sensor",
+                "role": "weather",
+                "area_id": None,
+            }
+        }
+        entry = FakeEntry(approved=approved)
+        entry.runtime_data = self.integration.SignalDuinoRuntimeData()
+        produced = []
+        platform = import_module(f"{PACKAGE}.sensor")
+
+        await platform.async_setup_entry(
+            FakeHass(), entry, lambda entities: produced.extend(entities)
+        )
+
+        weather_entities = [
+            entity
+            for entity in produced
+            if entity._attr_unique_id.startswith(f"entry-1_{device_key}")
+        ]
+        self.assertEqual(len(weather_entities), 4)
+        for entity in weather_entities:
+            entity.hass = FakeHass()
+            await entity.async_added_to_hass()
+        values = {entity._kind: entity.native_value for entity in weather_entities}
+        self.assertEqual(values["temperature"], 24.7)
+        self.assertEqual(values["humidity"], 65)
+        self.assertEqual(values["pressure"], 1000.0)
+        self.assertEqual(values["battery"], "ok")
+        self.assertTrue(
+            all(
+                entity.extra_state_attributes["model"] == "WH25/WH32B"
+                for entity in weather_entities
+            )
+        )
+        for entity in reversed(weather_entities):
+            await entity.async_will_remove_from_hass()
+        self.assertFalse(entry.runtime_data.payload_listeners)
+
+    async def test_protocol_205_learning_approval_and_live_dispatch(self):
+        from importlib import import_module
+
+        payload = bytes.fromhex("E23A874127101B")
+        bits = "".join(f"{byte:08b}" for byte in payload)
+        device_key = "weather205_P205#23"
+        entry = FakeEntry(options={
+            "options_schema_version": 3,
+            "protocol_whitelist": ["205"],
+            "learning_duration": 30,
+            "pending_devices": {},
+            "approved_devices": {},
+        })
+        entry.data["source_id"] = "rf-gateway-868"
+        entry.data["gateway_frequency_hz"] = 868_350_000
+        entry.runtime_data = self.integration.SignalDuinoRuntimeData(learning_until=1e12)
+        hass = FakeHass()
+
+        event_platform = import_module(f"{PACKAGE}.event")
+        await event_platform.async_setup_entry(hass, entry, lambda entities: None)
+        event = {
+            "source_id": "rf-gateway-868",
+            "message_type": "MN",
+            "gateway_frequency_hz": 868_350_000,
+            "message": f"MN;D={payload.hex().upper()}{'00' * 13};R=18;",
+        }
+        hass.bus.async_fire("esphome.signalduino_ms", event)
+
+        self.assertIn(device_key, entry.options["pending_devices"])
+        candidate = entry.options["pending_devices"][device_key]
+        self.assertEqual(candidate["address"], "P205#23")
+        self.assertEqual(candidate["raw_bits"], bits)
+
+        flows = import_module(f"{PACKAGE}.config_flow")
+        flow = flows.SignalDuinoOptionsFlow()
+        flow.hass = hass
+        flow.config_entry = entry
+        flow._draft_options = dict(entry.options)
+        flow._selected_candidate = device_key
+        flow._candidate = candidate
+        result = await flow.async_step_confirm_device({
+            "approve_candidate": True,
+            "device_name": "Indoor weather",
+            "role": "weather",
+            "area_id": "living_room",
+        })
+        entry.options = result["data"]
+
+        produced = []
+        sensor_platform = import_module(f"{PACKAGE}.sensor")
+        await sensor_platform.async_setup_entry(
+            hass, entry, lambda entities: produced.extend(entities)
+        )
+        weather_entities = [entity for entity in produced if hasattr(entity, "_device_key")]
+        self.assertEqual(len(weather_entities), 4)
+        for entity in weather_entities:
+            entity.hass = hass
+            entity.state_writes = 0
+            await entity.async_added_to_hass()
+
+        hass.bus.async_fire("esphome.signalduino_ms", event)
+        values = {entity._kind: entity.native_value for entity in weather_entities}
+        self.assertEqual(values["temperature"], 24.7)
+        self.assertEqual(values["humidity"], 65)
+        self.assertEqual(values["pressure"], 1000.0)
+        self.assertEqual(values["battery"], "ok")
 
     async def test_protocol_125_learning_approval_and_live_dispatch(self):
         from importlib import import_module

@@ -75,6 +75,7 @@ class LearningMetadataTests(unittest.TestCase):
         self.assertEqual(protocol_id_for_encoding("weather0.4"), "0.4")
         self.assertEqual(protocol_id_for_encoding("weather125"), "125")
         self.assertEqual(protocol_id_for_encoding("weather204"), "204")
+        self.assertEqual(protocol_id_for_encoding("weather205"), "205")
         self.assertEqual(protocol_id_for_encoding("doorbell"), "0")
 
     def test_learning_window_boundaries(self) -> None:
@@ -99,7 +100,7 @@ class LearningMetadataTests(unittest.TestCase):
     def test_protocol_registry_drives_defaults_and_decoder_metadata(self) -> None:
         self.assertEqual(
             tuple(PROTOCOL_REGISTRY),
-            ("0", "0.1", "0.4", "3", "32.1", "41", "125", "204"),
+            ("0", "0.1", "0.4", "3", "32.1", "41", "125", "204", "205"),
         )
         self.assertEqual(
             tuple(spec.id for spec in PROTOCOL_REGISTRY.values() if spec.enabled_by_default),
@@ -148,6 +149,9 @@ class LearningMetadataTests(unittest.TestCase):
         )
         self.assertEqual(
             roles_for_encoding("weather204"), {"weather": "Weather sensor"}
+        )
+        self.assertEqual(
+            roles_for_encoding("weather205"), {"weather": "Weather sensor"}
         )
         self.assertNotIn("weather", roles_for_encoding("ev1527"))
 

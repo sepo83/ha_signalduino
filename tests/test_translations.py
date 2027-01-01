@@ -13,6 +13,7 @@ ENTITY_KEYS = {
     ("sensor", "learning_time_remaining"),
     ("sensor", "weather_temperature"),
     ("sensor", "weather_humidity"),
+    ("sensor", "weather_pressure"),
     ("sensor", "weather_battery"),
     ("sensor", "weather_wind_direction"),
     ("sensor", "weather_wind_speed"),

@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import PERCENTAGE, UnitOfTemperature
+from homeassistant.const import PERCENTAGE, UnitOfPressure, UnitOfTemperature
 from homeassistant.core import callback
 
 from ..const import CONF_SOURCE_ID
 from ..device_options import approved_device_frame
 from ..weather0_1 import Weather0_1Reading
 from ..weather0_4 import Weather0_4Reading
+from ..weather_wh25 import WeatherWh25Reading
 from ..weather_wh31 import WeatherWh31Reading
 from ..weather_wh65 import WeatherWh65Reading
 from ..receiver import decode_frame_payload
@@ -32,6 +33,7 @@ class Weather0_1Sensor(SensorEntity):
         self._reading: (
             Weather0_1Reading
             | Weather0_4Reading
+            | WeatherWh25Reading
             | WeatherWh31Reading
             | WeatherWh65Reading
             | None
@@ -58,6 +60,9 @@ class Weather0_1Sensor(SensorEntity):
         elif kind == "humidity":
             self._attr_device_class = SensorDeviceClass.HUMIDITY
             self._attr_native_unit_of_measurement = PERCENTAGE
+        elif kind == "pressure":
+            self._attr_device_class = SensorDeviceClass.PRESSURE
+            self._attr_native_unit_of_measurement = UnitOfPressure.HPA
         elif kind == "wind_speed" or kind == "gust_speed":
             self._attr_device_class = getattr(SensorDeviceClass, "WIND_SPEED", None)
             self._attr_native_unit_of_measurement = "m/s"
@@ -101,6 +106,7 @@ class Weather0_1Sensor(SensorEntity):
         reading: (
             Weather0_1Reading
             | Weather0_4Reading
+            | WeatherWh25Reading
             | WeatherWh31Reading
             | WeatherWh65Reading
         ),
@@ -137,6 +143,10 @@ class Weather0_1Sensor(SensorEntity):
                 attributes["trend"] = self._reading.trend
         elif isinstance(self._reading, Weather0_4Reading):
             attributes["trend"] = self._reading.trend
+        elif isinstance(self._reading, WeatherWh25Reading):
+            attributes["model"] = (
+                "WH25A" if self._reading.bitsum_validated else "WH25/WH32B"
+            )
         elif isinstance(self._reading, WeatherWh31Reading):
             attributes["model"] = "WH31/DP50"
             attributes["channel"] = self._reading.channel
