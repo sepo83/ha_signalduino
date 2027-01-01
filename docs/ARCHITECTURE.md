@@ -118,7 +118,7 @@ For every config entry, routing happens before full parsing:
 1. compare event `source_id` with the configured `source_id`;
 2. ignore events for another gateway;
 3. parse the event strictly;
-4. diagnose and normalize gateway-frequency mismatches;
+4. normalize missing or mismatched event frequency to the configured gateway frequency;
 5. suppress a structurally equal reception inside the 400 ms window;
 6. run registered decoders in deterministic priority order.
 
@@ -141,7 +141,7 @@ This deduplication is deliberately per gateway. Cross-gateway correlation is not
 - decoder priority and supported encodings;
 - optional processing hooks.
 
-The registry also drives protocol whitelist labels, encoding-to-role mappings, UI ordering, and decoder order. `known_freqs_hz` is an inclusion boundary: configured gateways can select and decode only protocols that explicitly support their frequency.
+The registry also drives protocol whitelist labels, encoding-to-role mappings, UI ordering, and decoder order. `known_freqs_hz` is an inclusion boundary: configured gateways can select and decode only protocols that explicitly support their frequency. This also applies to legacy events without reported frequency metadata and to the protocol-0 fallback.
 
 ### Generic engine
 
@@ -229,7 +229,7 @@ The options flow lets the user:
 
 Approvals are stored in `approved_devices` per config entry. Options also store the protocol whitelist, learning duration, pending devices, and schema version.
 
-`migrations.py` validates the current version-4 schema and narrowly upgrades complete 0.3.x version-2 and 0.4.x version-3 options. Each migration adds newly default-enabled protocols only when the whitelist exactly represents the former release defaults; customized whitelists are preserved. Incomplete options, older config-entry versions, and legacy or ambiguous device records are rejected so that the fresh-install boundary remains deterministic.
+`migrations.py` validates the current version-4 schema and narrowly upgrades complete 0.3.x version-2 and 0.4.x version-3 options. Each migration replaces exact former release defaults with the current defaults for the persisted gateway frequency; customized whitelists are preserved. Only supported gateway frequencies are accepted. Incomplete options, older config-entry versions, and legacy or ambiguous device records are rejected so that the fresh-install boundary remains deterministic.
 
 Validation uses strict scalar types, supported registry protocol IDs, complete pending/approved records, and canonical device-map keys of the form `<encoding>_<address>`. An accepted persisted sender matches `DecodedFrame.device_key`; setup never repairs or normalizes a partial record.
 
@@ -268,9 +268,9 @@ Stored area assignments are applied through the Home Assistant device registry r
 
 ### Diagnostics
 
-Reception diagnostics estimate quality from sync availability, pattern counts, pulse counts, and overflow. This is a structural heuristic, not measured RSSI quality.
+`MS` reception diagnostics estimate quality from sync availability, pattern counts, pulse counts, and overflow. This is a structural heuristic, not measured RSSI quality. `MN` FIFO packets use packet diagnostics and do not report a fabricated pulse-quality percentage.
 
-Runtime diagnostics retain the latest status, error, protocol, address, and quality basis. Config-entry diagnostics redact configured sensitive fields before returning data. Consumers must keep raw addresses, commands, and bit payloads out of logs and persistent diagnostics where they are not required.
+Runtime diagnostics retain the latest status, error, protocol, address, and quality basis. Config-entry diagnostics redact configured and runtime-sensitive identifiers before returning data, including the latest decoded address. Consumers must keep raw addresses, commands, and bit payloads out of logs and persistent diagnostics where they are not required.
 
 ### Reload signature
 

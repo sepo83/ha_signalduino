@@ -7,7 +7,7 @@
 - **Scope:** complete tracked project, including Python runtime, Home Assistant lifecycle, migrations, persistence, protocol decoders, ESPHome C++/YAML, metadata, tests, translations, packaging, and documentation
 - **Method:** static review, cross-component consistency checks, full Python test execution, focused reproduction of edge cases
 - **Implementation changes:** none
-- **Release decision:** not ready for an unconditional release recommendation until PR-001 is fixed and PR-002 through PR-006 are assessed
+- **Release decision:** PR-001 through PR-006 resolved; remaining findings still require assessment
 
 This document records findings only. It does not authorize remediation.
 
@@ -33,55 +33,73 @@ ESPHome `config` and `compile` commands were not rerun during this collection re
 
 ### PR-001 — Exported diagnostics expose the last sender address
 
+- **Status:** Resolved in `83d54e2`
 - **Severity:** High
 - **Affected:** `event.py`, `diagnostics.py`, tests
 - **Observation:** The runtime stores sender information as `last_address`, but recursive diagnostic redaction recognizes only the exact key `address`.
 - **Evidence:** `event.py` writes `last_address`; `diagnostics.py` does not redact that key. A direct call to `config_entry_diagnostics(..., {"last_address": "PRIVATE-ADDRESS"})` returns the value unchanged.
 - **Impact:** Support diagnostics advertised as redacted can disclose a stable RF sender identifier.
 - **Recommended acceptance criterion:** Exported diagnostics contain no `last_address`, command, raw bits, source ID, or sender-derived map key. Add a regression using realistic runtime diagnostics, not only persisted device records.
+- **Resolution:** `last_address` and `sensor_id` are now included in recursive diagnostic redaction. The diagnostics regression includes a realistic runtime address.
+- **Validation:** 29 focused diagnostics/translation tests pass; the complete suite is pending final remediation validation.
 
 ### PR-002 — `MN` receptions are diagnosed as malformed `MS` frames
 
+- **Status:** Resolved in `83d54e2`
 - **Severity:** Medium
 - **Affected:** `event.py`, `diagnostics.py`, `entities/diagnostics.py`, translations
 - **Observation:** Every reception branch calls `ms_diagnostics()`, which only accepts strings beginning with `MS;`. A valid `MN` packet therefore returns `quality: 0`, `status: malformed`, `last_error: invalid_message`, zero pulse/pattern counts, and `sync_found: false`.
 - **Evidence:** A valid protocol-204 packet produces that exact diagnostic result. Successful `MN` handling later overwrites only some fields, leaving metrics inappropriate for a FIFO packet.
 - **Impact:** A primary 868 MHz path that decodes and updates entities can still show 0% quality and contradictory or stale errors. The RF status UI claims a frame was malformed after the corresponding sender was processed successfully.
 - **Recommended acceptance criterion:** Use a format-aware diagnostic result. `MS` pulse metrics and `MN` packet integrity/availability metrics must be distinguishable, with no `MS`-specific fields falsely populated for `MN`.
+- **Resolution:** Diagnostic extraction is now format-aware. Valid `MN` packets use FIFO-packet diagnostics and do not produce a percentage based on pulse/sync heuristics.
+- **Validation:** The valid protocol-204 `MN` diagnostic regression passes.
 
 ### PR-003 — The RF status enum omits a runtime state
 
+- **Status:** Resolved in `83d54e2`
 - **Severity:** Medium
 - **Affected:** `event.py`, `entities/diagnostics.py`, `strings.json`, translations
 - **Observation:** Invalid payload dispatch sets the runtime state to `payload_decode_failed`, but the enum sensor's `_attr_options` and translations do not contain that state.
 - **Impact:** A validly emitted runtime state is outside the Home Assistant enum contract and may produce invalid-state warnings or incomplete UI representation.
 - **Recommended acceptance criterion:** All runtime status literals and enum options are derived from one shared definition or covered by a drift test.
+- **Resolution:** Runtime and entity enum states share `RF_DIAGNOSTIC_STATUSES`; translations include `payload_decode_failed`, and a drift test verifies the source translation contract.
+- **Validation:** 29 focused diagnostics/translation tests pass.
 
 ### PR-004 — Missing legacy frequency metadata bypasses the configured gateway frequency
 
+- **Status:** Resolved in `3fc32f1`
 - **Severity:** Medium
 - **Affected:** `receiver.py`, compatibility boundary, tests
 - **Observation:** The parser correctly permits legacy events without `gateway_frequency_hz`. The receiver only replaces the event frequency when a non-matching frequency was reported. When the field is absent, `None` reaches `decoder_specs()` and all registered decoders are considered.
 - **Evidence:** A 433 MHz `MS` event without frequency metadata, received by a config entry configured for 868.35 MHz, is decoded as protocol 3; the resulting message retains frequency `None` and `frequency_mismatch` is false.
 - **Impact:** The advertised configured-frequency boundary is not enforced for the supported legacy case. Current message formats limit practical overlap, but future decoders or broader capture hooks can be selected against the wrong gateway capability.
 - **Recommended acceptance criterion:** A missing event frequency is normalized to the validated config-entry frequency before deduplication and decoding. Preserve a separate compatibility/status flag if missing metadata must be distinguishable.
+- **Resolution:** Every accepted event now receives the config-entry frequency when metadata is absent or mismatched. The opt-in protocol-0 fallback follows the same frequency boundary.
+- **Validation:** The legacy no-frequency regression passes for a configured 868.35 MHz gateway.
 
 ### PR-005 — Default migrations are not frequency-aware
 
+- **Status:** Resolved in `3fc32f1`
 - **Severity:** Medium
 - **Affected:** `__init__.py`, `migrations.py`, docs, migration tests
 - **Observation:** Version-2 and version-3 migrations replace an exact historical default whitelist with the complete global `DEFAULT_PROTOCOL_IDS`.
 - **Evidence:** Both migrations currently produce `0.1, 3, 32.1, 41, 125, 204, 205` regardless of whether the entry is a 433.92 MHz or 868.35 MHz gateway.
 - **Impact:** Migrated entries can retain incompatible protocol IDs until the options form is submitted. This contradicts the frequency-filtered defaults used for new entries and weakens the meaning of the current-schema whitelist.
 - **Recommended acceptance criterion:** Exact historical defaults migrate to `default_protocol_ids_for_frequency(entry.data["gateway_frequency_hz"])`; customized whitelists remain unchanged. Test both frequencies.
+- **Resolution:** Version-2 and version-3 exact-default migrations now use the persisted gateway frequency. Customized whitelists remain unchanged.
+- **Validation:** Migration regressions cover 433.92 MHz and 868.35 MHz defaults.
 
 ### PR-006 — Current schema validation accepts unsupported gateway frequencies
 
+- **Status:** Resolved in `3fc32f1`
 - **Severity:** Medium
 - **Affected:** `migrations.py`, `const.py`, config-entry setup
 - **Observation:** Config-flow creation restricts gateways to `SUPPORTED_GATEWAY_FREQUENCIES_HZ`, while persistence validation accepts any positive integer frequency.
 - **Impact:** A version-4 entry with an unsupported frequency can pass setup but offer or decode no useful protocols. The "strict current schema" statement is stronger than the validator.
 - **Recommended acceptance criterion:** Setup and migration accept only supported frequencies. Cross-check whitelist compatibility separately, or explicitly define backward-compatible behavior for unsupported frequencies.
+- **Resolution:** Current gateway schema validation now accepts only `SUPPORTED_GATEWAY_FREQUENCIES_HZ`.
+- **Validation:** The schema tests reject an unsupported positive frequency.
 
 ### PR-007 — Current validation is not close to a real Home Assistant or formatter integration test
 
