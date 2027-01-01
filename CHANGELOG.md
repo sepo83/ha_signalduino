@@ -2,6 +2,31 @@
 
 All notable changes to `ha_signalduino` are documented here.
 
+## 0.5.0 — 2027-01-01
+
+### Added
+
+- Stable Fine Offset WH25 / WH25A / WH32B protocol 205 reception over 868.3/868.35 MHz `MN` FIFO packets.
+- Sum-8 validation and optional protocol-205.1 reversed-nibble XOR bitsum handling.
+- Stable sender identity and Home Assistant temperature, humidity, pressure, and battery entities.
+- Live `SD_WS_205` regression captures and receiver/learning/approval lifecycle coverage.
+
+### Changed
+
+- Protocol 205 is enabled by default for new entries. Complete 0.4.x schema-3 default entries are selectively migrated to schema 4 so they also gain protocol 205; customized whitelists remain unchanged.
+- Pressure is exposed as a measurement entity in hPa.
+
+### Notes
+
+- Live protocol-205 frames currently carry battery bit 12 as `0`, which Ralf9/FHEM maps to low battery.
+- Battery polarity remains an open comparison point, but the protocol implementation and other live values are accepted.
+
+### Validation
+
+- 186 Python tests pass.
+- A real WH25 `SD_WS_205` sender produced plausible temperature, humidity, and pressure values.
+- `git diff --check` passes.
+
 ## 0.4.0 — 2027-01-01
 
 ### Added

@@ -28,8 +28,12 @@ _REQUIRED_DEVICE_FIELDS = {
     "area_id",
 }
 _OPTIONS_SCHEMA_VERSION_2 = 2
+_OPTIONS_SCHEMA_VERSION_3 = 3
 _V030_DEFAULT_PROTOCOL_IDS = frozenset(
     {"0.1", "3", "32.1", "41", "204"}
+)
+_V040_DEFAULT_PROTOCOL_IDS = frozenset(
+    {"0.1", "3", "32.1", "41", "125", "204"}
 )
 
 
@@ -84,6 +88,23 @@ def migrate_options_from_v2(options: dict[str, Any]) -> dict[str, Any] | None:
     migrated = dict(options)
     whitelist = list(migrated[CONF_PROTOCOL_WHITELIST])
     if set(whitelist) == _V030_DEFAULT_PROTOCOL_IDS:
+        from .protocols import DEFAULT_PROTOCOL_IDS
+
+        whitelist = list(DEFAULT_PROTOCOL_IDS)
+
+    migrated[CONF_OPTIONS_SCHEMA_VERSION] = OPTIONS_SCHEMA_VERSION
+    migrated[CONF_PROTOCOL_WHITELIST] = whitelist
+    return migrated
+
+
+def migrate_options_from_v3(options: dict[str, Any]) -> dict[str, Any] | None:
+    """Upgrade complete v0.4 options while preserving custom whitelists."""
+    if not options_match_schema(options, _OPTIONS_SCHEMA_VERSION_3):
+        return None
+
+    migrated = dict(options)
+    whitelist = list(migrated[CONF_PROTOCOL_WHITELIST])
+    if set(whitelist) == _V040_DEFAULT_PROTOCOL_IDS:
         from .protocols import DEFAULT_PROTOCOL_IDS
 
         whitelist = list(DEFAULT_PROTOCOL_IDS)

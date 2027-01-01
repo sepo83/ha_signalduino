@@ -6,7 +6,7 @@ This document tracks the current release state and deferred work. Historical rev
 
 The integration currently provides:
 
-- version-3 gateway configuration and strict current-schema persistence;
+- version-4 gateway configuration and strict current-schema persistence;
 - typed `MS`, `MU`, `MC`, and byte-aligned `MN` messages;
 - a registry-backed protocol engine and stable sender identities;
 - receiver routing, learning, approval, diagnostics, and per-gateway deduplication;
@@ -17,7 +17,7 @@ The integration currently provides:
 - stable Fine Offset WH25/WH25A/WH32B protocol 205 with live capture validation;
 - complete SIGNALduino/RFFHEM protocol support inventory with registry drift checks.
 
-The current validation baseline is **184 passing Python tests**. Both ESPHome examples pass configuration validation, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
+The current validation baseline is **186 passing Python tests**. Both ESPHome examples pass configuration validation, and the 868.35 MHz firmware has passed a full compile including the `MN` debug formatter.
 
 ## Completed milestones
 
@@ -32,7 +32,7 @@ The current validation baseline is **184 passing Python tests**. Both ESPHome ex
 
 ## Fresh-install persistence boundary
 
-The integration accepts config-entry version 3 and complete schema-version-3 options. Complete version-2 entries created by 0.3.x are migrated selectively so the former default whitelist gains protocol 125 while customized whitelists remain unchanged. Older or incomplete versions, legacy keys, and unscoped registry identifiers are rejected rather than normalized. Unsupported installations must recreate the config entry and relearn/approve senders.
+The integration accepts config-entry version 4 and complete schema-version-4 options. Complete 0.3.x and 0.4.x entries are migrated selectively so exact former default whitelists gain newly default-enabled protocols while customized whitelists remain unchanged. Older or incomplete versions, legacy keys, and unscoped registry identifiers are rejected rather than normalized. Unsupported installations must recreate the config entry and relearn/approve senders.
 
 ## Explicitly deferred work
 

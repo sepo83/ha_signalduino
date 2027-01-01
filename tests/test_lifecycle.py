@@ -89,7 +89,7 @@ class FakeEntity:
 class FakeEntry:
     def __init__(self, *, receive=True, approved=None, options=None):
         self.entry_id = "entry-1"
-        self.version = 3
+        self.version = 4
         self.data = {
             "source_id": "rf-gateway-433",
             "gateway_frequency_hz": 433_920_000,
@@ -97,7 +97,7 @@ class FakeEntry:
             "gateway_can_transmit": False,
         }
         self.options = options or {
-            "options_schema_version": 3,
+            "options_schema_version": 4,
             "protocol_whitelist": ["3", "32.1", "41"],
             "learning_duration": 30,
             "pending_devices": {},
@@ -472,8 +472,8 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         hass = FakeHass()
 
         self.assertTrue(await self.integration.async_migrate_entry(hass, entry))
-        self.assertEqual(entry.version, 3)
-        self.assertEqual(entry.options["options_schema_version"], 3)
+        self.assertEqual(entry.version, 4)
+        self.assertEqual(entry.options["options_schema_version"], 4)
         self.assertEqual(entry.options["protocol_whitelist"], ["3", "204"])
 
     async def test_config_entry_migration_enables_wh31_for_v030_defaults(self):
@@ -500,6 +500,23 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
             await self.integration.async_migrate_entry(FakeHass(), entry)
         )
 
+    async def test_config_entry_migration_enables_205_for_v040_defaults(self):
+        entry = FakeEntry()
+        entry.version = 3
+        entry.options = {
+            **entry.options,
+            "options_schema_version": 3,
+            "protocol_whitelist": ["0.1", "3", "32.1", "41", "125", "204"],
+        }
+        hass = FakeHass()
+
+        self.assertTrue(await self.integration.async_migrate_entry(hass, entry))
+        self.assertEqual(entry.version, 4)
+        self.assertEqual(
+            entry.options["protocol_whitelist"],
+            ["0.1", "3", "32.1", "41", "125", "204", "205"],
+        )
+
     async def test_config_flow_creates_complete_current_options(self):
         from importlib import import_module
 
@@ -515,7 +532,7 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         })
 
         self.assertEqual(result["type"], "create_entry")
-        self.assertEqual(result["options"]["options_schema_version"], 3)
+        self.assertEqual(result["options"]["options_schema_version"], 4)
         self.assertEqual(result["options"]["pending_devices"], {})
         self.assertEqual(result["options"]["approved_devices"], {})
         self.assertEqual(result["data"]["gateway_frequency_hz"], 433_920_000)
@@ -775,7 +792,7 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         bits = "".join(f"{byte:08b}" for byte in payload)
         device_key = "weather205_P205#23"
         entry = FakeEntry(options={
-            "options_schema_version": 3,
+            "options_schema_version": 4,
             "protocol_whitelist": ["205"],
             "learning_duration": 30,
             "pending_devices": {},
@@ -842,7 +859,7 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         bits = "".join(f"{byte:08b}" for byte in payload)
         device_key = "weather125_P125#24:CH1"
         entry = FakeEntry(options={
-            "options_schema_version": 3,
+            "options_schema_version": 4,
             "protocol_whitelist": ["125"],
             "learning_duration": 30,
             "pending_devices": {},
@@ -913,7 +930,7 @@ class HomeAssistantLifecycleTests(unittest.IsolatedAsyncioTestCase):
         bits = "".join(f"{byte:08b}" for byte in payload)
         device_key = "weather204_P204#50"
         entry = FakeEntry(options={
-            "options_schema_version": 3,
+            "options_schema_version": 4,
             "protocol_whitelist": ["204"],
             "learning_duration": 30,
             "pending_devices": {},

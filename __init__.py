@@ -13,6 +13,7 @@ from .const import (
 from .migrations import (
     gateway_data_matches_current_schema,
     migrate_options_from_v2,
+    migrate_options_from_v3,
     options_match_current_schema,
 )
 from .notifications import fire_activity
@@ -45,9 +46,13 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Migrate supported 0.3 entries or reject unsupported legacy schemas."""
-    if entry.version == 2 and gateway_data_matches_current_schema(dict(entry.data)):
-        options = migrate_options_from_v2(dict(entry.options))
+    """Migrate supported 0.3/0.4 entries or reject unsupported legacy schemas."""
+    if entry.version in (2, 3) and gateway_data_matches_current_schema(dict(entry.data)):
+        options = (
+            migrate_options_from_v2(dict(entry.options))
+            if entry.version == 2
+            else migrate_options_from_v3(dict(entry.options))
+        )
         if options is None:
             return False
         hass.config_entries.async_update_entry(

@@ -1,5 +1,5 @@
 DOMAIN = "ha_signalduino"
-CONFIG_ENTRY_VERSION = 3
+CONFIG_ENTRY_VERSION = 4
 CONF_SOURCE_ID = "source_id"
 CONF_PROTOCOL_WHITELIST = "protocol_whitelist"
 CONF_LEARNING_DURATION = "learning_duration"
@@ -11,7 +11,7 @@ CONF_AREA_ID = "area_id"
 CONF_SELECTED_CANDIDATE = "selected_candidate"
 CONF_APPROVE_CANDIDATE = "approve_candidate"
 CONF_OPTIONS_SCHEMA_VERSION = "options_schema_version"
-OPTIONS_SCHEMA_VERSION = 3
+OPTIONS_SCHEMA_VERSION = 4
 DEFAULT_LEARNING_DURATION = 120
 ESPHOME_MS_EVENT = "esphome.signalduino_ms"
 EVENT_TYPE_BUTTON_PRESSED = "press"

@@ -43,7 +43,7 @@ Restart Home Assistant after installation or an update.
 
 ### Fresh-install boundary
 
-`ha_signalduino` supports the current config-entry and options format and narrowly migrates complete version-2 entries created by 0.3.x to version 3. That migration adds protocol 125 only to entries that retain the former 0.3 default whitelist; customized whitelists remain unchanged. Home Assistant rejects unsupported older versions, incomplete options, and legacy device records instead of attempting destructive normalization.
+`ha_signalduino` supports the current version-4 config-entry and options format. Complete 0.3.x version-2 entries and 0.4.x version-3 entries are migrated selectively: entries retaining the exact former default whitelist gain the newly default-enabled protocols, while customized whitelists remain unchanged. Home Assistant rejects unsupported older versions, incomplete options, and legacy device records instead of attempting destructive normalization.
 
 If you have an unsupported older installation, remove and recreate the config entry, then relearn and approve its senders. Export any names or area assignments you want to retain before doing so. The radio captures and gateway configuration are not a replacement for persisted Home Assistant options.
 

@@ -138,9 +138,11 @@ Changes to options or device state should verify:
 - pending candidates do not create sender entities;
 - existing approvals are recognized through their current canonical keys only;
 - approval, rejection, deletion, and re-learning preserve expected current state;
-- complete version-3 options are accepted with all user names, roles, areas, and addresses intact;
-- complete 0.3.x version-2 options migrate to version 3;
+- complete version-4 options are accepted with all user names, roles, areas, and addresses intact;
+- complete 0.3.x version-2 options migrate to version 4;
 - the former complete 0.3 default whitelist gains protocol 125 while customized whitelists remain unchanged;
+- complete 0.4.x version-3 options migrate to version 4;
+- the former complete 0.4 default whitelist gains protocol 205 while customized whitelists remain unchanged;
 - unsupported schema versions, missing option maps, wrong value types, and incomplete device records are rejected without normalization;
 - candidate-only option updates do not reload platforms unnecessarily;
 - approval, whitelist, or learning-duration changes do affect reload behavior as designed.
